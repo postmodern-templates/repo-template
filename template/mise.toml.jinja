@@ -253,7 +253,7 @@ version = "9.1.1"
 # pytest-github-actions-annotate-failures and pytest-azurepipelines report failures and
 # warnings as platform annotations (::error:: on GitHub, ##vso[task.logissue] on Azure
 # DevOps), detecting the CI from the environment it sets.
-uvx_args = "--with pyyaml==6.0.3 --with jinja2==3.1.6 --with jinja2-ansible-filters==1.3.2 --with pytest-xdist==3.8.0{% if using_github %} --with pytest-github-actions-annotate-failures==0.4.2{% elif using_azdo %} --with pytest-azurepipelines==1.0.5{% endif %}"
+uvx_args = "--with pyyaml==6.0.4 --with jinja2==3.1.6 --with jinja2-ansible-filters==1.3.2 --with pytest-xdist==3.8.0{% if using_github %} --with pytest-github-actions-annotate-failures==0.4.2{% elif using_azdo %} --with pytest-azurepipelines==1.0.5{% endif %}"
 {%- endif %}
 
 [tools."pipx:zensical"]
