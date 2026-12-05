@@ -52,7 +52,7 @@ run = "renovate"
 node = "24.22.0"
 
 [tasks.renovate-lookup.tools."npm:renovate"]
-version = "44.158.1"
+version = "45.15.3"
 # @yarnpkg/libzip@3.2.2 (a renovate transitive dependency) lost the provenance
 # attestation 3.2.0 had, so mise's trust policy refuses it; remove once
 # https://github.com/yarnpkg/berry/issues/7182 is fixed.
