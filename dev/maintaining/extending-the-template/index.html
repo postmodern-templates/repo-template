@@ -1569,8 +1569,9 @@ close, add an option to an existing axis instead of a new axis.</p>
 as a new tool that also needs a secret and a CI check, works through several in turn.</p>
 <h3 id="adding-a-new-versioned-dependency-or-tool">Adding a new versioned dependency or tool<a class="headerlink" href="#adding-a-new-versioned-dependency-or-tool" title="Permanent link">&para;</a></h3>
 <p>Follow <a href="../development/#adding-a-dependency-or-tool">Adding a Dependency or Tool</a>. It covers the
-<code>renovate:</code> comments that pins under <code>template/</code> need, and how to check that Renovate detects
-them.</p>
+<code>renovate:</code> comments that pins under <code>template/</code> need, how to check that Renovate detects
+them, and listing them in the <code>renovate_parent_dependencies</code> rule, so your own projects leave
+them to your template's updates.</p>
 <h3 id="adding-a-new-copier-question">Adding a new Copier question<a class="headerlink" href="#adding-a-new-copier-question" title="Permanent link">&para;</a></h3>
 <ol>
 <li>Add the question to <code>copier.yml</code>, with a <code>when:</code> or <code>validator:</code> if it's conditional or

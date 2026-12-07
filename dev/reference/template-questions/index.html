@@ -1054,6 +1054,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#renovate_parent_dependencies-yes-no" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>renovate_parent_dependencies</code>: Yes / No
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1382,6 +1393,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#renovate_parent_dependencies-yes-no" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>renovate_parent_dependencies</code>: Yes / No
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1594,6 +1616,18 @@ Pipelines' built-in coverage publishing on Azure DevOps. It publishes a Cobertur
 from the repo root but doesn't generate one. Your test command, or a language-specific child
 template, produces it: for example <code>pytest-cov</code>'s <code>--cov-report=xml</code> for Python, or Pester's
 <code>-CodeCoverage</code> for PowerShell.</p>
+<h2 id="renovate_parent_dependencies-yes-no"><code>renovate_parent_dependencies</code>: Yes / No<a class="headerlink" href="#renovate_parent_dependencies-yes-no" title="Permanent link">&para;</a></h2>
+<p>Whether Renovate opens PRs for the dependencies a project inherits from its parent template:
+the tools pinned in <code>mise.toml</code>, the actions and tasks in its workflows or pipelines, and, in a
+Template project, the pins under <code>template/</code>.</p>
+<ul>
+<li><strong>No</strong> (the default for a new copy) leaves them to template updates, which bring the same
+  bumps. Renovate's PRs for them would edit lines the parent also changes, so each one becomes
+  a conflict in the next update. Renovate still updates the project's own dependencies,
+  including any that share a name with a parent's but live in its own manifests.</li>
+<li><strong>Yes</strong> (the default for a project that existed before this question) keeps every pin
+  current between updates, at the cost of those conflicts.</li>
+</ul>
 
 
 
