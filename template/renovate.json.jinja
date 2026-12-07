@@ -43,7 +43,9 @@
         "cli/cli"), limited to the files the template renders, so a project's own
         manifests (such as a pyproject.toml that also pins pytest) keep their updates. A
         template that adds its own tools adds them here too, so its own projects leave
-        them to its updates; test_renovate_parent_dependencies_listed fails until it does. #}
+        them to its updates; test_renovate_parent_dependencies_listed fails until it does.
+        The test reads names from the files, so it can't see a package name only Renovate
+        knows: mise's python tool resolves to "python/cpython", which has to be listed too. #}
     {%- if not renovate_parent_dependencies %}
     {
       "description": "Leave dependencies inherited from the parent template to its updates (the renovate_parent_dependencies answer)",
@@ -110,6 +112,7 @@
         "pytest-github-actions-annotate-failures",
         "pytest-xdist",
         "python",
+        "python/cpython",
         "pyyaml",
         "renovate",
         "rhysd/actionlint",
