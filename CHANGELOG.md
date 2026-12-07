@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.5 (2026-12-07)
+
+### Features
+
+- let projects skip Renovate PRs for parent-template dependencies (#1389)
+
+### Fixes
+
+- configure rumdl for 0.3's list spacing and pre-Knope changelogs (#1391)
+
 ## 0.8.4 (2026-11-03)
 
 ### Fixes
