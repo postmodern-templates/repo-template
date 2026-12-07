@@ -73,6 +73,9 @@ ANSWER_MATRIX = [
         "zensical_target": "GitHub Pages",
         "lifecycle": "Inactive",
         "agent_instructions": False,
+        # The only entry that keeps Renovate on the parent's dependencies; every other
+        # entry is a new copy, which defaults to no.
+        "renovate_parent_dependencies": True,
     },
     {
         "id": "azdo-template-private-docs-site-beta",
