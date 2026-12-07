@@ -85,6 +85,10 @@ Then:
 1. **Add a custom manager if it doesn't.** A regex entry under `customManagers` in
    `renovate.json` can track a version Renovate can't find on its own, such as one inside a
    script.
+1. **Leave it to this template's updates in its projects.** Add every name Renovate gives it
+   (`renovate-lookup` shows them) to the `renovate_parent_dependencies` rule in
+   `template/renovate.json.jinja`, so projects that answer no don't get PRs for it;
+   `test_renovate_parent_dependencies_listed` fails until you do.
 1. **Group duplicates.** If one dependency is pinned under two names (for example, as a mise tool
    and as a CI step), a `packageRules` entry with a shared `groupName` bumps both in one PR.
 1. **Explain any gap.** If a dependency has no trackable version source at all, say why in a
