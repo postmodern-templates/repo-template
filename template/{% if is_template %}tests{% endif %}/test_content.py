@@ -6,6 +6,7 @@ repo-specific piece, which a child template should edit alongside its own copier
 changes.
 """
 
+import json
 import re
 import tomllib
 from pathlib import Path
@@ -291,3 +292,122 @@ def test_azdo_api_urls_use_project_id(template_source, tmp_path, answers):
         if "$(System.TeamProject)/_apis" in path.read_text(encoding="utf-8")
     ]
     assert not offenders, offenders  # noqa: S101
+
+
+# Files whose pins come from the parent template, in a render or in template/ (where a
+# path segment can carry a Jinja gate, which _strip_gates removes before matching).
+_PARENT_PINNED_FILE = re.compile(
+    r"(^|/)(mise[^/]*\.toml|copier\.yml|\.github/(workflows|actions)/.+\.ya?ml"
+    r"|\.azurepipelines/.+\.ya?ml)(\.jinja)?$"
+)
+_RENOVATE_MARKER = re.compile(r"renovate: datasource=\S+ depName=(\S+)")
+_PIP_WITH = re.compile(r"--with ([A-Za-z0-9_.-]+)(?:\[[^\]]*\])?==")
+# The [:] keeps lychee from reading the pattern as a URL.
+_GIT_WITH = re.compile(r"--with git\+https[:]//github\.com/([^/\s]+/[^@\s\"]+?)\.git@")
+_ACTION_USES = re.compile(r"^\s*-?\s*uses:\s*([^./\s][^@\s]*)@", re.MULTILINE)
+_PIPELINE_TASK = re.compile(r"^\s*-?\s*task:\s*([A-Za-z0-9_.-]+)@", re.MULTILINE)
+_MISE_TABLE = re.compile(r'^(?:tools|tasks\.[\w-]+\.tools)\."?([^"\]]+)"?$')
+_MISE_KEY = re.compile(r'^\s*"?([A-Za-z0-9:_./+-]+)"?\s*=\s*"')
+
+
+def _strip_gates(path: str) -> str:
+    """Drop the Jinja gates from a template/ path, such as {% if is_template %}.
+
+    Returns:
+        The path as it renders when every gate is true.
+
+    """
+    return re.sub(r"\{%.*?%\}", "", path)
+
+
+def _mise_tool_names(text: str) -> set[str]:
+    """Collect the tool names mise's own Renovate manager reads from a mise config.
+
+    Returns:
+        Each tool's key, from `[tools]` and a task's `tools` table, and each table name
+        such as `tools."pipx:copier"`.
+
+    """
+    names = set()
+    section = ""
+    for line in text.splitlines():
+        header = re.match(r"^\[(.+)\]\s*$", line)
+        if header:
+            section = header[1]
+            if table := _MISE_TABLE.match(section):
+                names.add(table[1])
+            continue
+        if section == "tools" or re.fullmatch(r"tasks\.[\w-]+\.tools", section):
+            if key := _MISE_KEY.match(line):
+                names.add(key[1])
+    # A git-sourced pipx tool is left to its custom manager, which names it by repo.
+    return {name for name in names if not name.startswith("pipx:git+")}
+
+
+def _pinned_dependencies(root: Path) -> set[str]:
+    """Collect every dependency Renovate finds in a tree's parent-pinned files.
+
+    Returns:
+        Each dependency in every name a Renovate manager gives it.
+
+    """
+    names = set()
+    for path in root.rglob("*"):
+        relative = _strip_gates(path.relative_to(root).as_posix())
+        if not path.is_file() or not _PARENT_PINNED_FILE.search(relative):
+            continue
+        text = path.read_text(encoding="utf-8")
+        for pattern in (
+            _RENOVATE_MARKER,
+            _PIP_WITH,
+            _GIT_WITH,
+            _ACTION_USES,
+            _PIPELINE_TASK,
+        ):
+            names.update(pattern.findall(text))
+        if re.search(r"(^|/)mise[^/]*\.toml(\.jinja)?$", relative):
+            names.update(_mise_tool_names(text))
+    # An action's subdirectory (owner/repo/path) shares its repo's package name.
+    return {"/".join(name.split("/")[:2]) for name in names}
+
+
+def _parent_dependencies_rule(renovate_json: Path) -> dict | None:
+    """Find the renovate_parent_dependencies rule in a rendered renovate.json.
+
+    Returns:
+        The package rule, or None if the render has none.
+
+    """
+    config = json.loads(renovate_json.read_text(encoding="utf-8"))
+    return next(
+        (
+            rule
+            for rule in config.get("packageRules", [])
+            if "renovate_parent_dependencies" in rule.get("description", "")
+        ),
+        None,
+    )
+
+
+@pytest.mark.parametrize("answers", RENDERABLE_ANSWERS, ids=lambda a: a["id"])
+def test_renovate_parent_dependencies_listed(template_source, tmp_path, answers):
+    """Verify the parent-dependencies rule lists every dependency the template pins.
+
+    The rule names each dependency, so a tool added to the template without being added
+    to the rule would start opening PRs in projects that answered no. For a Template
+    project, template/'s own pins (found by the custom managers) count too. An answer of
+    yes renders no rule at all.
+    """
+    dest = tmp_path / "out"
+    _render(template_source, dest, answers)
+    rule = _parent_dependencies_rule(dest / "renovate.json")
+    if answers.get("renovate_parent_dependencies"):
+        # S101: `assert` is the normal, expected way to fail a pytest test.
+        assert rule is None, rule  # noqa: S101
+        return
+    assert rule is not None  # noqa: S101
+    pinned = _pinned_dependencies(dest)
+    if answers["project_type"] == "Template":
+        pinned |= _pinned_dependencies(template_source / "template")
+    missing = sorted(pinned - set(rule["matchPackageNames"]), key=str.lower)
+    assert not missing, f"add these to renovate.json.jinja's rule: {missing}"  # noqa: S101

@@ -639,6 +639,15 @@ code_coverage:
   type: bool
   help: Publish code coverage through Codecov (GitHub) or Azure Pipelines (Azure DevOps). This publishes a Cobertura coverage.xml from the repo root; your test command produces it.
   default: false
+
+# Defaults to no on a new copy and to yes for an existing project, which got these PRs
+# before this question existed, so every existing project answers it once on its next
+# update.
+renovate_parent_dependencies:
+  type: bool
+  help: |-
+    Should Renovate open PRs for the dependencies this project inherits from its parent template? No leaves them to template updates, which bring the same bumps without conflicting with them; yes keeps every pin current between updates.
+  default: "{{ project_initialized | default(false) }}"
 # endregion Questions
 
 # region Post-Question Computed Values
