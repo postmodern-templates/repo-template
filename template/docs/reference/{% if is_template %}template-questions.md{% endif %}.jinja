@@ -147,3 +147,16 @@ Pipelines' built-in coverage publishing on Azure DevOps. It publishes a Cobertur
 from the repo root but doesn't generate one. Your test command, or a language-specific child
 template, produces it: for example `pytest-cov`'s `--cov-report=xml` for Python, or Pester's
 `-CodeCoverage` for PowerShell.
+
+## `renovate_parent_dependencies`: Yes / No
+
+Whether Renovate opens PRs for the dependencies a project inherits from its parent template:
+the tools pinned in `mise.toml`, the actions and tasks in its workflows or pipelines, and, in a
+Template project, the pins under `template/`.
+
+- **No** (the default for a new copy) leaves them to template updates, which bring the same
+  bumps. Renovate's PRs for them would edit lines the parent also changes, so each one becomes
+  a conflict in the next update. Renovate still updates the project's own dependencies,
+  including any that share a name with a parent's but live in its own manifests.
+- **Yes** (the default for a project that existed before this question) keeps every pin
+  current between updates, at the cost of those conflicts.

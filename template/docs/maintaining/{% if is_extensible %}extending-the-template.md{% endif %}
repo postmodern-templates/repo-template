@@ -77,8 +77,9 @@ as a new tool that also needs a secret and a CI check, works through several in 
 ### Adding a new versioned dependency or tool
 
 Follow [Adding a Dependency or Tool](development.md#adding-a-dependency-or-tool). It covers the
-`renovate:` comments that pins under `template/` need, and how to check that Renovate detects
-them.
+`renovate:` comments that pins under `template/` need, how to check that Renovate detects
+them, and listing them in the `renovate_parent_dependencies` rule, so your own projects leave
+them to your template's updates.
 
 ### Adding a new Copier question
 

@@ -38,6 +38,93 @@
   },
   {%- endif %}
   "packageRules": [
+    {#- Every dependency the parent template pins, in each name Renovate's managers give it
+        (a mise tool's key and its custom-manager depName, such as "aqua:cli/cli" and
+        "cli/cli"), limited to the files the template renders, so a project's own
+        manifests (such as a pyproject.toml that also pins pytest) keep their updates. A
+        template that adds its own tools adds them here too, so its own projects leave
+        them to its updates; test_renovate_parent_dependencies_listed fails until it does. #}
+    {%- if not renovate_parent_dependencies %}
+    {
+      "description": "Leave dependencies inherited from the parent template to its updates (the renovate_parent_dependencies answer)",
+      "matchFileNames": [
+        "mise.toml",
+        "mise.*.toml",
+        ".github/workflows/**",
+        ".github/actions/**",
+        ".azurepipelines/**",
+        "copier.yml",
+        "template/**"
+      ],
+      "matchPackageNames": [
+        "actionlint",
+        "actions/cache",
+        "actions/checkout",
+        "actions/configure-pages",
+        "actions/deploy-pages",
+        "actions/upload-pages-artifact",
+        "apprise",
+        "aqua:cli/cli",
+        "aqua:crate-ci/typos",
+        "aqua:j178/prek",
+        "aqua:owenlamont/ryl",
+        "aqua:tombi-toml/tombi",
+        "astral-sh/ruff",
+        "astral-sh/uv",
+        "Cache",
+        "cli/cli",
+        "codecov/codecov-action",
+        "committed",
+        "copier",
+        "crate-ci/committed",
+        "crate-ci/typos",
+        "github:knope-dev/knope",
+        "github:noirbizarre/gh-settings",
+        "j178/prek",
+        "jdx/mise",
+        "jdx/mise-action",
+        "jinja2",
+        "jinja2-ansible-filters",
+        "jinja2-shell-extension",
+        "JoshuaKGoldberg/all-contributors-auto-action",
+        "jq",
+        "jqlang/jq",
+        "knope-dev/knope",
+        "koalaman/shellcheck",
+        "lychee",
+        "lycheeverse/lychee",
+        "natescherer/copier-action",
+        "node",
+        "noirbizarre/gh-settings",
+        "npm:renovate",
+        "owenlamont/ryl",
+        "peter-evans/create-pull-request",
+        "peter-evans/enable-pull-request-automerge",
+        "pipx:apprise",
+        "pipx:copier",
+        "pipx:pytest",
+        "pipx:zensical",
+        "PublishCodeCoverageResults",
+        "pytest",
+        "pytest-azurepipelines",
+        "pytest-github-actions-annotate-failures",
+        "pytest-xdist",
+        "python",
+        "pyyaml",
+        "renovate",
+        "rhysd/actionlint",
+        "ruff",
+        "rumdl",
+        "rvben/rumdl",
+        "shellcheck",
+        "squidfunk/mike",
+        "tombi-toml/tombi",
+        "uv",
+        "zensical"
+      ],
+      "enabled": false
+    }{% if is_template or zensical_ghpages or using_azdo %},{% endif %}
+    {%- endif %}
     {#- These groups pair a tool's pin in template/ (found by the custom managers
         below) with its pin in the project's own rendered files (found by Renovate's
         built-in managers), so both update together; a non-template project has just
