@@ -129,8 +129,14 @@ copies doesn't apply here: add it to `template/`'s copy only, and run that copy 
 `template/` command. Root `tests/` holds the last-synced suite, so a new or edited test runs
 from root only after the next `copier update`.
 
-Two exceptions:
+Three exceptions:
 
+- **Root `docs/`** must stay in sync **immediately**, in the same change as any edit under
+  `template/docs/`. A release publishes its versioned docs from root `docs/` at its tag, so a
+  page that waits for the next `copier update` describes the previous release. Render the
+  docs the same way as root `copier.yml` below, then copy over only the pages the change
+  touched, and confirm each one's diff against the current root page is exactly the intended
+  edit.
 - **Root `copier.yml`** must stay in sync **immediately**, in the same change as any edit to
   the raw-block body of `template/{% if is_template %}copier.yml{% endif %}.jinja`. Copier reads
   root `copier.yml` when this repo is the source, so a stale copy breaks real use. To sync it,
