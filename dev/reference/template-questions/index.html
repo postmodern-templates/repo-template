@@ -989,6 +989,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#releases-yes-no" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>releases</code>: Yes / No
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#project_visibility-public-private" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1328,6 +1339,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#releases-yes-no" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>releases</code>: Yes / No
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#project_visibility-public-private" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1566,6 +1588,20 @@ whether your template will be extended in turn, and checklists for adding to it.
 <p>An existing Template project is asked once on its next update, with yes preselected, which
 keeps its current behavior. Answering no then removes the template-only files from its
 <code>template/</code>. See <a href="../../maintaining/extending-the-template/#start-here-will-other-templates-build-on-yours">Extending This Template</a>.</p>
+<h2 id="releases-yes-no"><code>releases</code>: Yes / No<a class="headerlink" href="#releases-yes-no" title="Permanent link">&para;</a></h2>
+<p>Asked only for <code>Standard</code>: whether the project publishes versioned releases. A Template project
+always does.</p>
+<ul>
+<li><strong>Yes</strong> (the default) sets up the release tooling: <a href="https://knope.tech/">Knope</a>,
+  <code>CHANGELOG.md</code>, the release workflows or pipeline, and the
+  <a href="#lifecycle-pre-alpha-alpha-beta-stable-inactive"><code>lifecycle</code></a> question.</li>
+<li><strong>No</strong> leaves all of that out, for a repo that deploys or configures something instead of
+  shipping it, such as one that runs a Helmfile against a cluster. An existing project that
+  answers no loses its release tooling on that update; on Azure DevOps,
+  <code>mise run migrate-azdo-pipeline-names</code> then deletes the release pipeline's registration.</li>
+</ul>
+<p>A template whose projects never release, such as one for deployment repos, can stop asking:
+in its <code>copier.yml</code>, set the question's <code>default: false</code> and <code>when: false</code>.</p>
 <h2 id="project_visibility-public-private"><code>project_visibility</code>: Public / Private<a class="headerlink" href="#project_visibility-public-private" title="Permanent link">&para;</a></h2>
 <p>A Public repo is an open-source project: visible to anyone and open to contributions. A Private
 repo is closed-source and requires authentication to access. Fixed after the first copy.
@@ -1598,7 +1634,8 @@ contribute to the code.</p>
   projects can only use this option.</li>
 </ul>
 <h2 id="lifecycle-pre-alpha-alpha-beta-stable-inactive"><code>lifecycle</code>: Pre-Alpha / Alpha / Beta / Stable / Inactive<a class="headerlink" href="#lifecycle-pre-alpha-alpha-beta-stable-inactive" title="Permanent link">&para;</a></h2>
-<p>Controls the status notice at the top of the README. Change it with <code>mise run set-lifecycle</code>,
+<p>Asked only when <a href="#releases-yes-no"><code>releases</code></a> is yes. Controls the status notice at the top of
+the README. Change it with <code>mise run set-lifecycle</code>,
 which updates or removes the notice:</p>
 <ul>
 <li><strong>Pre-Alpha</strong> / <strong>Alpha</strong>: not ready for public use.</li>
