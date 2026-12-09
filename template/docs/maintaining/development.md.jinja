@@ -24,8 +24,13 @@ mise x -- prek run -c .config/prek.toml --all-files
 This project uses [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow):
 one long-lived branch, `main`, plus a short-lived branch for each change.
 
+{% if releases -%}
 - **`main` is always releasable.** Everything on it has passed PR Validation, and any push to
   it can become the next release; see [Releasing](releasing.md). Nothing lands on `main` except
+{%- else -%}
+- **`main` is always deployable.** Everything on it has passed PR Validation. Nothing lands on
+  `main` except
+{%- endif %}
   through a pull request; {% if is_template %}branch protection on GitHub and branch policies on
   Azure DevOps enforce{% elif using_github %}branch protection enforces{% else %}branch policies
   enforce{% endif %} that.
@@ -33,14 +38,19 @@ one long-lived branch, `main`, plus a short-lived branch for each change.
   request early, merge it once it's green, and delete the branch.
 - **Branches stay independent.** Branch from `main`, not from another unmerged branch, so pull
   requests can merge in any order. If `main` moves on, rebase onto it.
+{%- if releases %}
 - **There are no `develop`, release, or hotfix branches.** A fix for something already released
   is just another branch from `main`, and the release PR picks up whatever has merged since the
   last release.
+{%- else %}
+- **There are no `develop`, release, or hotfix branches.** A fix is just another branch from
+  `main`.
+{%- endif %}
 
 ## Commits and Pull Requests
 
 Commit messages and PR titles follow [Conventional Commits](https://www.conventionalcommits.org/)
-(`type: summary`). The type decides the next version bump; see [Releasing](releasing.md).
+(`type: summary`).{% if releases %} The type decides the next version bump; see [Releasing](releasing.md).{% endif %}
 
 PR Validation checks that the PR title is a Conventional Commit and runs the prek hooks against
 every file the PR changes.
@@ -55,7 +65,9 @@ Run any of these with `mise run <task>`.
 | Task | What it does |
 | ---- | ------------ |
 | `copier-update` | Pulls in the latest parent template changes; see [Updating from the Parent Template](updating-from-template.md) |
+{%- if releases %}
 | `set-lifecycle` | Changes only the `lifecycle` answer, without pulling in a template update |
+{%- endif %}
 | `docs-server` | Serves these docs locally with live reload |
 | `provision-secrets` | Sets the secrets CI needs, via masked prompts; see [Secrets and Tokens](../reference/token-permissions.md) |
 | `renovate-lookup` | Runs Renovate locally in dry-run mode to show what it detects, without pushing anything; see [Adding a Dependency or Tool](#adding-a-dependency-or-tool) |

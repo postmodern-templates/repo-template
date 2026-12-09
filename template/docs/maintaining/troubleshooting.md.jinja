@@ -8,8 +8,8 @@ trust. Run `mise trust` from the repo root, then `mise install`.
 {% if is_template -%}
 **Copier stops at the Repo Setup Actions question.** That question's validator checks the
 platform CLI before anything runs, and its message says what's missing: install `gh` or `az`,
-run `gh auth login` or `az login`, add the Azure DevOps extension with
-`az extension add --name azure-devops`, or (for Create Repo) put `knope` on your `PATH`. See
+run `gh auth login` or `az login`, or add the Azure DevOps extension with
+`az extension add --name azure-devops`. See
 [Prerequisites](../getting-started/prerequisites.md). Choosing `None` skips the check, and the
 setup it guards.
 
@@ -17,6 +17,7 @@ setup it guards.
 **Copier says the destination repository is dirty.** Copier won't copy over or update
 uncommitted changes. Commit or stash them, then run it again.
 
+{% if releases -%}
 ## Releases
 
 **No release PR opens.** In order of likelihood:
@@ -41,6 +42,7 @@ push a bot makes to the release PR waits for someone to click **Approve and run 
 [Releasing](releasing.md).
 {%- endif %}
 
+{% endif -%}
 ## Dependencies
 
 **Renovate doesn't update a dependency.** Run `mise run renovate-lookup` and check whether the

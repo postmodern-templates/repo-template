@@ -109,10 +109,12 @@ message. Fix what they report instead of bypassing them with `--no-verify`.
 Tooling writes these; don't edit them by hand:
 
 - `.config/copier-answers.yml`: Copier's record of this project's answers.
+{%- if releases %}
 - `CHANGELOG.md` and `.config/knope-current-version.json`: Knope updates both when it prepares
   a release.
 - The README's lifecycle notice: set by the `lifecycle` answer; change it with
   `mise run set-lifecycle`.
+{%- endif %}
 {%- if is_template or zensical_repo %}
 - `docs-site/`{% if is_template %} (when docs are built into the repo){% endif %}: CI rebuilds
   it from `docs/` whenever docs change on `main`.

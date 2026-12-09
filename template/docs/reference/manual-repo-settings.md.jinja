@@ -34,7 +34,7 @@
 
     - Disable **Allow merge commits** and **Allow rebase merging**, leaving only **Allow squash
       merging**: a squashed PR's title becomes its commit on `main`, which the Conventional
-      Commits checks and release automation read
+      Commits checks{% if releases %} and release automation{% endif %} read
     - Enable **Allow auto-merge**
     - Enable **Automatically delete head branches**
 
@@ -107,7 +107,9 @@
     | `[<repo>] Maint (Auto) - Monthly Maintenance` | `.azurepipelines/maint-auto-monthlymaintenance.yml` |
     | `[<repo>] Docs (Auto) - Zensical Build & Commit` | `.azurepipelines/docs-auto-zensicalcommit.yml` |
     | `[<repo>] Test (Auto) - PR Validation` | `.azurepipelines/test-auto-prvalidation.yml` |
+    {%- if releases %}
     | `[<repo>] Release (Auto) - Prepare & Publish Release` | `.azurepipelines/release-auto-release.yml` |
+    {%- endif %}
 
     `.azurepipelines/templates/` holds steps the pipelines share, not pipelines; don't
     register its files.
@@ -121,9 +123,14 @@
       --org https://dev.azure.com/<org>/ --project "<project>"
     ```
 
+    {% if releases -%}
     Then run **Docs (Auto) - Zensical Build & Commit** and **Release (Auto) - Prepare & Publish
     Release** once each, to build the docs and open the first release PR, and set the pipeline
     variables listed in [Secrets and Tokens](token-permissions.md).
+    {%- else -%}
+    Then run **Docs (Auto) - Zensical Build & Commit** once, to build the docs, and set the
+    pipeline variables listed in [Secrets and Tokens](token-permissions.md).
+    {%- endif %}
 
     ### PR-Validation Branch Policy
 

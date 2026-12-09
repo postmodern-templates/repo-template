@@ -123,7 +123,7 @@ _migrations:
             newline="\n",
         )
         print(f"Seeded knope-current-version.json with {version!r} from the latest release tag.")
-    when: "{{ _stage == 'after' }}"
+    when: "{{ _stage == 'after' and releases }}"
   # endregion Backfill Legacy Version Into knope-current-version.json (all versions)
 
   # region Knope Changelog Reformatter (all versions)
@@ -151,7 +151,7 @@ _migrations:
             if count:
                 path.write_text(new_content, encoding="utf-8", newline="")
                 print(f"Reformatted {count} changelog heading(s) for Knope.")
-    when: "{{ _stage == 'after' }}"
+    when: "{{ _stage == 'after' and releases }}"
   # endregion Knope Changelog Reformatter (all versions)
 
   # region Reminder to Remove REPO_MAINTENANCE_PAT (all versions)
@@ -377,7 +377,7 @@ _migrations:
       - "{{ _version_to }}"
       - "{{ _copier_conf.src_path }}"
       - "{{ _src_path }}"
-    when: "{{ _stage == 'after' }}"
+    when: "{{ _stage == 'after' and releases }}"
   # endregion Upstream Change to Changeset Generator (all versions)
 # endregion Migrations
 
@@ -431,11 +431,6 @@ repo_setup_actions:
           {%- set gh_auth_check = ('gh api user --jq .login && echo GH_AUTHED' | shell()) -%}
           {%- if 'GH_AUTHED' not in gh_auth_check -%}
             GitHub CLI ('gh') is installed but not authenticated. Run 'gh auth login', then try again.
-          {%- elif repo_setup_actions == 'Create Repo' -%}
-            {%- set knope_check = ('knope --version && echo KNOPE_INSTALLED' | shell()) -%}
-            {%- if 'KNOPE_INSTALLED' not in knope_check -%}
-              Knope ('knope') is not installed or not on PATH. Install it (see https://knope.tech/), then try again.
-            {%- endif -%}
           {%- endif -%}
         {%- endif -%}
       {%- elif developer_platform == 'Azure DevOps' -%}
@@ -450,11 +445,6 @@ repo_setup_actions:
             {%- set az_auth_check = ('az account show && echo AZ_AUTHED' | shell()) -%}
             {%- if 'AZ_AUTHED' not in az_auth_check -%}
               Azure CLI is installed but not logged in. Run 'az login', then try again.
-            {%- elif repo_setup_actions == 'Create Repo' -%}
-              {%- set knope_check = ('knope --version && echo KNOPE_INSTALLED' | shell()) -%}
-              {%- if 'KNOPE_INSTALLED' not in knope_check -%}
-                Knope ('knope') is not installed or not on PATH. Install it (see https://knope.tech/), then try again.
-              {%- endif -%}
             {%- endif -%}
           {%- endif -%}
         {%- endif -%}
@@ -537,6 +527,17 @@ extensible_template:
 {%- endraw %}
 {%- endif %}
 {%- raw %}
+
+# A Template project always releases, so this asks only for a Standard project (and a
+# leaf template's copier.yml, which has no project_type, asks every project). A template
+# whose projects never release, such as one for deployment repos, sets `default: false`
+# and `when: false` here.
+releases:
+  type: bool
+  help: |-
+    Does this project publish versioned releases? No leaves out the release tooling (Knope, CHANGELOG.md, the release workflow or pipeline, and the lifecycle question), for a repo that deploys or configures something instead of shipping it.
+  default: true
+  when: "{{ project_type | default('Standard') == 'Standard' }}"
 
 project_name:
   type: str
@@ -624,6 +625,7 @@ lifecycle:
     - Beta
     - Stable
     - Inactive
+  when: "{{ releases }}"
   validator: |-
     {%- set _rank = {"Pre-Alpha": 0, "Alpha": 1, "Beta": 2, "Stable": 3} -%}
     {%- if lifecycle_previous in _rank and lifecycle in _rank and _rank[lifecycle] < _rank[lifecycle_previous] -%}
@@ -784,7 +786,7 @@ docs_url:
   type: str
   default: |-
     {%- if zensical_ghpages -%}
-      https://{{ github_repo_owner }}.github.io/{{ repo_name }}/latest/
+      https://{{ github_repo_owner }}.github.io/{{ repo_name }}/{{ 'latest' if releases else 'dev' }}/
     {%- else -%}
       docs-site/
     {%- endif %}
@@ -830,9 +832,13 @@ setup_checklist:
     {%- if using_github %}
     - [ ] If the Renovate GitHub App only has access to selected repositories, add this one.
     - [ ] When Renovate opens its **Dependency Dashboard** issue, pin it (**Pin issue** in the sidebar) to keep it at the top of the Issues tab.
+    {%- if releases %}
     - [ ] On the first release PR, approve its PR Validation run (**Approve and run workflow**); GitHub holds runs on bot-opened PRs until someone approves them.
     {%- endif %}
+    {%- endif %}
+    {%- if releases %}
     - [ ] Merge the first release PR once PR Validation passes.
+    {%- endif %}
     {%- if is_public and license == 'None' %}
     - [ ] Add a license. Without one, nobody may legally use, copy, modify, or distribute this code without your permission.
     {%- endif %}
@@ -852,7 +858,7 @@ _tasks:
   # tag (the backfill migration shares this command), so the first release continues
   # from there instead of from 0.0.0.
   - command: *seed_version_from_tag
-    when: "{{ _copier_operation == 'copy' }}"
+    when: "{{ _copier_operation == 'copy' and releases }}"
 {%- endraw %}
 {%- if is_extensible %}
 {%- raw %}
@@ -1146,7 +1152,10 @@ _tasks:
       --skip-first-run true
       --org https://dev.azure.com/{{ azdo_org }}/
       --project "{{ azdo_project }}"
-    when: *when_copy_set_repo_settings_azdo
+    when: &when_copy_set_repo_settings_azdo_releases |-
+      {%- if _copier_operation == 'copy' and should_set_repo_settings and using_azdo and releases -%}
+        true
+      {%- endif %}
 
   # Runs the release pipeline once, so the first release PR opens right away.
   - command: >-
@@ -1154,7 +1163,7 @@ _tasks:
       --name "[{{ repo_name }}] Release (Auto) - Prepare & Publish Release"
       --org https://dev.azure.com/{{ azdo_org }}/
       --project "{{ azdo_project }}"
-    when: *when_copy_set_repo_settings_azdo
+    when: *when_copy_set_repo_settings_azdo_releases
 
   # Applies .github/settings.yml with gh-settings, which mise.toml pins: the repo
   # settings, labels, branch protection ruleset, Actions settings, and, with GitHub
@@ -1278,7 +1287,7 @@ _message_after_copy: |-
   {%- endif %}
 
 _message_after_update: |-
-  {%- if lifecycle == 'Stable' and current_knope_version_is_pre_1 -%}
+  {%- if releases and lifecycle == 'Stable' and current_knope_version_is_pre_1 -%}
   This project's lifecycle is 'Stable', but it hasn't released 1.0.0. This update pins the
   next release to 1.0.0 in .config/knope-release-override.json; once it's merged to main, the
   release PR proposes 1.0.0.

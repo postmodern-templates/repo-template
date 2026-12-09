@@ -7,8 +7,8 @@ trust. Run `mise trust` from the repo root, then `mise install`.
 
 **Copier stops at the Repo Setup Actions question.** That question's validator checks the
 platform CLI before anything runs, and its message says what's missing: install `gh` or `az`,
-run `gh auth login` or `az login`, add the Azure DevOps extension with
-`az extension add --name azure-devops`, or (for Create Repo) put `knope` on your `PATH`. See
+run `gh auth login` or `az login`, or add the Azure DevOps extension with
+`az extension add --name azure-devops`. See
 [Prerequisites](../getting-started/prerequisites.md). Choosing `None` skips the check, and the
 setup it guards.
 

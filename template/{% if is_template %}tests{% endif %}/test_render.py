@@ -16,6 +16,7 @@ import pytest
 import yaml
 from conftest import (
     IS_LEAF,
+    RELEASE_FILES,
     RENDERABLE_ANSWERS,
     _git_commit_all,
     _git_init_repo,
@@ -207,7 +208,14 @@ def test_update_from_last_tag(update_source, tmp_path, answers):
     _git_init_repo(dest)
     _git_commit_all(dest, "initial render")
 
-    real_values = [arg for key in overrides for arg in ("-d", f"{key}={answers[key]}")]
+    # A key only the old copy needs (such as `lifecycle`, which the current template
+    # doesn't ask a project that doesn't release) has no real value to pass back.
+    real_values = [
+        arg
+        for key in overrides
+        if key in answers
+        for arg in ("-d", f"{key}={answers[key]}")
+    ]
     result = _run(
         [
             "copier",
@@ -231,9 +239,14 @@ def test_update_from_last_tag(update_source, tmp_path, answers):
     # A migration that can't do its job warns instead of failing the update.
     warnings = [line for line in output.splitlines() if line.startswith("Warning:")]
     assert not warnings, "\n".join(warnings)  # noqa: S101
-    # The source's HEAD commit is a `feat:`, so the changeset migration writes one.
-    assert list((dest / ".changeset").glob("template-update-*.md")), output  # noqa: S101
-    if answers["lifecycle"] == "Stable":
+    if not answers.get("releases", True):
+        # The update removed the release tooling the old copy had.
+        leftovers = [path for path in RELEASE_FILES if (dest / path).exists()]
+        assert not leftovers, leftovers  # noqa: S101
+    else:
+        # The source's HEAD commit is a `feat:`, so the changeset migration writes one.
+        assert list((dest / ".changeset").glob("template-update-*.md")), output  # noqa: S101
+    if answers.get("lifecycle") == "Stable":
         # current_knope_version reads the destination's version file, still 0.0.0,
         # so _message_after_update pins the first release to 1.0.0.
         override = json.loads(
