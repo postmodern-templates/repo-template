@@ -55,9 +55,14 @@ value once per pipeline):
 az pipelines variable create --name GITHUB_COM_TOKEN --pipeline-name "[<repo>] <pipeline>" --secret true
 ```
 
+{% if releases -%}
 Run that for each of the four pipelines: Maint (Auto) - Monthly Maintenance, Docs (Auto) -
 Zensical Build & Commit, Release (Auto) - Prepare & Publish Release, and Test (Auto) - PR
 Validation.
+{%- else -%}
+Run that for each of the three pipelines: Maint (Auto) - Monthly Maintenance, Docs (Auto) -
+Zensical Build & Commit, and Test (Auto) - PR Validation.
+{%- endif %}
 {%- endif %}
 {%- if is_template or (using_github and code_coverage) %}
 

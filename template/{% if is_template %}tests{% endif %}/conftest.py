@@ -61,6 +61,18 @@ FOLD_SCRIPT = (
     / "{% if is_extensible %}fold_leaf_gates.py{% endif %}"
 )
 
+# The files only a project that publishes releases gets (`releases: true`), as rendered.
+RELEASE_FILES = (
+    "knope.toml",
+    "CHANGELOG.md",
+    ".config/knope-current-version.json",
+    ".config/knope-release-override.json",
+    ".github/workflows/release-auto-preparereleasepr.yml",
+    ".github/workflows/release-auto-publishrelease.yml",
+    ".azurepipelines/release-auto-release.yml",
+    "docs/maintaining/releasing.md",
+)
+
 # The ANSWER_MATRIX entries this source can render: a leaf template renders only its
 # Standard ones.
 RENDERABLE_ANSWERS = [

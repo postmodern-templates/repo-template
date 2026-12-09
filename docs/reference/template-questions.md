@@ -85,6 +85,22 @@ An existing Template project is asked once on its next update, with yes preselec
 keeps its current behavior. Answering no then removes the template-only files from its
 `template/`. See [Extending This Template](../maintaining/extending-the-template.md#start-here-will-other-templates-build-on-yours).
 
+## `releases`: Yes / No
+
+Asked only for `Standard`: whether the project publishes versioned releases. A Template project
+always does.
+
+- **Yes** (the default) sets up the release tooling: [Knope](https://knope.tech/),
+  `CHANGELOG.md`, the release workflows or pipeline, and the
+  [`lifecycle`](#lifecycle-pre-alpha-alpha-beta-stable-inactive) question.
+- **No** leaves all of that out, for a repo that deploys or configures something instead of
+  shipping it, such as one that runs a Helmfile against a cluster. An existing project that
+  answers no loses its release tooling on that update; on Azure DevOps,
+  `mise run migrate-azdo-pipeline-names` then deletes the release pipeline's registration.
+
+A template whose projects never release, such as one for deployment repos, can stop asking:
+in its `copier.yml`, set the question's `default: false` and `when: false`.
+
 ## `project_visibility`: Public / Private
 
 A Public repo is an open-source project: visible to anyone and open to contributions. A Private
@@ -122,7 +138,8 @@ Chooses where the built docs go. Fixed after the first copy.
 
 ## `lifecycle`: Pre-Alpha / Alpha / Beta / Stable / Inactive
 
-Controls the status notice at the top of the README. Change it with `mise run set-lifecycle`,
+Asked only when [`releases`](#releases-yes-no) is yes. Controls the status notice at the top of
+the README. Change it with `mise run set-lifecycle`,
 which updates or removes the notice:
 
 - **Pre-Alpha** / **Alpha**: not ready for public use.

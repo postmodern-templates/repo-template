@@ -39,7 +39,7 @@
     in the completion commit message title by default** under **Project settings >
     Repositories > Settings > All Repositories Settings**.
 
-    The release, docs, and Renovate pipelines push branches and open PRs as the pipeline's build
+    The {% if releases %}release, docs, and Renovate{% else %}docs and Renovate{% endif %} pipelines push branches and open PRs as the pipeline's build
     service identity. Which identity that is depends on **Project settings > Pipelines > Settings >
     Limit job authorization scope to current project for non-release pipelines**: when it's on
     (the default for new projects), pipelines run as `<Project> Build Service (<Org>)`; when it's

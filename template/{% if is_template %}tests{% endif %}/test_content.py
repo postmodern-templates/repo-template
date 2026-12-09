@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from conftest import RENDERABLE_ANSWERS, _render, _run
+from conftest import RELEASE_FILES, RENDERABLE_ANSWERS, _render, _run
 
 
 def _extract_nav_paths(nav: list) -> list[str]:
@@ -411,3 +411,42 @@ def test_renovate_parent_dependencies_listed(template_source, tmp_path, answers)
         pinned |= _pinned_dependencies(template_source / "template")
     missing = sorted(pinned - set(rule["matchPackageNames"]), key=str.lower)
     assert not missing, f"add these to renovate.json.jinja's rule: {missing}"  # noqa: S101
+
+
+@pytest.mark.parametrize(
+    "answers",
+    [entry for entry in RENDERABLE_ANSWERS if not entry.get("releases", True)],
+    ids=lambda a: a["id"],
+)
+def test_no_release_tooling_without_releases(template_source, tmp_path, answers):
+    """Verify a project that doesn't publish releases gets none of the release tooling.
+
+    The release files are gated by name, but Knope, the lifecycle question, and the
+    release pipeline also appear inside shared files, each behind its own condition.
+    renovate.json's parent-dependencies rule still names Knope's packages, which is
+    harmless.
+    """
+    dest = tmp_path / "out"
+    _render(template_source, dest, answers)
+    errors = [f"{path} exists" for path in RELEASE_FILES if (dest / path).exists()]
+    recorded = yaml.safe_load(
+        (dest / ".config" / "copier-answers.yml").read_text(encoding="utf-8")
+    )
+    if "lifecycle" in recorded:
+        errors.append("copier-answers.yml records a lifecycle answer")
+    needles = {
+        "mise.toml": ("knope", "set-lifecycle", "Release (Auto)"),
+        "mise.ci.toml": ("knope",),
+        "renovate.json": ("Dependency-Update",),
+        "README.md": ("lifecycle",),
+    }
+    for name, words in needles.items():
+        path = dest / name
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8").lower()
+        errors.extend(
+            f"{name} mentions {word!r}" for word in words if word.lower() in text
+        )
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n".join(errors)  # noqa: S101

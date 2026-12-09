@@ -78,7 +78,7 @@ ANSWER_MATRIX = [
         "renovate_parent_dependencies": True,
     },
     {
-        "id": "azdo-template-private-docs-site-beta",
+        "id": "azdo-template-private-docs-site-alpha",
         **COMMON,
         "developer_platform": "Azure DevOps",
         "azdo_org": "test-org",
@@ -88,11 +88,15 @@ ANSWER_MATRIX = [
         "project_visibility": "Private",
         "license": "None",
         "zensical_target": "docs-site Directory in Repo",
-        "lifecycle": "Beta",
+        "lifecycle": "Alpha",
         "code_coverage": True,
     },
     {
-        "id": "azdo-standard-private-docs-site-alpha",
+        # The only entry that doesn't publish releases, so it has no lifecycle. The last
+        # release doesn't ask `releases` and requires `lifecycle`, so _old_tag_overrides
+        # copies it as a releasing Alpha project and the update passes releases=false,
+        # which has to remove the release tooling.
+        "id": "azdo-standard-private-docs-site-noreleases",
         **COMMON,
         "developer_platform": "Azure DevOps",
         "azdo_org": "test-org",
@@ -101,7 +105,8 @@ ANSWER_MATRIX = [
         "project_visibility": "Private",
         "license": "None",
         "zensical_target": "docs-site Directory in Repo",
-        "lifecycle": "Alpha",
+        "releases": False,
+        "_old_tag_overrides": {"lifecycle": "Alpha", "releases": False},
     },
 ]
 

@@ -12,8 +12,11 @@
   ],
   "prConcurrentLimit": 0,
   "prHourlyLimit": 0,
+  {#- Knope reads this footer to list each bump in the changelog. #}
+  {%- if releases %}
   "commitBody": {% raw %}"Dependency-Update: {{{replace '^[^:]*: ' '' commitMessage}}}"{% endraw %},
   "prFooter": {% raw %}"Dependency-Update: {{{replace '^[^:]*: ' '' prTitle}}}"{% endraw %},
+  {%- endif %}
   {%- if is_template or (is_standard and using_azdo) %}
   "azure-pipelines": {
     "enabled": true,
