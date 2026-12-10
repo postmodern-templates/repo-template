@@ -37,9 +37,11 @@ run = "copier update --answers-file .config/copier-answers.yml --skip-answered -
 [tasks.docs-server]
 run = "zensical serve"
 
+{%- if not using_key_vault %}
+
 [tasks.provision-secrets]
 # Opt-in, and separate from _tasks on purpose; see
-# {{ docs_url }}reference/token-permissions{{ docs_page_suffix }}. `raw` hands
+# {{ docs_url }}secret-management/platform-secrets{{ docs_page_suffix }}. `raw` hands
 # the terminal to gh and az, so each CLI's own masked prompt reads the value directly;
 # it never appears in a command-line argument, mise's logs, or a script.
 raw = true
@@ -60,6 +62,7 @@ run = [
   "az pipelines variable create --name GITHUB_COM_TOKEN --pipeline-name \"[{{ repo_name }}] Test (Auto) - PR Validation\" --secret true --allow-override true --org https://dev.azure.com/{{ azdo_org }}/ --project \"{{ azdo_project }}\"",
 {%- endif %}
 ]
+{%- endif %}
 
 [tasks.renovate-lookup]
 # Runs every Renovate manager over the working tree without pushing or opening

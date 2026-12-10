@@ -21,7 +21,17 @@ stages:
       - job: pr_validation
         timeoutInMinutes: 15
         displayName: PR Validation
+{%- if using_key_vault %}
+        variables:
+          - template: templates/key-vault-settings.yml
+{%- endif %}
         steps:
+{%- if using_key_vault %}
+          - template: templates/key-vault-secrets.yml
+            parameters:
+              secrets:
+                GITHUB_COM_TOKEN: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %}
+{%- endif %}
           - bash: |
               # A build policy trigger has no equivalent of GitHub's cancel-in-progress or
               # the `pr:` trigger's autoCancel, so quick pushes to one PR can leave several

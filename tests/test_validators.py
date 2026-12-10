@@ -7,7 +7,7 @@ lives in answer_matrix.py's INVALID_ANSWER_MATRIX.
 
 import pytest
 from answer_matrix import INVALID_ANSWER_MATRIX
-from conftest import _run
+from conftest import _answer_text, _run
 
 _META_KEYS = {"id", "expected_error"}
 
@@ -19,7 +19,7 @@ def test_invalid_combination_rejected(template_source, tmp_path, answers):
     for key, value in answers.items():
         if key in _META_KEYS:
             continue
-        args.extend(["-d", f"{key}={value}"])
+        args.extend(["-d", f"{key}={_answer_text(value)}"])
     args.extend([str(template_source), str(tmp_path / "out")])
     result = _run(args)
 

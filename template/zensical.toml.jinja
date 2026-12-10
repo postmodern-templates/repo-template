@@ -23,6 +23,11 @@ nav = [
     { "Creating a New Project" = "getting-started/new-project.md" },
     { "Applying to an Existing Project" = "getting-started/existing-project.md" },
   ] },
+  { "Secret Management" = [
+    "secret-management/index.md",
+    { "Platform Secrets" = "secret-management/platform-secrets.md" },
+    { "Azure Key Vault" = "secret-management/azure-key-vault.md" },
+  ] },
   { "Maintaining This Template" = [
 {%- if is_extensible %}
     { "Extending This Template" = "maintaining/extending-the-template.md" },
@@ -50,6 +55,14 @@ nav = [
 {%- else %}
   { "Getting Started" = [
     { "Prerequisites" = "getting-started/prerequisites.md" },
+  ] },
+  { "Secret Management" = [
+    "secret-management/index.md",
+{%- if using_key_vault %}
+    { "Azure Key Vault" = "secret-management/azure-key-vault.md" },
+{%- else %}
+    { "Platform Secrets" = "secret-management/platform-secrets.md" },
+{%- endif %}
   ] },
   { "Maintaining This Project" = [
     { "Development" = "maintaining/development.md" },

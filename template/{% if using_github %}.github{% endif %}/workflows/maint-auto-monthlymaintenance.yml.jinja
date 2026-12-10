@@ -27,16 +27,27 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+{%- if using_key_vault %}
+      id-token: write # Signs in to Azure to read Key Vault
+{%- endif %}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0 # Ensures tags are checked out
+{%- if using_key_vault %}
+      - name: Read Secrets from Key Vault
+        uses: ./.github/actions/key-vault-secrets
+        with:
+          secrets: |
+            APPRISE_URL
+{%- else %}
       - name: Validate Secrets Exist
         uses: ./.github/actions/require-secrets
         with:
           secrets: |
-            APPRISE_URL=${{ secrets.APPRISE_URL }}
+            APPRISE_URL={% raw %}${{ secrets.APPRISE_URL }}{% endraw %}
+{%- endif %}
       - name: Check for Copier Template Updates
         id: copier
         uses: natescherer/copier-action@b1ee418e5ee2e4334fc26094b9e84be3b93112ac # v0
@@ -50,9 +61,11 @@ jobs:
         if: steps.copier.outputs.check-update_update_available == 'true'
         shell: bash
         env:
-          APPRISE_URL: ${{ secrets.APPRISE_URL }}
-          CURRENT_VERSION: ${{ steps.copier.outputs.check-update_current_version }}
-          LATEST_VERSION: ${{ steps.copier.outputs.check-update_latest_version }}
+{%- if not using_key_vault %}
+          APPRISE_URL: {% raw %}${{ secrets.APPRISE_URL }}{% endraw %}
+{%- endif %}
+          CURRENT_VERSION: {% raw %}${{ steps.copier.outputs.check-update_current_version }}{% endraw %}
+          LATEST_VERSION: {% raw %}${{ steps.copier.outputs.check-update_latest_version }}{% endraw %}
         run: |
           mise x -- apprise -i html \
             -t "$GITHUB_REPOSITORY Template Update Available" \
@@ -74,7 +87,7 @@ jobs:
       - name: Check for Broken Links
         shell: bash
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: {% raw %}${{ secrets.GITHUB_TOKEN }}{% endraw %}
         run: mise x -- lychee --no-progress -c .config/lychee.toml .
   workflow-keepalive:
     if: github.event_name == 'schedule'

@@ -20,6 +20,9 @@ COMMON = {
 
 ANSWER_MATRIX = [
     {
+        # The GitHub entry that reads secrets from Azure Key Vault, with code_coverage
+        # so PR Validation reads CODECOV_TOKEN from it too. The last release doesn't
+        # ask secrets_store, so _old_tag_overrides passes it back in on update.
         "id": "github-template-public-mit-ghpages-prealpha",
         **COMMON,
         "developer_platform": "GitHub",
@@ -31,6 +34,10 @@ ANSWER_MATRIX = [
         "zensical_target": "GitHub Pages",
         "lifecycle": "Pre-Alpha",
         "code_coverage": True,
+        "secrets_store": "Azure Key Vault",
+        "_old_tag_overrides": {
+            "secrets_store": "Azure Key Vault",
+        },
     },
     {
         "id": "github-standard-private-none-docs-site-stable",
@@ -43,6 +50,8 @@ ANSWER_MATRIX = [
         "zensical_target": "docs-site Directory in Repo",
         "lifecycle": "Stable",
         "code_coverage": True,
+        # Explicit, since it's also the default, so the coverage test sees both choices.
+        "secrets_store": "Platform Secrets",
     },
     {
         # The only GitHub Template that builds docs into the repo (docs_base()'s
@@ -78,7 +87,9 @@ ANSWER_MATRIX = [
         "renovate_parent_dependencies": True,
     },
     {
-        "id": "azdo-template-private-docs-site-beta",
+        # The Azure DevOps entry that reads secrets from Azure Key Vault; see the GitHub
+        # one for _old_tag_overrides.
+        "id": "azdo-template-private-docs-site-alpha",
         **COMMON,
         "developer_platform": "Azure DevOps",
         "azdo_org": "test-org",
@@ -88,11 +99,19 @@ ANSWER_MATRIX = [
         "project_visibility": "Private",
         "license": "None",
         "zensical_target": "docs-site Directory in Repo",
-        "lifecycle": "Beta",
+        "lifecycle": "Alpha",
         "code_coverage": True,
+        "secrets_store": "Azure Key Vault",
+        "_old_tag_overrides": {
+            "secrets_store": "Azure Key Vault",
+        },
     },
     {
-        "id": "azdo-standard-private-docs-site-alpha",
+        # The only entry that doesn't publish releases, so it has no lifecycle. The last
+        # release doesn't ask `releases` and requires `lifecycle`, so _old_tag_overrides
+        # copies it as a releasing Alpha project and the update passes releases=false,
+        # which has to remove the release tooling.
+        "id": "azdo-standard-private-docs-site-noreleases",
         **COMMON,
         "developer_platform": "Azure DevOps",
         "azdo_org": "test-org",
@@ -101,7 +120,14 @@ ANSWER_MATRIX = [
         "project_visibility": "Private",
         "license": "None",
         "zensical_target": "docs-site Directory in Repo",
-        "lifecycle": "Alpha",
+        "releases": False,
+        # The Standard entry that reads Key Vault.
+        "secrets_store": "Azure Key Vault",
+        "_old_tag_overrides": {
+            "lifecycle": "Alpha",
+            "releases": False,
+            "secrets_store": "Azure Key Vault",
+        },
     },
 ]
 

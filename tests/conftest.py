@@ -6,6 +6,7 @@ should edit alongside its own copier.yml changes.
 """
 
 import io
+import json
 import os
 import shutil
 
@@ -59,6 +60,18 @@ FOLD_SCRIPT = (
     / "template"
     / "{% if is_template %}scripts{% endif %}"
     / "{% if is_extensible %}fold_leaf_gates.py{% endif %}"
+)
+
+# The files only a project that publishes releases gets (`releases: true`), as rendered.
+RELEASE_FILES = (
+    "knope.toml",
+    "CHANGELOG.md",
+    ".config/knope-current-version.json",
+    ".config/knope-release-override.json",
+    ".github/workflows/release-auto-preparereleasepr.yml",
+    ".github/workflows/release-auto-publishrelease.yml",
+    ".azurepipelines/release-auto-release.yml",
+    "docs/maintaining/releasing.md",
 )
 
 # The ANSWER_MATRIX entries this source can render: a leaf template renders only its
@@ -310,6 +323,16 @@ def _leaf_template(template_dir: Path, dest: Path) -> None:
     assert result.returncode == 0, result.stderr  # noqa: S101
 
 
+def _answer_text(value) -> str:
+    """Format an answer for `copier -d`: a `type: yaml` mapping or list as JSON.
+
+    Returns:
+        The value as Copier's `-d key=value` expects it.
+
+    """
+    return json.dumps(value) if isinstance(value, (dict, list)) else str(value)
+
+
 def _render(source: Path, dest: Path, answers: dict, vcs_ref: str | None = None):
     args = ["copier", "copy", "--trust", "--defaults", "--skip-tasks"]
     if vcs_ref is not None:
@@ -317,7 +340,7 @@ def _render(source: Path, dest: Path, answers: dict, vcs_ref: str | None = None)
     for key, value in answers.items():
         if key in ("id", "_old_tag_overrides"):
             continue
-        args.extend(["-d", f"{key}={value}"])
+        args.extend(["-d", f"{key}={_answer_text(value)}"])
     args.extend([str(source), str(dest)])
     result = _run(args)
     # S101: `assert` is the normal, expected way to fail a pytest test.

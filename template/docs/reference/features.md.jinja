@@ -50,6 +50,12 @@ Build your own template from this one; it can keep receiving this template's upd
 
 {% if is_template %}Optionally (via [`code_coverage`](template-questions.md#code_coverage-yes-no)), PR{% else %}PR{% endif %} validation publishes a Cobertura `coverage.xml` from the repo root{% if is_template %} to [Codecov](https://about.codecov.io/) on GitHub, or to Azure Pipelines' built-in coverage reporting on Azure DevOps{% elif using_github %} to [Codecov](https://about.codecov.io/){% else %} to Azure Pipelines' built-in coverage reporting{% endif %}. Your own test command produces the file.
 {%- endif %}
+{%- if is_template or using_key_vault %}
+
+### Azure Key Vault Secrets
+
+{% if is_template %}Optionally (via [`secrets_store`](template-questions.md#secrets_store-platform-secrets-azure-key-vault)), CI{% else %}CI{% endif %} reads its secrets from an Azure Key Vault at run time instead of from platform secrets, signing in through a federated identity, so no Azure credential is stored {% if is_template %}on either platform{% elif using_github %}in GitHub{% else %}in Azure DevOps{% endif %}. See [Azure Key Vault](../secret-management/azure-key-vault.md).
+{%- endif %}
 
 ## Repository Management
 
@@ -83,7 +89,7 @@ Build your own template from this one; it can keep receiving this template's upd
 {%- if is_template or using_github %}
 - {% if is_template %}On GitHub, each{% else %}Each{% endif %} scheduled workflow re-enables itself on each scheduled run, so GitHub doesn't disable it after 60 days without repo activity
 {%- endif %}
-- Notifications via [Apprise](https://github.com/caronc/apprise) (Slack, Teams, email, and many more) when a template update is available{% if is_template or using_azdo %}{% if is_template %}, plus on Azure DevOps{% else %}, plus{% endif %} when Renovate opens PRs and when a docs PR merges or needs attention{% endif %}; `mise run provision-secrets` sets the secrets these need (see [Secrets and Tokens](token-permissions.md))
+- Notifications via [Apprise](https://github.com/caronc/apprise) (Slack, Teams, email, and many more) when a template update is available{% if is_template or using_azdo %}{% if is_template %}, plus on Azure DevOps{% else %}, plus{% endif %} when Renovate opens PRs and when a docs PR merges or needs attention{% endif %}; {% if using_key_vault and not is_template %}they read the secrets they need from Key Vault{% else %}`mise run provision-secrets` sets the secrets these need{% endif %} (see [Secrets and Tokens](token-permissions.md))
 
 ## Documentation
 

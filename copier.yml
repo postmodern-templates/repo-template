@@ -605,6 +605,15 @@ code_coverage:
   help: Publish code coverage through Codecov (GitHub) or Azure Pipelines (Azure DevOps). This publishes a Cobertura coverage.xml from the repo root; your test command produces it.
   default: false
 
+secrets_store:
+  type: str
+  help: |-
+    Where CI reads its secrets. Platform Secrets keeps them as GitHub Actions secrets or Azure Pipelines variables; Azure Key Vault reads them from a vault at run time, signing in with a federated identity; a settings file, key-vault-settings, names the vault and how to reach it.
+  choices:
+    - Platform Secrets
+    - Azure Key Vault
+  default: Platform Secrets
+
 # Defaults to no on a new copy and to yes for an existing project, which got these PRs
 # before this question existed, so every existing project answers it once on its next
 # update.
@@ -729,6 +738,27 @@ zensical_ghpages:
     {%- endif %}
   when: false
 
+using_key_vault:
+  type: bool
+  default: |-
+    {%- if secrets_store == 'Azure Key Vault' -%}
+      true
+    {%- endif %}
+  when: false
+
+# The secrets CI reads from Key Vault, by the names the workflows and pipelines expect.
+key_vault_secrets:
+  type: yaml
+  default: |-
+    {%- if developer_platform == 'Azure DevOps' -%}
+      [APPRISE_URL, GITHUB_COM_TOKEN]
+    {%- elif code_coverage -%}
+      [APPRISE_URL, CODECOV_TOKEN]
+    {%- else -%}
+      [APPRISE_URL]
+    {%- endif %}
+  when: false
+
 zensical_repo:
   type: bool
   default: |-
@@ -785,7 +815,12 @@ setup_checklist:
     - [ ] Add or remove badges at the top of README.md.
     - [ ] Replace docs/assets/images/readme-logo.png with your own logo, or remove that section from README.md.
     - [ ] Replace docs/assets/images/readme-screenshot.png with a screenshot of your project, or remove that section from README.md.
-    - [ ] Set the required secrets: run `mise run provision-secrets`, or see {{ parent_template_docs_url }}reference/token-permissions{{ parent_template_docs_suffix }}.
+    {%- if using_key_vault %}
+    - [ ] Give CI access to your Azure Key Vault{% if using_github %} through an Entra app with federated credentials{% else %} through a workload identity service connection{% endif %}, and fill in {{ '.github/actions/key-vault-settings/action.yml' if using_github else '.azurepipelines/templates/key-vault-settings.yml' }}: see {{ parent_template_docs_url }}secret-management/azure-key-vault{{ parent_template_docs_suffix }}.
+    - [ ] Add the secrets to the vault: {{ key_vault_secrets | join(', ') }}, each under its name in {{ '.github/actions/key-vault-settings/action.yml' if using_github else '.azurepipelines/templates/key-vault-settings.yml' }}. See {{ parent_template_docs_url }}reference/token-permissions{{ parent_template_docs_suffix }} for each value.
+    {%- else %}
+    - [ ] Set the required secrets: run `mise run provision-secrets`, or see {{ parent_template_docs_url }}secret-management/platform-secrets{{ parent_template_docs_suffix }}.
+    {%- endif %}
     {%- if using_github %}
     - [ ] If the Renovate GitHub App only has access to selected repositories, add this one.
     - [ ] When Renovate opens its **Dependency Dashboard** issue, pin it (**Pin issue** in the sidebar) to keep it at the top of the Issues tab.
@@ -1223,18 +1258,24 @@ _message_after_copy: |-
     Repo setup was skipped, so the pipelines and the PR Validation build policy don't exist yet. Set them up by hand: {{ parent_template_docs_url }}reference/manual-repo-settings{{ parent_template_docs_suffix }}
 
   {% endif -%}
-  {%- if using_github -%}
+  {%- if using_key_vault -%}
+  Before CI works, give it access to your Azure Key Vault, fill in {{ '.github/actions/key-vault-settings/action.yml' if using_github else '.azurepipelines/templates/key-vault-settings.yml' }}, and add these secrets to the vault under the names that file gives them:
+  {%- for name in key_vault_secrets %}
+    - {{ name }}
+  {%- endfor %}
+  See {{ parent_template_docs_url }}secret-management/azure-key-vault{{ parent_template_docs_suffix }}.
+  {%- elif using_github -%}
   Before CI works, add these GitHub Actions secrets (Settings > Secrets and variables > Actions):
     - APPRISE_URL
   {%- if code_coverage %}
     - CODECOV_TOKEN
   {%- endif %}
-  Run `mise run provision-secrets`, or see {{ parent_template_docs_url }}reference/token-permissions{{ parent_template_docs_suffix }} to set them by hand.
+  Run `mise run provision-secrets`, or see {{ parent_template_docs_url }}secret-management/platform-secrets{{ parent_template_docs_suffix }} to set them by hand.
   {%- elif using_azdo -%}
   Before CI works, set these as secret variables on the pipelines that use them:
     - APPRISE_URL
     - GITHUB_COM_TOKEN
-  Run `mise run provision-secrets`, or see {{ parent_template_docs_url }}reference/token-permissions{{ parent_template_docs_suffix }} to set them by hand.
+  Run `mise run provision-secrets`, or see {{ parent_template_docs_url }}secret-management/platform-secrets{{ parent_template_docs_suffix }} to set them by hand.
   {%- endif %}
 
 _message_after_update: |-

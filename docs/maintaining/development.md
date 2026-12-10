@@ -54,7 +54,7 @@ Run any of these with `mise run <task>`.
 | `copier-update` | Pulls in the latest parent template changes; see [Updating from the Parent Template](updating-from-template.md) |
 | `set-lifecycle` | Changes only the `lifecycle` answer, without pulling in a template update |
 | `docs-server` | Serves these docs locally with live reload |
-| `provision-secrets` | Sets the secrets CI needs, via masked prompts; see [Secrets and Tokens](../reference/token-permissions.md) |
+| `provision-secrets` | Sets the secrets CI needs, via masked prompts; see [Platform Secrets](../secret-management/platform-secrets.md) (not with Azure Key Vault) |
 | `renovate-lookup` | Runs Renovate locally in dry-run mode to show what it detects, without pushing anything; see [Adding a Dependency or Tool](#adding-a-dependency-or-tool) |
 | `migrate-azdo-pipeline-names` | (Azure DevOps only) Brings existing pipeline registrations in line after a template update renames or merges their files |
 | `test` | Runs the render-validation test suite |
