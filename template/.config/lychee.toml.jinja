@@ -6,6 +6,7 @@ exclude = [
   '^https://token\.actions\.githubusercontent\.com', # GitHub's OIDC issuer, which federated-credential setup names, not a page
 {%- endif %}
 {%- if is_template %}
+  '^https://management\.azure\.com/$', # Azure Resource Manager's endpoint, in the integration tests' service connection settings; not a page
   'https://dev\.azure\.com', # This errors frequently, easier to just ignore
   'https://img\.shields\.io/github/all-contributors/', # Part of template code
   # Relative links between template/docs/ sources can't resolve before rendering (targets
