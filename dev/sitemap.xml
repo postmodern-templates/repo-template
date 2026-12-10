@@ -60,4 +60,13 @@
       <url>
         <loc>https://postmodern-templates.github.io/latest/reference/token-permissions/</loc>
       </url>
+      <url>
+        <loc>https://postmodern-templates.github.io/latest/secret-management/</loc>
+      </url>
+      <url>
+        <loc>https://postmodern-templates.github.io/latest/secret-management/azure-key-vault/</loc>
+      </url>
+      <url>
+        <loc>https://postmodern-templates.github.io/latest/secret-management/platform-secrets/</loc>
+      </url>
 </urlset>

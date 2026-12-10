@@ -440,6 +440,138 @@
     
       
         
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../secret-management/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Secret Management
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Secret Management
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../secret-management/platform-secrets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Platform Secrets
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../secret-management/azure-key-vault/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Azure Key Vault
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
       
         
       
@@ -466,10 +598,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
         
           
-          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
             
   
   
@@ -487,8 +619,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_3">
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -659,7 +791,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -680,15 +812,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_3_6" id="__nav_3_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_6_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_3_6">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_6">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -835,10 +967,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
         
           
-          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
             
   
   
@@ -856,8 +988,8 @@
           </label>
         
         
-          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
-            <label class="md-nav__title" for="__nav_4">
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_5">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -1371,10 +1503,8 @@ permission to create repos, pipelines, and branch policies in it.</p>
 </div>
 </div>
 <h2 id="secrets">Secrets<a class="headerlink" href="#secrets" title="Permanent link">&para;</a></h2>
-<p>Once you have each value below, run <code>mise run provision-secrets</code>. It prompts for each one
-through the platform's CLI (<code>gh secret set</code> / <code>az pipelines variable create</code>), masked as you
-type and never passed as a command-line argument. Rerun it any time, for example to rotate a
-value.</p>
+<p>CI reads each secret below. Store them as <a href="../../secret-management/">Secret Management</a>
+describes.</p>
 <h3 id="apprise_url">APPRISE_URL<a class="headerlink" href="#apprise_url" title="Permanent link">&para;</a></h3>
 <p>The Copier update check on both platforms needs a secret or variable named <strong>APPRISE_URL</strong>.
 On Azure DevOps, that check is a job in the Monthly Maintenance pipeline, whose Renovate job
@@ -1390,13 +1520,8 @@ one. Every pipeline uses it when it's set: mise downloads tools from github.com,
 Health Check job checks github.com links, and Microsoft-hosted agents share github.com's
 unauthenticated rate limit by IP, so a run without a token can fail on a 403. Create a
 <a href="https://github.com/settings/tokens">personal access token</a> with <strong>no scopes</strong> on any GitHub
-account, then add it to each pipeline (<code>mise run provision-secrets</code> does this, asking for the
-value once per pipeline):</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>az<span class="w"> </span>pipelines<span class="w"> </span>variable<span class="w"> </span>create<span class="w"> </span>--name<span class="w"> </span>GITHUB_COM_TOKEN<span class="w"> </span>--pipeline-name<span class="w"> </span><span class="s2">"[&lt;repo&gt;] &lt;pipeline&gt;"</span><span class="w"> </span>--secret<span class="w"> </span><span class="nb">true</span>
-</span></code></pre></div>
-<p>Run that for each of the four pipelines: Maint (Auto) - Monthly Maintenance, Docs (Auto) -
-Zensical Build &amp; Commit, Release (Auto) - Prepare &amp; Publish Release, and Test (Auto) - PR
-Validation.</p>
+account, then store it. With Azure Key
+Vault, it's required: every pipeline reads it from the vault, and fails without it.</p>
 <h3 id="codecov_token">CODECOV_TOKEN<a class="headerlink" href="#codecov_token" title="Permanent link">&para;</a></h3>
 <p>(GitHub with <code>code_coverage</code> only.) The PR validation workflow uploads <code>coverage.xml</code> to
 <a href="https://codecov.io/">Codecov</a> with this token. Copy it from the repo's settings page on
