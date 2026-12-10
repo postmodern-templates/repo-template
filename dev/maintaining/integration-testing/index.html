@@ -785,6 +785,8 @@
       
         
       
+        
+      
     
     
     
@@ -877,6 +879,33 @@
     
   
   Runbook: Azure DevOps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./runbook-key-vault/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Runbook: Azure Key Vault
 
     
   </span>
@@ -1237,6 +1266,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#external-secret-stores" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        External Secret Stores
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#automated-and-manual-checks" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1359,6 +1399,8 @@
       
         
       
+        
+      
     
     
     
@@ -1409,6 +1451,10 @@ uses.</p>
 <p>The two repos also split each either/or answer: <code>code_coverage</code> is on for Repo A and off for
 Repo B on both platforms, and on GitHub, <code>zensical_target</code> is <code>GitHub Pages</code> for Repo A and
 <code>docs-site Directory in Repo</code> for Repo B.</p>
+<h2 id="external-secret-stores">External Secret Stores<a class="headerlink" href="#external-secret-stores" title="Permanent link">&para;</a></h2>
+<p>A secret store outside the platform, such as Azure Key Vault, needs its own cloud account to
+test, so it isn't part of the per-release run. Each store has its own run and runbook instead,
+run when that store's wiring changes, and the runbook keeps a record of each run.</p>
 <h2 id="automated-and-manual-checks">Automated and Manual Checks<a class="headerlink" href="#automated-and-manual-checks" title="Permanent link">&para;</a></h2>
 <p>The scripts automate every check they can: they dispatch pipelines and wait for them, open PRs
 and confirm they're blocked or pass, push commits and confirm the release flow responds, and cut
@@ -1445,6 +1491,7 @@ covers what needs a real API call, a running pipeline, or an external system.</p
 <ul>
 <li><a href="runbook-github/">Integration Test Runbook (GitHub)</a></li>
 <li><a href="runbook-azdo/">Integration Test Runbook (Azure DevOps)</a></li>
+<li><a href="runbook-key-vault/">Integration Test Runbook (Azure Key Vault)</a>, on demand</li>
 </ul>
 
 

@@ -898,6 +898,8 @@
       
         
       
+        
+      
     
     
     
@@ -990,6 +992,33 @@
     
   
   Runbook: Azure DevOps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../integration-testing/runbook-key-vault/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Runbook: Azure Key Vault
 
     
   </span>
@@ -1585,6 +1614,14 @@ commit message on <code>main</code>.</p>
 <tr>
 <td><code>integration-test-cleanup-gh</code> / <code>integration-test-cleanup-azdo</code></td>
 <td>Deletes every integration-test repo (and, on Azure DevOps, pipeline), including those of a run that stopped partway</td>
+</tr>
+<tr>
+<td><code>integration-test-key-vault-gh</code> / <code>integration-test-key-vault-azdo</code></td>
+<td>Creates a throwaway repo that reads its CI secrets from Azure Key Vault, and checks them, on demand; see <a href="../integration-testing/runbook-key-vault/">the Key Vault runbook</a></td>
+</tr>
+<tr>
+<td><code>integration-test-key-vault-cleanup-gh</code> / <code>integration-test-key-vault-cleanup-azdo</code></td>
+<td>Deletes every Key Vault integration-test repo, and the Azure resources and secrets its runs created</td>
 </tr>
 </tbody>
 </table>
