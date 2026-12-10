@@ -49,7 +49,7 @@ env = { LOG_LEVEL = "debug", RENOVATE_PLATFORM = "local", RENOVATE_DRY_RUN = "lo
 run = "renovate"
 
 [tasks.renovate-lookup.tools]
-node = "24.22.0"
+node = "26.15.0"
 
 [tasks.renovate-lookup.tools."npm:renovate"]
 version = "44.158.1"
