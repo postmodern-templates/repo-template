@@ -1183,10 +1183,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#zensical_target-github-pages-docs-site-directory-in-repo" class="md-nav__link">
+  <a href="#zensical_target-github-pages-docs-site-directory-in-repo-none" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code>zensical_target</code>: GitHub Pages / docs-site Directory in Repo
+        <code>zensical_target</code>: GitHub Pages / docs-site Directory in Repo / None
       </span>
     </span>
   </a>
@@ -1544,10 +1544,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#zensical_target-github-pages-docs-site-directory-in-repo" class="md-nav__link">
+  <a href="#zensical_target-github-pages-docs-site-directory-in-repo-none" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code>zensical_target</code>: GitHub Pages / docs-site Directory in Repo
+        <code>zensical_target</code>: GitHub Pages / docs-site Directory in Repo / None
       </span>
     </span>
   </a>
@@ -1806,15 +1806,17 @@ defaults to <code>MIT</code> for public repos and <code>None</code> for private 
 license only matters once others can see the code. With <code>None</code> on a public repo, the setup
 checklist reminds you to add a license; without one, nobody may legally use, copy, or
 contribute to the code.</p>
-<h2 id="zensical_target-github-pages-docs-site-directory-in-repo"><code>zensical_target</code>: GitHub Pages / docs-site Directory in Repo<a class="headerlink" href="#zensical_target-github-pages-docs-site-directory-in-repo" title="Permanent link">&para;</a></h2>
-<p>Chooses where the built docs go. Fixed after the first copy.</p>
+<h2 id="zensical_target-github-pages-docs-site-directory-in-repo-none"><code>zensical_target</code>: GitHub Pages / docs-site Directory in Repo / None<a class="headerlink" href="#zensical_target-github-pages-docs-site-directory-in-repo-none" title="Permanent link">&para;</a></h2>
+<p>Chooses where the built docs go, if anywhere. Fixed after the first copy.</p>
 <ul>
 <li><strong>GitHub Pages</strong>: <code>.github/workflows/docs-auto-zensical.yml</code> deploys them, using <code>mike</code> to keep
   versions (<code>latest</code>, <code>dev</code>, and one per release).</li>
 <li><strong>docs-site Directory in Repo</strong>: <code>.github/workflows/docs-auto-zensicalcommit.yml</code> (GitHub) or
   <code>.azurepipelines/docs-auto-zensicalcommit.yml</code> (Azure DevOps) builds them into a committed
   <code>docs-site/</code> folder, rebuilt from the latest <code>main</code>, with no version history. Azure DevOps
-  projects can only use this option.</li>
+  projects can use this option or None.</li>
+<li><strong>None</strong>: no site, no Zensical, and no docs workflow or pipeline; <code>docs/</code> stays as Markdown,
+  read in the repo. Standard projects only.</li>
 </ul>
 <h2 id="lifecycle-pre-alpha-alpha-beta-stable-inactive"><code>lifecycle</code>: Pre-Alpha / Alpha / Beta / Stable / Inactive<a class="headerlink" href="#lifecycle-pre-alpha-alpha-beta-stable-inactive" title="Permanent link">&para;</a></h2>
 <p>Asked only when <a href="#releases-yes-no"><code>releases</code></a> is yes. Controls the status notice at the top of

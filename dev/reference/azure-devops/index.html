@@ -1356,8 +1356,8 @@ for organizations that require it; use GitHub for new projects unless you need A
   <strong>Project Administrators</strong> bypass permission that matches GitHub's admin bypass. Unlike
   GitHub's ruleset, it doesn't block force pushes or deleting the default branch. With
   <code>repo_setup_actions: None</code>, set it up by hand with <a href="../manual-repo-settings/">Manual Repo Settings</a>.</li>
-<li><strong><code>zensical_target</code> is always <code>docs-site Directory in Repo</code>.</strong> <code>GitHub Pages</code> isn't offered,
-  so there's no release-versioned docs site; see <a href="../features/#documentation">Features</a>.</li>
+<li><strong><code>zensical_target</code> is <code>docs-site Directory in Repo</code> or <code>None</code>.</strong> <code>GitHub Pages</code> isn't
+  offered, so there's no release-versioned docs site; see <a href="../features/#documentation">Features</a>.</li>
 <li><strong>Renovate runs as a pipeline job, not an app.</strong> The Renovate job in
   <code>.azurepipelines/maint-auto-monthlymaintenance.yml</code> runs on a schedule and authenticates with the pipeline's own <code>$(System.AccessToken)</code>, not a stored
   secret. It pushes branches and opens PRs as the build service identity, so it needs the same
