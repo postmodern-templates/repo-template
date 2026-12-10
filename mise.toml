@@ -229,7 +229,7 @@ run = "python scripts/integration_test_key_vault.py --platform azdo --cleanup --
 
 [tools]
 # Backends
-python = "3.15.0" # Used by copier
+python = "3.15.3" # Used by copier
 uv = "0.13.1" # Used by pipx tools
 # Tools
 actionlint = "1.7.12"
