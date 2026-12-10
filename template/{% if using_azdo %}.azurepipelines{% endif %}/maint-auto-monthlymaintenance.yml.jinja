@@ -43,7 +43,18 @@ jobs:
       - job: copier_update_check
         timeoutInMinutes: 15
         displayName: Copier Update Check
+{%- if using_key_vault %}
+        variables:
+          - template: templates/key-vault-settings.yml
+{%- endif %}
         steps:
+{%- if using_key_vault %}
+          - template: templates/key-vault-secrets.yml
+            parameters:
+              secrets:
+                APPRISE_URL: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_APPRISE_URL, 'APPRISE-URL') }}{% endraw %}
+                GITHUB_COM_TOKEN: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %}
+{%- endif %}
           - pwsh: |
               $Secrets = @("APPRISE_URL")
               $MissingSecret = $False
@@ -81,7 +92,18 @@ jobs:
         # A cold npm:renovate install plus a full run can exceed the usual 15 minutes.
         timeoutInMinutes: 30
         displayName: Renovate
+{%- if using_key_vault %}
+        variables:
+          - template: templates/key-vault-settings.yml
+{%- endif %}
         steps:
+{%- if using_key_vault %}
+          - template: templates/key-vault-secrets.yml
+            parameters:
+              secrets:
+                APPRISE_URL: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_APPRISE_URL, 'APPRISE-URL') }}{% endraw %}
+                GITHUB_COM_TOKEN: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %}
+{%- endif %}
           - pwsh: |
               $Secrets = @("APPRISE_URL", "GITHUB_COM_TOKEN")
               $MissingSecret = $False
@@ -140,7 +162,17 @@ jobs:
       - job: repo_health_check
         timeoutInMinutes: 15
         displayName: Repo Health Check
+{%- if using_key_vault %}
+        variables:
+          - template: templates/key-vault-settings.yml
+{%- endif %}
         steps:
+{%- if using_key_vault %}
+          - template: templates/key-vault-secrets.yml
+            parameters:
+              secrets:
+                GITHUB_COM_TOKEN: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %}
+{%- endif %}
           - checkout: self
           - template: templates/setup-mise.yml
           - bash: |

@@ -18,6 +18,7 @@ from conftest import (
     IS_LEAF,
     RELEASE_FILES,
     RENDERABLE_ANSWERS,
+    _answer_text,
     _git_commit_all,
     _git_init_repo,
     _leaf_template,
@@ -214,7 +215,7 @@ def test_update_from_last_tag(update_source, tmp_path, answers):
         arg
         for key in overrides
         if key in answers
-        for arg in ("-d", f"{key}={answers[key]}")
+        for arg in ("-d", f"{key}={_answer_text(answers[key])}")
     ]
     result = _run(
         [

@@ -28,14 +28,24 @@ pool:
   vmImage: ubuntu-latest
 
 stages:
-  - ${{ if eq(parameters.label, 'none') }}:
+  - {% raw %}${{ if eq(parameters.label, 'none') }}{% endraw %}:
       - stage: release
         displayName: Release
         jobs:
           - job: release
             timeoutInMinutes: 15
             displayName: Release
+{%- if using_key_vault %}
+            variables:
+              - template: templates/key-vault-settings.yml
+{%- endif %}
             steps:
+{%- if using_key_vault %}
+              - template: templates/key-vault-secrets.yml
+                parameters:
+                  secrets:
+                    GITHUB_COM_TOKEN: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %}
+{%- endif %}
               - checkout: self
                 fetchDepth: 0
                 persistCredentials: true
@@ -130,14 +140,24 @@ stages:
                 condition: eq(variables['IS_RELEASE_MERGE'], 'false')
                 env:
                   AZURE_DEVOPS_EXT_PAT: $(System.AccessToken)
-  - ${{ if ne(parameters.label, 'none') }}:
+  - {% raw %}${{ if ne(parameters.label, 'none') }}{% endraw %}:
       - stage: prerelease
         displayName: Prerelease
         jobs:
           - job: prerelease
             timeoutInMinutes: 15
             displayName: Prerelease
+{%- if using_key_vault %}
+            variables:
+              - template: templates/key-vault-settings.yml
+{%- endif %}
             steps:
+{%- if using_key_vault %}
+              - template: templates/key-vault-secrets.yml
+                parameters:
+                  secrets:
+                    GITHUB_COM_TOKEN: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %}
+{%- endif %}
               - checkout: self
                 fetchDepth: 0
                 persistCredentials: true
@@ -147,7 +167,7 @@ stages:
                 displayName: Set Git Config
               - template: templates/setup-mise.yml
               - pwsh: |
-                  $Label = "${{ parameters.label }}"
+                  $Label = "{% raw %}${{ parameters.label }}{% endraw %}"
                   $Tags = git tag --points-at HEAD
                   $Duplicate = $Tags | Where-Object { $_ -match "-$([regex]::Escape($Label))\.\d+$" }
                   if ($Duplicate) {
@@ -177,7 +197,7 @@ stages:
                   fi
                 displayName: Create Prerelease
                 env:
-                  LABEL: ${{ parameters.label }}
+                  LABEL: {% raw %}${{ parameters.label }}{% endraw %}
               - pwsh: |
                   $Content = Get-Content .config/knope-current-version.json -Raw | ConvertFrom-Json
                   Write-Host "##vso[task.setvariable variable=VERSION]$($Content.version)"

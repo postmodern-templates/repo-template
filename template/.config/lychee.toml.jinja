@@ -2,6 +2,9 @@ exclude = [
   ".*%7B.*%7D.*", # Python f-strings
   'git\+https://.*', # Can be removed once squidfunk/mike is replaced by Zensical's built-in versioning
   'https://github\.com/\$', # Shell/GH-Actions-expression placeholder in a URL (e.g. a $VAR or a templated repository expression), not a real URL
+{%- if is_template or (using_key_vault and using_github) %}
+  '^https://token\.actions\.githubusercontent\.com', # GitHub's OIDC issuer, which federated-credential setup names, not a page
+{%- endif %}
 {%- if is_template %}
   'https://dev\.azure\.com', # This errors frequently, easier to just ignore
   'https://img\.shields\.io/github/all-contributors/', # Part of template code

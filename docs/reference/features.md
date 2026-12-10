@@ -37,6 +37,10 @@ Optionally (via [`agent_instructions`](template-questions.md#agent_instructions-
 
 Optionally (via [`code_coverage`](template-questions.md#code_coverage-yes-no)), PR validation publishes a Cobertura `coverage.xml` from the repo root to [Codecov](https://about.codecov.io/) on GitHub, or to Azure Pipelines' built-in coverage reporting on Azure DevOps. Your own test command produces the file.
 
+### Azure Key Vault Secrets
+
+Optionally (via [`secrets_store`](template-questions.md#secrets_store-platform-secrets-azure-key-vault)), CI reads its secrets from an Azure Key Vault at run time instead of from platform secrets, signing in through a federated identity, so no Azure credential is stored on either platform. See [Azure Key Vault](../secret-management/azure-key-vault.md).
+
 ## Repository Management
 
 - Creation of new repos and branches

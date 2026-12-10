@@ -162,6 +162,25 @@ from the repo root but doesn't generate one. Your test command, or a language-sp
 template, produces it: for example `pytest-cov`'s `--cov-report=xml` for Python, or Pester's
 `-CodeCoverage` for PowerShell.
 
+## `secrets_store`: Platform Secrets / Azure Key Vault
+
+Where CI reads its secrets (`APPRISE_URL`, plus `GITHUB_COM_TOKEN` on Azure DevOps or
+`CODECOV_TOKEN` on GitHub with `code_coverage`); see
+[Secrets and Tokens](token-permissions.md).
+
+- **Platform Secrets** (the default) keeps them as GitHub Actions secrets or Azure Pipelines
+  variables.
+- **Azure Key Vault** reads them from a vault at run time, signing in through a federated
+  identity. Copier writes a settings file for you to fill in: on GitHub, the
+  `.github/actions/key-vault-settings` action's outputs hold the vault's name and the Entra
+  app's client and tenant IDs; on Azure DevOps, the
+  `.azurepipelines/templates/key-vault-settings.yml` variables template holds the vault's name
+  and the Azure Resource Manager service connection. Either also holds each secret's name in
+  the vault (by default its CI name with hyphens for underscores, such as `APPRISE-URL`, since
+  Key Vault names allow no underscores). The vault's owner adds the secrets;
+  `mise run provision-secrets` doesn't. See
+  [Azure Key Vault](../secret-management/azure-key-vault.md) for the setup.
+
 ## `renovate_parent_dependencies`: Yes / No
 
 Whether Renovate opens PRs for the dependencies a project inherits from its parent template:

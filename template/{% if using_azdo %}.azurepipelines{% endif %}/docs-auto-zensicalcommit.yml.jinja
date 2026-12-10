@@ -26,7 +26,18 @@ stages:
         # actual pr_validation pipeline run and the steps before it.
         timeoutInMinutes: 30
         displayName: Build Zensical
+{%- if using_key_vault %}
+        variables:
+          - template: templates/key-vault-settings.yml
+{%- endif %}
         steps:
+{%- if using_key_vault %}
+          - template: templates/key-vault-secrets.yml
+            parameters:
+              secrets:
+                APPRISE_URL: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_APPRISE_URL, 'APPRISE-URL') }}{% endraw %}
+                GITHUB_COM_TOKEN: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %}
+{%- endif %}
           - pwsh: |
               $Secrets = @("APPRISE_URL")
               $MissingSecret = $False

@@ -12,6 +12,9 @@ concurrency:
 
 permissions:
   contents: read
+{%- if using_key_vault and code_coverage %}
+  id-token: write # Signs in to Azure to read CODECOV_TOKEN from Key Vault
+{%- endif %}
 
 jobs:
   tests:
@@ -61,11 +64,19 @@ jobs:
           mise x -- pytest tests/
 {%- endif %}
 {%- if code_coverage %}
+{%- if using_key_vault %}
+      - name: Read Secrets from Key Vault
+        if: {% raw %}${{ hashFiles('coverage.xml') != '' }}{% endraw %}
+        uses: ./.github/actions/key-vault-secrets
+        with:
+          secrets: |
+            CODECOV_TOKEN
+{%- endif %}
       - name: Upload Coverage to Codecov
         if: {% raw %}${{ hashFiles('coverage.xml') != '' }}{% endraw %}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
-          token: {% raw %}${{ secrets.CODECOV_TOKEN }}{% endraw %}
+          token: {% raw %}${{ {% endraw %}{{ 'env' if using_key_vault else 'secrets' }}{% raw %}.CODECOV_TOKEN }}{% endraw %}
           files: coverage.xml
           fail_ci_if_error: false
 {%- endif %}

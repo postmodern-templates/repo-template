@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from conftest import RENDERABLE_ANSWERS, _render, _run
+from conftest import RELEASE_FILES, RENDERABLE_ANSWERS, _render, _run
 
 
 def _extract_nav_paths(nav: list) -> list[str]:
@@ -411,3 +411,232 @@ def test_renovate_parent_dependencies_listed(template_source, tmp_path, answers)
         pinned |= _pinned_dependencies(template_source / "template")
     missing = sorted(pinned - set(rule["matchPackageNames"]), key=str.lower)
     assert not missing, f"add these to renovate.json.jinja's rule: {missing}"  # noqa: S101
+
+
+@pytest.mark.parametrize(
+    "answers",
+    [entry for entry in RENDERABLE_ANSWERS if not entry.get("releases", True)],
+    ids=lambda a: a["id"],
+)
+def test_no_release_tooling_without_releases(template_source, tmp_path, answers):
+    """Verify a project that doesn't publish releases gets none of the release tooling.
+
+    The release files are gated by name, but Knope, the lifecycle question, and the
+    release pipeline also appear inside shared files, each behind its own condition.
+    renovate.json's parent-dependencies rule still names Knope's packages, which is
+    harmless.
+    """
+    dest = tmp_path / "out"
+    _render(template_source, dest, answers)
+    errors = [f"{path} exists" for path in RELEASE_FILES if (dest / path).exists()]
+    recorded = yaml.safe_load(
+        (dest / ".config" / "copier-answers.yml").read_text(encoding="utf-8")
+    )
+    if "lifecycle" in recorded:
+        errors.append("copier-answers.yml records a lifecycle answer")
+    needles = {
+        "mise.toml": ("knope", "set-lifecycle", "Release (Auto)"),
+        "mise.ci.toml": ("knope",),
+        "renovate.json": ("Dependency-Update",),
+        "README.md": ("lifecycle",),
+    }
+    for name, words in needles.items():
+        path = dest / name
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8").lower()
+        errors.extend(
+            f"{name} mentions {word!r}" for word in words if word.lower() in text
+        )
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n".join(errors)  # noqa: S101
+
+
+# The secrets CI reads; a job that reads one through Key Vault has to fetch it first.
+_CI_SECRETS = ("APPRISE_URL", "GITHUB_COM_TOKEN", "CODECOV_TOKEN")
+
+
+def _azdo_jobs(node):
+    """Yield every job mapping in a parsed Azure Pipelines file, at any depth.
+
+    Jobs can sit under stages and under `${{ if }}` keys, so this walks the whole tree.
+
+    Yields:
+        Each mapping with both `job` and `steps` keys.
+
+    """
+    if isinstance(node, dict):
+        if "job" in node and "steps" in node:
+            yield node
+        for value in node.values():
+            yield from _azdo_jobs(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _azdo_jobs(item)
+
+
+def _check_github_key_vault(workflows: list[Path]) -> list[str]:
+    """Check that GitHub workflows read secrets only from Key Vault, with an OIDC token.
+
+    Returns:
+        One error string per workflow or job that's wired wrong.
+
+    """
+    errors = []
+    for path in workflows:
+        text = path.read_text(encoding="utf-8")
+        errors.extend(
+            f"{path.name} reads secrets.{name} instead of Key Vault"
+            for name in _CI_SECRETS
+            if f"secrets.{name}" in text
+        )
+        workflow = yaml.safe_load(text)
+        top = workflow.get("permissions") or {}
+        for job_id, job in (workflow.get("jobs") or {}).items():
+            uses_vault = any(
+                step.get("uses") == "./.github/actions/key-vault-secrets"
+                for step in job.get("steps") or []
+            )
+            permissions = job.get("permissions") or top
+            if uses_vault and permissions.get("id-token") != "write":
+                errors.append(f"{path.name}: job {job_id} lacks id-token: write")
+    return errors
+
+
+def _check_azdo_key_vault(pipelines: list[Path]) -> list[str]:
+    """Check that each pipeline job reading a secret fetches it from Key Vault first.
+
+    setup-mise.yml reads GITHUB_COM_TOKEN, so a job that includes it needs that too.
+
+    Returns:
+        One error string per job that's wired wrong.
+
+    """
+    errors = []
+    for path in pipelines:
+        for job in _azdo_jobs(yaml.safe_load(path.read_text(encoding="utf-8"))):
+            body = yaml.safe_dump(job["steps"])
+            needed = {name for name in _CI_SECRETS if f"$({name})" in body}
+            if "templates/setup-mise.yml" in body:
+                needed.add("GITHUB_COM_TOKEN")
+            if not needed:
+                continue
+            first = job["steps"][0]
+            fetched = (first.get("parameters") or {}).get("secrets") or {}
+            where = f"{path.name}: job {job['job']}"
+            if _AZDO_SETTINGS not in (job.get("variables") or []):
+                errors.append(f"{where} doesn't include key-vault-settings.yml")
+            if first.get("template") != "templates/key-vault-secrets.yml":
+                errors.append(f"{where} doesn't start with Key Vault")
+            elif missing := sorted(needed - set(fetched)):
+                errors.append(f"{where} doesn't fetch {missing}")
+            errors.extend(
+                f"{where} reads {name} from {value!r}"
+                for name, value in fetched.items()
+                if value != _vault_name_expression(name)
+            )
+    return errors
+
+
+_AZDO_SETTINGS = {"template": "templates/key-vault-settings.yml"}
+_GITHUB_SETTINGS = Path(".github", "actions", "key-vault-settings", "action.yml")
+_AZDO_SETTINGS_PATH = Path(".azurepipelines", "templates", "key-vault-settings.yml")
+
+
+def _vault_name_expression(name: str) -> str:
+    """Return the expression a pipeline job uses for a secret's name in the vault.
+
+    Returns:
+        The settings file's override, falling back to the name with hyphens.
+
+    """
+    default = name.replace("_", "-")
+    return f"${{{{ coalesce(variables.KEY_VAULT_SECRET_{name}, '{default}') }}}}"
+
+
+def _fetched_secrets(dest: Path) -> set[str]:
+    """Return every secret name a workflow or pipeline asks Key Vault for.
+
+    Returns:
+        The CI names, such as APPRISE_URL.
+
+    """
+    names = set()
+    for path in (dest / ".github" / "workflows").glob("*.yml"):
+        for job in (yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"]).values():
+            for step in job.get("steps") or []:
+                if step.get("uses") == "./.github/actions/key-vault-secrets":
+                    names.update(step["with"]["secrets"].split())
+    for path in (dest / ".azurepipelines").glob("*.yml"):
+        for job in _azdo_jobs(yaml.safe_load(path.read_text(encoding="utf-8"))):
+            parameters = job["steps"][0].get("parameters") or {}
+            names.update(parameters.get("secrets") or {})
+    return names
+
+
+def _check_key_vault_settings(dest: Path) -> list[str]:
+    """Check that the settings file maps each secret CI fetches to its default name.
+
+    Returns:
+        One error string per missing or wrong entry.
+
+    """
+    azdo = (dest / ".azurepipelines").exists()
+    path = dest / (_AZDO_SETTINGS_PATH if azdo else _GITHUB_SETTINGS)
+    if not path.exists():
+        return [f"{path} is missing"]
+    settings = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if azdo:
+        names = {
+            key.removeprefix("KEY_VAULT_SECRET_"): value
+            for key, value in settings["variables"].items()
+        }
+    else:
+        lines = settings["outputs"]["secret-names"]["value"].splitlines()
+        names = dict(line.split("=", 1) for line in lines)
+    return [
+        f"{path.name} doesn't map {name} to {name.replace('_', '-')}"
+        for name in sorted(_fetched_secrets(dest))
+        if names.get(name) != name.replace("_", "-")
+    ]
+
+
+def _check_key_vault_wiring(dest: Path, *, key_vault: bool) -> list[str]:
+    """Check that each job reading a secret fetches it from Key Vault, or none does.
+
+    Returns:
+        One error string per job or file that's wired wrong.
+
+    """
+    workflows = sorted((dest / ".github" / "workflows").glob("*.yml"))
+    pipelines = sorted((dest / ".azurepipelines").glob("*.yml"))
+    if key_vault:
+        return (
+            _check_github_key_vault(workflows)
+            + _check_azdo_key_vault(pipelines)
+            + _check_key_vault_settings(dest)
+        )
+    vault_files = [
+        dest / _GITHUB_SETTINGS,
+        dest / _AZDO_SETTINGS_PATH,
+        dest / ".github" / "actions" / "key-vault-secrets" / "action.yml",
+        dest / ".azurepipelines" / "templates" / "key-vault-secrets.yml",
+    ]
+    errors = [f"{path} exists" for path in vault_files if path.exists()]
+    errors.extend(
+        f"{path.name} reads Key Vault"
+        for path in [*workflows, *pipelines]
+        if "key-vault-secrets" in path.read_text(encoding="utf-8")
+    )
+    return errors
+
+
+@pytest.mark.parametrize("answers", RENDERABLE_ANSWERS, ids=lambda a: a["id"])
+def test_key_vault_wiring(template_source, tmp_path, answers):
+    """Verify each job that reads a secret fetches it from Key Vault, or none does."""
+    dest = tmp_path / "out"
+    _render(template_source, dest, answers)
+    key_vault = answers.get("secrets_store") == "Azure Key Vault"
+    errors = _check_key_vault_wiring(dest, key_vault=key_vault)
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n".join(errors)  # noqa: S101

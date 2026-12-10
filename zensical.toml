@@ -15,6 +15,11 @@ nav = [
     { "Creating a New Project" = "getting-started/new-project.md" },
     { "Applying to an Existing Project" = "getting-started/existing-project.md" },
   ] },
+  { "Secret Management" = [
+    "secret-management/index.md",
+    { "Platform Secrets" = "secret-management/platform-secrets.md" },
+    { "Azure Key Vault" = "secret-management/azure-key-vault.md" },
+  ] },
   { "Maintaining This Template" = [
     { "Extending This Template" = "maintaining/extending-the-template.md" },
     { "Development" = "maintaining/development.md" },

@@ -96,8 +96,8 @@
     Push the generated files to `main` first, since Azure DevOps reads each pipeline's YAML from
     the repo. Then, under **Pipelines > New pipeline** (**Azure Repos Git**, this repo, **Existing
     Azure Pipelines YAML file**), create each pipeline below with exactly this name, replacing
-    `<repo>` with your repo's name. Other automation, such as `mise run provision-secrets`, finds
-    pipelines by name:
+    `<repo>` with your repo's name. Other automation, such as `mise run migrate-azdo-pipeline-names`,
+    finds pipelines by name:
 
     | Name | YAML file |
     | --- | --- |

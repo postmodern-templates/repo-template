@@ -49,6 +49,12 @@
     - `Contribute to pull requests`
     - `Create branch`
 
+## Secrets
+
+CI never keeps credentials in the repo: it reads them at run time from a secret store. Set
+up the store and its secrets before the first run: see
+[Secret Management](../secret-management/index.md).
+
 ## Workstation Prerequisites
 
 ### Universal
