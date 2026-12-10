@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.6 (2026-12-10)
+
+### Features
+
+- let Standard projects skip release tooling (#1399)
+- let CI read secrets from Azure Key Vault (#1400)
+- add a None choice to zensical_target (#1403)
+
+### Fixes
+
+- list mise's python package name in the parent-dependencies rule (#1396)
+
 ## 0.8.5 (2026-12-07)
 
 ### Features
