@@ -156,7 +156,12 @@ Four exceptions:
   for any workflow a `copier.yml` migration runs by cloning this repo (such as
   `compute-upstream-bump`): the clone gets root `knope.toml`, not `template/knope.toml.jinja`,
   so a workflow defined only in the template fails with "unrecognized subcommand" in every
-  child's migration until root catches up.
+  child's migration until root catches up. The integration tests are a third: the runbooks run
+  root `mise.toml`'s `integration-test-*` tasks and the root `scripts/` they call, before the
+  release that ships them. When a change adds or edits one of those tasks or scripts, sync it in
+  the same change: copy each changed script from `template/`'s `scripts/` (they render
+  verbatim), and copy only the affected task blocks from a `mise.toml` rendered as for root
+  `copier.yml` below.
 - **Root files whose staleness fails this repo's own checks.** When a change makes PR
   Validation or a prek hook fail on stale root files, sync those files in the same change, as
   a flagged exception, rather than leave `main` failing until the next `copier update`. Root
