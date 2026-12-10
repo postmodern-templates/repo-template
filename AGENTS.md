@@ -65,10 +65,15 @@ the user to configure, replace, or complete something after copying.**
 
 The `runbook-*.md` pages in `docs/maintaining/integration-testing/` hold every step of an
 integration test run, including what a `copier copy` can't verify: whether a workflow or
-pipeline authenticates, triggers, and does its job. Both are static and unconditional, since a
+pipeline authenticates, triggers, and does its job. Each is static and unconditional, since a
 template author tests every feature on both platforms, and each step is exact, the same on
 every run. **Add to the relevant one whenever a new or changed workflow or pipeline needs its
 behavior checked by hand.**
+
+`runbook-key-vault.md` tests an external secret store on demand, not every release, and records
+each run. **When a change touches the Key Vault wiring (the `key-vault-*` actions and pipeline
+templates, or a workflow's or pipeline's Key Vault steps) or bumps `azure/login` or the
+`AzureKeyVault` task a major version, say that the Key Vault test needs a run.**
 
 ## Renovate `schedule` cron syntax is not standard cron
 

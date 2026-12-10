@@ -82,6 +82,8 @@ Run any of these with `mise run <task>`.
 | `integration-test-gh` / `integration-test-azdo` | Creates real throwaway repos from this template and checks them; see [Integration Testing](integration-testing/index.md) |
 | `integration-test-verify-update-gh` / `integration-test-verify-update-azdo` | Verifies a manually updated integration-test repo |
 | `integration-test-cleanup-gh` / `integration-test-cleanup-azdo` | Deletes every integration-test repo (and, on Azure DevOps, pipeline), including those of a run that stopped partway |
+| `integration-test-key-vault-gh` / `integration-test-key-vault-azdo` | Creates a throwaway repo that reads its CI secrets from Azure Key Vault, and checks them, on demand; see [the Key Vault runbook](integration-testing/runbook-key-vault.md) |
+| `integration-test-key-vault-cleanup-gh` / `integration-test-key-vault-cleanup-azdo` | Deletes every Key Vault integration-test repo, and the Azure resources and secrets its runs created |
 {%- endif %}
 
 ## Adding a Dependency or Tool

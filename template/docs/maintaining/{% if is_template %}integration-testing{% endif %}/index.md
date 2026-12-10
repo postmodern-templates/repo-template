@@ -21,6 +21,12 @@ The two repos also split each either/or answer: `code_coverage` is on for Repo A
 Repo B on both platforms, and on GitHub, `zensical_target` is `GitHub Pages` for Repo A and
 `docs-site Directory in Repo` for Repo B.
 
+## External Secret Stores
+
+A secret store outside the platform, such as Azure Key Vault, needs its own cloud account to
+test, so it isn't part of the per-release run. Each store has its own run and runbook instead,
+run when that store's wiring changes, and the runbook keeps a record of each run.
+
 ## Automated and Manual Checks
 
 The scripts automate every check they can: they dispatch pipelines and wait for them, open PRs
@@ -66,3 +72,4 @@ Each platform's runbook holds every step of a run, from setup to cleanup:
 
 - [Integration Test Runbook (GitHub)](runbook-github.md)
 - [Integration Test Runbook (Azure DevOps)](runbook-azdo.md)
+- [Integration Test Runbook (Azure Key Vault)](runbook-key-vault.md), on demand

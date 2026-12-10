@@ -3,6 +3,7 @@ exclude = [
   'git\+https://.*', # Can be removed once squidfunk/mike is replaced by Zensical's built-in versioning
   'https://github\.com/\$', # Shell/GH-Actions-expression placeholder in a URL (e.g. a $VAR or a templated repository expression), not a real URL
   '^https://token\.actions\.githubusercontent\.com', # GitHub's OIDC issuer, which federated-credential setup names, not a page
+  '^https://management\.azure\.com/$', # Azure Resource Manager's endpoint, in the integration tests' service connection settings; not a page
   'https://dev\.azure\.com', # This errors frequently, easier to just ignore
   'https://img\.shields\.io/github/all-contributors/', # Part of template code
   'https://postmodern-templates\.github\.io/ecosystem', # Not live yet; remove per #1168
