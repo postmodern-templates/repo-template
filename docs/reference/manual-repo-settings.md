@@ -102,7 +102,7 @@
     | Name | YAML file |
     | --- | --- |
     | `[<repo>] Maint (Auto) - Monthly Maintenance` | `.azurepipelines/maint-auto-monthlymaintenance.yml` |
-    | `[<repo>] Docs (Auto) - Zensical Build & Commit` | `.azurepipelines/docs-auto-zensicalcommit.yml` |
+    | `[<repo>] Docs (Auto) - Zensical Build & Commit` (not with `zensical_target: None`) | `.azurepipelines/docs-auto-zensicalcommit.yml` |
     | `[<repo>] Test (Auto) - PR Validation` | `.azurepipelines/test-auto-prvalidation.yml` |
     | `[<repo>] Release (Auto) - Prepare & Publish Release` | `.azurepipelines/release-auto-release.yml` |
 

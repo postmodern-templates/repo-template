@@ -107,11 +107,12 @@ ANSWER_MATRIX = [
         },
     },
     {
-        # The only entry that doesn't publish releases, so it has no lifecycle. The last
-        # release doesn't ask `releases` and requires `lifecycle`, so _old_tag_overrides
-        # copies it as a releasing Alpha project and the update passes releases=false,
-        # which has to remove the release tooling.
-        "id": "azdo-standard-private-docs-site-noreleases",
+        # The only entry that doesn't publish releases, so it has no lifecycle, and the
+        # only one with no docs site. The last release doesn't ask `releases`, requires
+        # `lifecycle`, and has no None zensical_target, so _old_tag_overrides copies it
+        # as a releasing Alpha project with docs-site, and the update has to remove the
+        # release tooling and the docs site.
+        "id": "azdo-standard-private-nodocs-noreleases",
         **COMMON,
         "developer_platform": "Azure DevOps",
         "azdo_org": "test-org",
@@ -119,7 +120,7 @@ ANSWER_MATRIX = [
         "project_type": "Standard",
         "project_visibility": "Private",
         "license": "None",
-        "zensical_target": "docs-site Directory in Repo",
+        "zensical_target": "None",
         "releases": False,
         # The Standard entry that reads Key Vault.
         "secrets_store": "Azure Key Vault",
@@ -127,6 +128,7 @@ ANSWER_MATRIX = [
             "lifecycle": "Alpha",
             "releases": False,
             "secrets_store": "Azure Key Vault",
+            "zensical_target": "docs-site Directory in Repo",
         },
     },
 ]
@@ -171,6 +173,18 @@ INVALID_ANSWER_MATRIX = [
         "expected_error": (
             "Not Supported on Azure DevOps: choose docs-site Directory in Repo"
         ),
+    },
+    {
+        "id": "template-no-docs-target-rejected",
+        **COMMON,
+        "developer_platform": "GitHub",
+        "github_username": "octocat",
+        "project_type": "Template",
+        "project_visibility": "Public",
+        "license": "MIT",
+        "zensical_target": "None",
+        "lifecycle": "Pre-Alpha",
+        "expected_error": "Not Supported on Template projects",
     },
     {
         # repo_name lands unquoted in shell-string tasks (gh repo create, git remote

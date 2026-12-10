@@ -7,7 +7,7 @@ how to get its value.
 
 | Secret | Read by |
 | --- | --- |
-| `APPRISE_URL` | {% if is_template %}Monthly Maintenance, to notify when a template update is available; on Azure DevOps, also its Renovate job and the docs pipeline{% elif using_github %}Monthly Maintenance, to notify when a template update is available{% else %}Monthly Maintenance (its Copier update check and Renovate job) and the docs pipeline, to send notifications{% endif %} |
+| `APPRISE_URL` | {% if is_template %}Monthly Maintenance, to notify when a template update is available; on Azure DevOps, also its Renovate job and the docs pipeline{% elif using_github %}Monthly Maintenance, to notify when a template update is available{% else %}Monthly Maintenance (its Copier update check and Renovate job){% if zensical_repo %} and the docs pipeline{% endif %}, to send notifications{% endif %} |
 {%- if is_template or using_azdo %}
 | `GITHUB_COM_TOKEN` | {% if is_template %}(Azure DevOps only) {% endif %}Every pipeline, for github.com downloads and lookups |
 {%- endif %}

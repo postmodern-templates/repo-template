@@ -129,6 +129,11 @@ Files from the parent template change through `mise run copier-update`. A local 
 kept, but every later update has to merge around it.
 
 ## Documentation
+{%- if using_zensical %}
 
 Docs live in `docs/` and are built with Zensical. Add every new page to `nav` in
 `zensical.toml`.
+{%- else %}
+
+Docs live in `docs/` as Markdown, read in the repo; there's no docs site.
+{%- endif %}

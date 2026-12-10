@@ -37,7 +37,7 @@ never passed as a command-line argument. Rerun it any time, for example to rotat
     | Pipeline | Secrets |
     | --- | --- |
     | Maint (Auto) - Monthly Maintenance | `APPRISE_URL`, `GITHUB_COM_TOKEN` |
-    | Docs (Auto) - Zensical Build & Commit | `APPRISE_URL`, `GITHUB_COM_TOKEN` |
+    | Docs (Auto) - Zensical Build & Commit (not with `zensical_target: None`) | `APPRISE_URL`, `GITHUB_COM_TOKEN` |
     | Release (Auto) - Prepare & Publish Release (with `releases`) | `GITHUB_COM_TOKEN` |
     | Test (Auto) - PR Validation | `GITHUB_COM_TOKEN` |
 
