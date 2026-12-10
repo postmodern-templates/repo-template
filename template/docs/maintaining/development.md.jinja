@@ -68,7 +68,9 @@ Run any of these with `mise run <task>`.
 {%- if releases %}
 | `set-lifecycle` | Changes only the `lifecycle` answer, without pulling in a template update |
 {%- endif %}
+{%- if using_zensical %}
 | `docs-server` | Serves these docs locally with live reload |
+{%- endif %}
 {%- if is_template or not using_key_vault %}
 | `provision-secrets` | Sets the secrets CI needs, via masked prompts; see [Platform Secrets](../secret-management/platform-secrets.md){% if is_template %} (not with Azure Key Vault){% endif %} |
 {%- endif %}
@@ -120,6 +122,11 @@ Then:
    comment next to where it's installed.
 
 ## Documentation
+{%- if using_zensical %}
 
 Docs live in `docs/` and are built with [Zensical](https://zensical.org/). Add every new page to
 `nav` in `zensical.toml`{% if is_template %}; the render-validation tests fail on a page missing from it{% endif %}.
+{%- else %}
+
+Docs live in `docs/` as Markdown, read in the repo; there's no docs site.
+{%- endif %}

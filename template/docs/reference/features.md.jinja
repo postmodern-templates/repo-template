@@ -89,24 +89,31 @@ Build your own template from this one; it can keep receiving this template's upd
 {%- if is_template or using_github %}
 - {% if is_template %}On GitHub, each{% else %}Each{% endif %} scheduled workflow re-enables itself on each scheduled run, so GitHub doesn't disable it after 60 days without repo activity
 {%- endif %}
-- Notifications via [Apprise](https://github.com/caronc/apprise) (Slack, Teams, email, and many more) when a template update is available{% if is_template or using_azdo %}{% if is_template %}, plus on Azure DevOps{% else %}, plus{% endif %} when Renovate opens PRs and when a docs PR merges or needs attention{% endif %}; {% if using_key_vault and not is_template %}they read the secrets they need from Key Vault{% else %}`mise run provision-secrets` sets the secrets these need{% endif %} (see [Secrets and Tokens](token-permissions.md))
+- Notifications via [Apprise](https://github.com/caronc/apprise) (Slack, Teams, email, and many more) when a template update is available{% if is_template or using_azdo %}{% if is_template %}, plus on Azure DevOps{% else %}, plus{% endif %} when Renovate opens PRs{% if is_template or zensical_repo %} and when a docs PR merges or needs attention{% endif %}{% endif %}; {% if using_key_vault and not is_template %}they read the secrets they need from Key Vault{% else %}`mise run provision-secrets` sets the secrets these need{% endif %} (see [Secrets and Tokens](token-permissions.md))
 
 ## Documentation
+{%- if using_zensical %}
 
 Documentation is set up with [Zensical](https://zensical.org/), the successor to the end-of-life [mkdocs-material](https://squidfunk.github.io/mkdocs-material/).
+{%- endif %}
 
 {% if is_template -%}
 - Multiple choices of documentation target:
     - GitHub Pages: built and versioned for each release, keeping earlier versions
     - A `docs-site` folder in the repo: rendered HTML for offline use, rebuilt from the latest `main`
+    - None (Standard projects only): no site; `docs/` stays as Markdown in the repo
 {%- elif zensical_ghpages and releases -%}
 - Published to GitHub Pages: built and versioned for each release, keeping earlier versions
 {%- elif zensical_ghpages -%}
 - Published to GitHub Pages, rebuilt from the latest `main`
-{%- else -%}
+{%- elif zensical_repo -%}
 - Built into a `docs-site` folder in this repo: rendered HTML for offline use, rebuilt from the latest `main`
+{%- else -%}
+- Kept in `docs/` as Markdown, read in the repo, with no docs site
 {%- endif %}
+{%- if using_zensical %}
 - Local preview via `mise run docs-server`
+{%- endif %}
 - Starter pages for prerequisites, {% if releases %}releasing, {% endif %}updating from the parent template, secrets, and manual repo settings
 
 ## Code Management and Formatting

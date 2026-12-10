@@ -48,11 +48,13 @@ PIPELINES = (
             "link-check",
         ),
     ),
+{%- if zensical_repo %}
     (
         "Docs (Auto) - Zensical Build & Commit",
         ".azurepipelines/docs-auto-zensicalcommit.yml",
         ("Docs (Auto) - Zensical Build & Publish", "docs"),
     ),
+{%- endif %}
     (
         "Test (Auto) - PR Validation",
         ".azurepipelines/test-auto-prvalidation.yml",

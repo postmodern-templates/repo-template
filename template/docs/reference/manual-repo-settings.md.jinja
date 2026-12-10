@@ -105,7 +105,9 @@
     | Name | YAML file |
     | --- | --- |
     | `[<repo>] Maint (Auto) - Monthly Maintenance` | `.azurepipelines/maint-auto-monthlymaintenance.yml` |
-    | `[<repo>] Docs (Auto) - Zensical Build & Commit` | `.azurepipelines/docs-auto-zensicalcommit.yml` |
+    {%- if is_template or zensical_repo %}
+    | `[<repo>] Docs (Auto) - Zensical Build & Commit`{% if is_template %} (not with `zensical_target: None`){% endif %} | `.azurepipelines/docs-auto-zensicalcommit.yml` |
+    {%- endif %}
     | `[<repo>] Test (Auto) - PR Validation` | `.azurepipelines/test-auto-prvalidation.yml` |
     {%- if releases %}
     | `[<repo>] Release (Auto) - Prepare & Publish Release` | `.azurepipelines/release-auto-release.yml` |
@@ -123,13 +125,18 @@
       --org https://dev.azure.com/<org>/ --project "<project>"
     ```
 
-    {% if releases -%}
+    {% if releases and (is_template or zensical_repo) -%}
     Then run **Docs (Auto) - Zensical Build & Commit** and **Release (Auto) - Prepare & Publish
     Release** once each, to build the docs and open the first release PR, and set the pipeline
     variables listed in [Secrets and Tokens](token-permissions.md).
-    {%- else -%}
+    {%- elif is_template or zensical_repo -%}
     Then run **Docs (Auto) - Zensical Build & Commit** once, to build the docs, and set the
     pipeline variables listed in [Secrets and Tokens](token-permissions.md).
+    {%- elif releases -%}
+    Then run **Release (Auto) - Prepare & Publish Release** once, to open the first release PR,
+    and set the pipeline variables listed in [Secrets and Tokens](token-permissions.md).
+    {%- else -%}
+    Then set the pipeline variables listed in [Secrets and Tokens](token-permissions.md).
     {%- endif %}
 
     ### PR-Validation Branch Policy

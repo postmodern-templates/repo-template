@@ -128,16 +128,18 @@ license only matters once others can see the code. With `None` on a public repo,
 checklist reminds you to add a license; without one, nobody may legally use, copy, or
 contribute to the code.
 
-## `zensical_target`: GitHub Pages / docs-site Directory in Repo
+## `zensical_target`: GitHub Pages / docs-site Directory in Repo / None
 
-Chooses where the built docs go. Fixed after the first copy.
+Chooses where the built docs go, if anywhere. Fixed after the first copy.
 
 - **GitHub Pages**: `.github/workflows/docs-auto-zensical.yml` deploys them, using `mike` to keep
   versions (`latest`, `dev`, and one per release).
 - **docs-site Directory in Repo**: `.github/workflows/docs-auto-zensicalcommit.yml` (GitHub) or
   `.azurepipelines/docs-auto-zensicalcommit.yml` (Azure DevOps) builds them into a committed
   `docs-site/` folder, rebuilt from the latest `main`, with no version history. Azure DevOps
-  projects can only use this option.
+  projects can use this option or None.
+- **None**: no site, no Zensical, and no docs workflow or pipeline; `docs/` stays as Markdown,
+  read in the repo. Standard projects only.
 
 ## `lifecycle`: Pre-Alpha / Alpha / Beta / Stable / Inactive
 

@@ -64,6 +64,7 @@ Documentation is set up with [Zensical](https://zensical.org/), the successor to
 - Multiple choices of documentation target:
     - GitHub Pages: built and versioned for each release, keeping earlier versions
     - A `docs-site` folder in the repo: rendered HTML for offline use, rebuilt from the latest `main`
+    - None (Standard projects only): no site; `docs/` stays as Markdown in the repo
 - Local preview via `mise run docs-server`
 - Starter pages for prerequisites, releasing, updating from the parent template, secrets, and manual repo settings
 
