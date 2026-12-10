@@ -132,9 +132,10 @@ Root-level files such as `mise.toml`, `README.md`, `docs/`, and `.github/workflo
 That includes root `tests/`, so the render-validation suite's rule of adding each test to both
 copies doesn't apply here: add it to `template/`'s copy only, and run that copy with the
 `template/` command. Root `tests/` holds the last-synced suite, so a new or edited test runs
-from root only after the next `copier update`.
+from root only after the next `copier update`, unless the change breaks the root suite (see
+the last exception below).
 
-Three exceptions:
+Four exceptions:
 
 - **Root `docs/`** must stay in sync **immediately**, in the same change as any edit under
   `template/docs/`. A release publishes its versioned docs from root `docs/` at its tag, so a
@@ -156,6 +157,14 @@ Three exceptions:
   `compute-upstream-bump`): the clone gets root `knope.toml`, not `template/knope.toml.jinja`,
   so a workflow defined only in the template fails with "unrecognized subcommand" in every
   child's migration until root catches up.
+- **Root files whose staleness fails this repo's own checks.** When a change makes PR
+  Validation or a prek hook fail on stale root files, sync those files in the same change, as
+  a flagged exception, rather than leave `main` failing until the next `copier update`. Root
+  `tests/` is the usual case: the last-synced suite renders the current `template/`, so a
+  new or changed question or file can break it; sync the affected tests from `template/`'s
+  copy. A hook's config is another, such as `.config/lychee.toml` when a template file adds a
+  URL the hook can't check. Sync only what the failure needs, and run both suites before
+  committing.
 
 To test template changes, render from `template/`, or run `copier update --vcs-ref=HEAD` on
 root first; never use the stale root as a Copier source. A git-source render reads HEAD, not
