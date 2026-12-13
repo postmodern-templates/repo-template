@@ -1761,11 +1761,10 @@
 <h1 id="integration-test-runbook-azure-devops">Integration Test Runbook (Azure DevOps)<a class="headerlink" href="#integration-test-runbook-azure-devops" title="Permanent link">&para;</a></h1>
 <p>Every step of an Azure DevOps integration test run, from setup to cleanup, as the last step
 before a release. See <a href="../">Integration Testing</a> for what the run does and why.</p>
-<p>The steps use these values from each repo's entry in the run's summary: Repo A's <strong>Name</strong> for
-<code>&lt;repo-a&gt;</code>, and each repo's <strong>Local clone</strong> for <code>&lt;repo-a-path&gt;</code> and <code>&lt;repo-b-path&gt;</code>. Each
-entry's <strong>Web</strong> link opens that repo in Azure DevOps. <code>&lt;template-repo-path&gt;</code> is this template's
-own clone, and <code>&lt;org&gt;</code> and <code>&lt;project&gt;</code> are the Azure DevOps organization and project the test
-repos go in.</p>
+<p>Each command block's title says where to run it: this template's clone, or Repo A's or Repo B's
+clone, at the <strong>Local clone</strong> path in that repo's entry in the run's summary. Each entry's
+<strong>Web</strong> link opens that repo in Azure DevOps. The steps use Repo A's <strong>Name</strong> for <code>&lt;repo-a&gt;</code>,
+and <code>&lt;org&gt;</code> and <code>&lt;project&gt;</code> are the Azure DevOps organization and project the test repos go in.</p>
 <div class="admonition bug">
 <p class="admonition-title">Checkbox state isn't saved</p>
 <p>You can tick the boxes as you go, but reloading or leaving the page clears them. Finish the
@@ -1782,8 +1781,8 @@ list in one sitting.</p>
   without one.</li>
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> <code>&lt;org&gt;</code> and <code>&lt;project&gt;</code> are set for the integration-test tasks, once per machine, in
-  <code>&lt;template-repo-path&gt;/mise.local.toml</code>, which git ignores:</p>
-<div class="language-toml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">[env]</span>
+  <code>mise.local.toml</code> in this template's clone, which git ignores:</p>
+<div class="language-toml highlight"><span class="filename">mise.local.toml</span><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">[env]</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">INTEGRATION_TEST_AZDO_ORG</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"&lt;org&gt;"</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">INTEGRATION_TEST_AZDO_PROJECT</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"&lt;project&gt;"</span>
 </span></code></pre></div>
@@ -1795,14 +1794,13 @@ to test somewhere else. Passing <code>--org</code> and <code>--project</code> to
 <ul class="task-list">
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Start the run:</p>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">cd</span><span class="w"> </span>&lt;template-repo-path&gt;
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-azdo
+<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-azdo
 </span></code></pre></div>
 </li>
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> When it finishes, its summary says "all checks passed" for both repos. If a check failed,
   find out why in the run's log directory, which the run prints at its start and end:
-  <code>&lt;template-repo-path&gt;/.cache/integration-test/&lt;timestamp&gt;-azdo/</code>. Its <code>run.log</code> holds
+  <code>.cache/integration-test/&lt;timestamp&gt;-azdo/</code> in this template's clone. Its <code>run.log</code> holds
   everything the run printed and every command's output, and each pipeline run the script waited
   on has its own log beside it. Fix the cause, clean up (see <a href="#cleaning-up">Cleaning Up</a>), and
   start again.</p>
@@ -1832,13 +1830,12 @@ a PR bumping typos.</em></p>
   available, since this repo is at <code>HEAD</code>.</li>
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Push a branch with a broken link:</p>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">cd</span><span class="w"> </span>&lt;repo-a-path&gt;
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>switch<span class="w"> </span>main
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>git<span class="w"> </span>pull
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>git<span class="w"> </span>switch<span class="w"> </span>-c<span class="w"> </span>integration-test/broken-link
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"[Broken link](https://httpbin.org/status/404)"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>README.md
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>git<span class="w"> </span>commit<span class="w"> </span>-am<span class="w"> </span><span class="s2">"docs: add a broken link"</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>git<span class="w"> </span>push<span class="w"> </span>-u<span class="w"> </span>origin<span class="w"> </span>integration-test/broken-link
+<div class="language-sh highlight"><span class="filename">In Repo A&#x27;s clone</span><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>git<span class="w"> </span>switch<span class="w"> </span>main
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>pull
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>git<span class="w"> </span>switch<span class="w"> </span>-c<span class="w"> </span>integration-test/broken-link
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"[Broken link](https://httpbin.org/status/404)"</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>README.md
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>git<span class="w"> </span>commit<span class="w"> </span>-am<span class="w"> </span><span class="s2">"docs: add a broken link"</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>git<span class="w"> </span>push<span class="w"> </span>-u<span class="w"> </span>origin<span class="w"> </span>integration-test/broken-link
 </span></code></pre></div>
 </li>
 <li class="task-list-item">
@@ -1851,14 +1848,13 @@ a PR bumping typos.</em></p>
 <ul class="task-list">
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Merge a docs change through a PR:</p>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">cd</span><span class="w"> </span>&lt;repo-a-path&gt;
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>git<span class="w"> </span>switch<span class="w"> </span>main
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>git<span class="w"> </span>pull
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>git<span class="w"> </span>switch<span class="w"> </span>-c<span class="w"> </span>integration-test/docs-change
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"Integration test docs change."</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>docs/index.md
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>git<span class="w"> </span>commit<span class="w"> </span>-am<span class="w"> </span><span class="s2">"docs: integration test docs change"</span>
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>git<span class="w"> </span>push<span class="w"> </span>-u<span class="w"> </span>origin<span class="w"> </span>integration-test/docs-change
-</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>az<span class="w"> </span>repos<span class="w"> </span>pr<span class="w"> </span>create<span class="w"> </span>--source-branch<span class="w"> </span>integration-test/docs-change<span class="w"> </span>--target-branch<span class="w"> </span>main<span class="w"> </span>--title<span class="w"> </span><span class="s2">"docs: integration test docs change"</span><span class="w"> </span>--merge-commit-message<span class="w"> </span><span class="s2">"docs: integration test docs change"</span><span class="w"> </span>--auto-complete<span class="w"> </span><span class="nb">true</span><span class="w"> </span>--squash<span class="w"> </span><span class="nb">true</span><span class="w"> </span>--delete-source-branch<span class="w"> </span><span class="nb">true</span>
+<div class="language-sh highlight"><span class="filename">In Repo A&#x27;s clone</span><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>git<span class="w"> </span>switch<span class="w"> </span>main
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>git<span class="w"> </span>pull
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>git<span class="w"> </span>switch<span class="w"> </span>-c<span class="w"> </span>integration-test/docs-change
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nb">echo</span><span class="w"> </span><span class="s2">"Integration test docs change."</span><span class="w"> </span>&gt;&gt;<span class="w"> </span>docs/index.md
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>git<span class="w"> </span>commit<span class="w"> </span>-am<span class="w"> </span><span class="s2">"docs: integration test docs change"</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>git<span class="w"> </span>push<span class="w"> </span>-u<span class="w"> </span>origin<span class="w"> </span>integration-test/docs-change
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>az<span class="w"> </span>repos<span class="w"> </span>pr<span class="w"> </span>create<span class="w"> </span>--source-branch<span class="w"> </span>integration-test/docs-change<span class="w"> </span>--target-branch<span class="w"> </span>main<span class="w"> </span>--title<span class="w"> </span><span class="s2">"docs: integration test docs change"</span><span class="w"> </span>--merge-commit-message<span class="w"> </span><span class="s2">"docs: integration test docs change"</span><span class="w"> </span>--auto-complete<span class="w"> </span><span class="nb">true</span><span class="w"> </span>--squash<span class="w"> </span><span class="nb">true</span><span class="w"> </span>--delete-source-branch<span class="w"> </span><span class="nb">true</span>
 </span></code></pre></div>
 </li>
 <li class="task-list-item">
@@ -1874,11 +1870,10 @@ a PR bumping typos.</em></p>
   results of the <code>coverage.xml</code> that Repo A's setup PR commits.</li>
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Open a PR from the broken-link branch, then push one more commit to it:</p>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">cd</span><span class="w"> </span>&lt;repo-a-path&gt;
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>git<span class="w"> </span>switch<span class="w"> </span>integration-test/broken-link
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>az<span class="w"> </span>repos<span class="w"> </span>pr<span class="w"> </span>create<span class="w"> </span>--source-branch<span class="w"> </span>integration-test/broken-link<span class="w"> </span>--target-branch<span class="w"> </span>main<span class="w"> </span>--title<span class="w"> </span><span class="s2">"docs: add a broken link"</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>git<span class="w"> </span>commit<span class="w"> </span>--allow-empty<span class="w"> </span>-m<span class="w"> </span><span class="s2">"docs: push again"</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>git<span class="w"> </span>push
+<div class="language-sh highlight"><span class="filename">In Repo A&#x27;s clone</span><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>git<span class="w"> </span>switch<span class="w"> </span>integration-test/broken-link
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>az<span class="w"> </span>repos<span class="w"> </span>pr<span class="w"> </span>create<span class="w"> </span>--source-branch<span class="w"> </span>integration-test/broken-link<span class="w"> </span>--target-branch<span class="w"> </span>main<span class="w"> </span>--title<span class="w"> </span><span class="s2">"docs: add a broken link"</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>git<span class="w"> </span>commit<span class="w"> </span>--allow-empty<span class="w"> </span>-m<span class="w"> </span><span class="s2">"docs: push again"</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>git<span class="w"> </span>push
 </span></code></pre></div>
 <p>The PR shows a second PR Validation run, started by the push. Azure Repos has no PR trigger,
 so only the build validation policy starts this pipeline.</p>
@@ -1915,9 +1910,8 @@ branch, whose answers record the commit just before the newest release.</em></p>
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Update on a branch to this template's <code>HEAD</code>, the release candidate, pressing Enter at
   each prompt to accept the default:</p>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nb">cd</span><span class="w"> </span>&lt;repo-b-path&gt;
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>git<span class="w"> </span>switch<span class="w"> </span>-C<span class="w"> </span>integration-test/copier-update
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>mise<span class="w"> </span>x<span class="w"> </span>--<span class="w"> </span>uvx<span class="w"> </span>--refresh<span class="w"> </span>--from<span class="w"> </span>copier@latest<span class="w"> </span>--with<span class="w"> </span>jinja2-shell-extension<span class="w"> </span>copier<span class="w"> </span>update<span class="w"> </span>--answers-file<span class="w"> </span>.config/copier-answers.yml<span class="w"> </span>--skip-answered<span class="w"> </span>--trust<span class="w"> </span>--vcs-ref<span class="o">=</span>HEAD
+<div class="language-sh highlight"><span class="filename">In Repo B&#x27;s clone</span><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>git<span class="w"> </span>switch<span class="w"> </span>-C<span class="w"> </span>integration-test/copier-update
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>mise<span class="w"> </span>x<span class="w"> </span>--<span class="w"> </span>uvx<span class="w"> </span>--refresh<span class="w"> </span>--from<span class="w"> </span>copier@latest<span class="w"> </span>--with<span class="w"> </span>jinja2-shell-extension<span class="w"> </span>copier<span class="w"> </span>update<span class="w"> </span>--answers-file<span class="w"> </span>.config/copier-answers.yml<span class="w"> </span>--skip-answered<span class="w"> </span>--trust<span class="w"> </span>--vcs-ref<span class="o">=</span>HEAD
 </span></code></pre></div>
 <p>This is the <a href="../../upgrading-from-0x/">upgrade guide</a>'s command, not Repo B's
 <code>copier-update</code> task: Repo B starts at a 0.x release, whose task runs a Copier older than
@@ -1925,7 +1919,7 @@ this template's <code>_min_copier_version</code>.</p>
 </li>
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> The update finishes without an error. Then commit it and open its PR:</p>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>git<span class="w"> </span>add<span class="w"> </span>-A
+<div class="language-sh highlight"><span class="filename">In Repo B&#x27;s clone</span><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>git<span class="w"> </span>add<span class="w"> </span>-A
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"chore: copier update"</span>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>git<span class="w"> </span>push<span class="w"> </span>-u<span class="w"> </span>origin<span class="w"> </span>integration-test/copier-update
 </span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>az<span class="w"> </span>repos<span class="w"> </span>pr<span class="w"> </span>create<span class="w"> </span>--source-branch<span class="w"> </span>integration-test/copier-update<span class="w"> </span>--target-branch<span class="w"> </span>main<span class="w"> </span>--title<span class="w"> </span><span class="s2">"chore: copier update"</span><span class="w"> </span>--merge-commit-message<span class="w"> </span><span class="s2">"chore: copier update"</span><span class="w"> </span>--auto-complete<span class="w"> </span><span class="nb">true</span><span class="w"> </span>--squash<span class="w"> </span><span class="nb">true</span><span class="w"> </span>--delete-source-branch<span class="w"> </span><span class="nb">true</span>
@@ -1939,16 +1933,14 @@ request N" message instead of the PR title.</p>
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Once the update's PR completes, repoint or delete any pipeline registrations it renamed
   or merged:</p>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nb">cd</span><span class="w"> </span>&lt;repo-b-path&gt;
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>git<span class="w"> </span>switch<span class="w"> </span>main
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>git<span class="w"> </span>pull
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>mise<span class="w"> </span>run<span class="w"> </span>migrate-azdo-pipeline-names
+<div class="language-sh highlight"><span class="filename">In Repo B&#x27;s clone</span><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>git<span class="w"> </span>switch<span class="w"> </span>main
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>git<span class="w"> </span>pull
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>mise<span class="w"> </span>run<span class="w"> </span>migrate-azdo-pipeline-names
 </span></code></pre></div>
 </li>
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Verify the update:</p>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nb">cd</span><span class="w"> </span>&lt;template-repo-path&gt;
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-verify-update-azdo
+<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-verify-update-azdo
 </span></code></pre></div>
 <p>It finds the newest run's Repo B, with its org and project, from its local clone. It checks
 that the update brought in current content, left no conflict markers, registered
@@ -1961,8 +1953,7 @@ and that <code>Test (Auto) - PR Validation</code> triggers and passes on a new P
 <ul class="task-list">
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Delete the test repos and their pipelines, and confirm when it asks:</p>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nb">cd</span><span class="w"> </span>&lt;template-repo-path&gt;
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-cleanup-azdo
+<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-cleanup-azdo
 </span></code></pre></div>
 <p>It deletes every integration-test repo and pipeline in the project, and their local clones,
 including any left by a run that stopped partway.</p>
