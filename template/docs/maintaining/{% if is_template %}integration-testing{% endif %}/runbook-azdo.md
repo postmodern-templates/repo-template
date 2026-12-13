@@ -3,11 +3,10 @@
 Every step of an Azure DevOps integration test run, from setup to cleanup, as the last step
 before a release. See [Integration Testing](index.md) for what the run does and why.
 
-The steps use these values from each repo's entry in the run's summary: Repo A's **Name** for
-`<repo-a>`, and each repo's **Local clone** for `<repo-a-path>` and `<repo-b-path>`. Each
-entry's **Web** link opens that repo in Azure DevOps. `<template-repo-path>` is this template's
-own clone, and `<org>` and `<project>` are the Azure DevOps organization and project the test
-repos go in.
+Each command block's title says where to run it: this template's clone, or Repo A's or Repo B's
+clone, at the **Local clone** path in that repo's entry in the run's summary. Each entry's
+**Web** link opens that repo in Azure DevOps. The steps use Repo A's **Name** for `<repo-a>`,
+and `<org>` and `<project>` are the Azure DevOps organization and project the test repos go in.
 
 !!! bug "Checkbox state isn't saved"
     You can tick the boxes as you go, but reloading or leaving the page clears them. Finish the
@@ -23,9 +22,9 @@ repos go in.
   mise's tool downloads and Renovate's lookups on github.com, and stops before creating anything
   without one.
 - [ ] `<org>` and `<project>` are set for the integration-test tasks, once per machine, in
-  `<template-repo-path>/mise.local.toml`, which git ignores:
+  `mise.local.toml` in this template's clone, which git ignores:
 
-    ```toml
+    ```toml title="mise.local.toml"
     [env]
     INTEGRATION_TEST_AZDO_ORG = "<org>"
     INTEGRATION_TEST_AZDO_PROJECT = "<project>"
@@ -38,14 +37,13 @@ repos go in.
 
 - [ ] Start the run:
 
-    ```sh
-    cd <template-repo-path>
+    ```sh title="In this template's clone"
     mise run integration-test-azdo
     ```
 
 - [ ] When it finishes, its summary says "all checks passed" for both repos. If a check failed,
   find out why in the run's log directory, which the run prints at its start and end:
-  `<template-repo-path>/.cache/integration-test/<timestamp>-azdo/`. Its `run.log` holds
+  `.cache/integration-test/<timestamp>-azdo/` in this template's clone. Its `run.log` holds
   everything the run printed and every command's output, and each pipeline run the script waited
   on has its own log beside it. Fix the cause, clean up (see [Cleaning Up](#cleaning-up)), and
   start again.
@@ -78,8 +76,7 @@ a PR bumping typos.*
   available, since this repo is at `HEAD`.
 - [ ] Push a branch with a broken link:
 
-    ```sh
-    cd <repo-a-path>
+    ```sh title="In Repo A's clone"
     git switch main
     git pull
     git switch -c integration-test/broken-link
@@ -96,8 +93,7 @@ a PR bumping typos.*
 
 - [ ] Merge a docs change through a PR:
 
-    ```sh
-    cd <repo-a-path>
+    ```sh title="In Repo A's clone"
     git switch main
     git pull
     git switch -c integration-test/docs-change
@@ -119,8 +115,7 @@ a PR bumping typos.*
   results of the `coverage.xml` that Repo A's setup PR commits.
 - [ ] Open a PR from the broken-link branch, then push one more commit to it:
 
-    ```sh
-    cd <repo-a-path>
+    ```sh title="In Repo A's clone"
     git switch integration-test/broken-link
     az repos pr create --source-branch integration-test/broken-link --target-branch main --title "docs: add a broken link"
     git commit --allow-empty -m "docs: push again"
@@ -168,8 +163,7 @@ branch, whose answers record the commit just before the newest release.*
 - [ ] Update on a branch to this template's `HEAD`, the release candidate, pressing Enter at
   each prompt to accept the default:
 
-    ```sh
-    cd <repo-b-path>
+    ```sh title="In Repo B's clone"
     git switch -C integration-test/copier-update
     mise x -- uvx --refresh --from copier@latest --with jinja2-shell-extension copier update --answers-file .config/copier-answers.yml --skip-answered --trust --vcs-ref=HEAD
     ```
@@ -180,7 +174,7 @@ branch, whose answers record the commit just before the newest release.*
 
 - [ ] The update finishes without an error. Then commit it and open its PR:
 
-    ```sh
+    ```sh title="In Repo B's clone"
     git add -A
     git commit -m "chore: copier update"
     git push -u origin integration-test/copier-update
@@ -195,8 +189,7 @@ branch, whose answers record the commit just before the newest release.*
 - [ ] Once the update's PR completes, repoint or delete any pipeline registrations it renamed
   or merged:
 
-    ```sh
-    cd <repo-b-path>
+    ```sh title="In Repo B's clone"
     git switch main
     git pull
     mise run migrate-azdo-pipeline-names
@@ -204,8 +197,7 @@ branch, whose answers record the commit just before the newest release.*
 
 - [ ] Verify the update:
 
-    ```sh
-    cd <template-repo-path>
+    ```sh title="In this template's clone"
     mise run integration-test-verify-update-azdo
     ```
 
@@ -219,8 +211,7 @@ branch, whose answers record the commit just before the newest release.*
 
 - [ ] Delete the test repos and their pipelines, and confirm when it asks:
 
-    ```sh
-    cd <template-repo-path>
+    ```sh title="In this template's clone"
     mise run integration-test-cleanup-azdo
     ```
 

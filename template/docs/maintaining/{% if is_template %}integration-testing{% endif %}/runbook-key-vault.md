@@ -53,7 +53,7 @@ in its setup PR, which maps each secret to that name.
         service connections in the project. Then set the subscription and resource group,
         once, in this repo's `mise.local.toml`:
 
-        ```toml
+        ```toml title="mise.local.toml"
         [env]
         INTEGRATION_TEST_AZURE_SUBSCRIPTION = "<subscription-id>"
         INTEGRATION_TEST_AZURE_RESOURCE_GROUP = "<resource-group>"
@@ -71,7 +71,7 @@ in its setup PR, which maps each secret to that name.
         delete the vault's secrets, and on GitHub owns the app registration. Then set the
         subscription, vault, and identity, once, in this repo's `mise.local.toml`:
 
-        ```toml
+        ```toml title="mise.local.toml"
         [env]
         INTEGRATION_TEST_AZURE_SUBSCRIPTION = "<subscription-id>"
         INTEGRATION_TEST_AZURE_KEY_VAULT = "<vault>"
@@ -88,8 +88,7 @@ in its setup PR, which maps each secret to that name.
 
     === "GitHub"
 
-        ```sh
-        cd <template-repo-path>
+        ```sh title="In this template's clone"
         mise run integration-test-key-vault-gh
         mise run integration-test-key-vault-gh --permission-model access-policy
         ```
@@ -98,8 +97,7 @@ in its setup PR, which maps each secret to that name.
 
     === "Azure DevOps"
 
-        ```sh
-        cd <template-repo-path>
+        ```sh title="In this template's clone"
         mise run integration-test-key-vault-azdo
         mise run integration-test-key-vault-azdo --permission-model access-policy
         ```
@@ -120,7 +118,7 @@ in its setup PR, which maps each secret to that name.
 
     === "GitHub"
 
-        ```sh
+        ```sh title="In this template's clone"
         mise run integration-test-key-vault-cleanup-gh
         ```
 
@@ -128,7 +126,7 @@ in its setup PR, which maps each secret to that name.
 
     === "Azure DevOps"
 
-        ```sh
+        ```sh title="In this template's clone"
         mise run integration-test-key-vault-cleanup-azdo
         ```
 

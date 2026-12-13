@@ -3,8 +3,9 @@
 Every step of a GitHub integration test run, from setup to cleanup, as the last step before a
 release. See [Integration Testing](index.md) for what the run does and why.
 
-The commands use these values from each repo's entry in the run's summary: its **Local clone**
-for `<repo-a-path>` and `<repo-b-path>`. Each entry's **Web** link opens that repo on GitHub. `<template-repo-path>` is this template's own clone.
+Each command block's title says where to run it: this template's clone, or Repo A's or Repo B's
+clone, at the **Local clone** path in that repo's entry in the run's summary. Each entry's
+**Web** link opens that repo on GitHub.
 
 !!! bug "Checkbox state isn't saved"
     You can tick the boxes as you go, but reloading or leaving the page clears them. Finish the
@@ -19,7 +20,7 @@ for `<repo-a-path>` and `<repo-b-path>`. Each entry's **Web** link opens that re
   logged in, with Git authentication set up.
 - [ ] Give the GitHub CLI the scopes the run and its cleanup need:
 
-    ```sh
+    ```sh title="In any directory"
     gh auth refresh -h github.com -s repo,workflow,delete_repo
     ```
 
@@ -31,8 +32,7 @@ for `<repo-a-path>` and `<repo-b-path>`. Each entry's **Web** link opens that re
 
 - [ ] Start the run:
 
-    ```sh
-    cd <template-repo-path>
+    ```sh title="In this template's clone"
     mise run integration-test-gh
     ```
 
@@ -41,7 +41,7 @@ for `<repo-a-path>` and `<repo-b-path>`. Each entry's **Web** link opens that re
 
 - [ ] When it finishes, its summary says "all checks passed" for both repos. If a check failed,
   find out why in the run's log directory, which the run prints at its start and end:
-  `<template-repo-path>/.cache/integration-test/<timestamp>-github/`. Its `run.log` holds
+  `.cache/integration-test/<timestamp>-github/` in this template's clone. Its `run.log` holds
   everything the run printed and every command's output, and each workflow run the script waited
   on has its own log beside it. Fix the cause, clean up (see [Cleaning Up](#cleaning-up)), and
   start again.
@@ -69,8 +69,7 @@ Health Check job completes clean.*
 
 - [ ] Run the Repo Health Check job on a branch with a broken link:
 
-    ```sh
-    cd <repo-a-path>
+    ```sh title="In Repo A's clone"
     git switch main
     git pull
     git switch -c integration-test/broken-link
@@ -102,8 +101,7 @@ this repo's CI, so there's nothing to dispatch.
 
 - [ ] Merge a docs change through a PR:
 
-    ```sh
-    cd <repo-a-path>
+    ```sh title="In Repo A's clone"
     git switch main
     git pull
     git switch -c integration-test/docs-change
@@ -163,8 +161,7 @@ that release, it detects the release.*
 - [ ] Update on a branch to this template's `HEAD`, the release candidate, pressing Enter at
   each prompt to accept the default:
 
-    ```sh
-    cd <repo-b-path>
+    ```sh title="In Repo B's clone"
     git switch -C integration-test/copier-update
     mise x -- uvx --refresh --from copier@latest --with jinja2-shell-extension copier update --answers-file .config/copier-answers.yml --skip-answered --trust --vcs-ref=HEAD
     ```
@@ -175,7 +172,7 @@ that release, it detects the release.*
 
 - [ ] The update finishes without an error. Then commit it and open its PR:
 
-    ```sh
+    ```sh title="In Repo B's clone"
     git add -A
     git commit -m "chore: copier update"
     git push -u origin integration-test/copier-update
@@ -188,8 +185,7 @@ that release, it detects the release.*
 - [ ] Once the update's PR merges, apply its `.github/settings.yml` with gh-settings, as the
   [upgrade guide](../upgrading-from-0x.md) has a 0.x project do, and answer yes when it asks:
 
-    ```sh
-    cd <repo-b-path>
+    ```sh title="In Repo B's clone"
     git switch main
     git pull
     mise run sync-repo-settings
@@ -200,8 +196,7 @@ that release, it detects the release.*
 
 - [ ] Verify the update:
 
-    ```sh
-    cd <template-repo-path>
+    ```sh title="In this template's clone"
     mise run integration-test-verify-update-gh
     ```
 
@@ -213,8 +208,7 @@ that release, it detects the release.*
 
 - [ ] Delete the test repos, and confirm when it asks:
 
-    ```sh
-    cd <template-repo-path>
+    ```sh title="In this template's clone"
     mise run integration-test-cleanup-gh
     ```
 
