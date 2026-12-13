@@ -85,6 +85,9 @@ behavior checked by hand.**
 each run. **When a change touches the Key Vault wiring (the `key-vault-*` actions and pipeline
 templates, or a workflow's or pipeline's Key Vault steps) or bumps `azure/login` or the
 `AzureKeyVault` task a major version, say that the Key Vault test needs a run.**
+Record each run as a row in root `docs/`'s Test Records table only; `template/`'s copy of the
+table stays empty, so descendants don't inherit this project's runs. `copier update` keeps the
+root rows (see [Managed files](#managed-files)).
 {%- endif %}
 
 ## Renovate `schedule` cron syntax is not standard cron
@@ -125,8 +128,12 @@ Tooling writes these; don't edit them by hand:
   it from `docs/` whenever docs change on `main`.
 {%- endif %}
 
-Files from the parent template change through `mise run copier-update`. A local edit to one is
-kept, but every later update has to merge around it.
+Files from the parent template change through `mise run copier-update`, which never overwrites
+a local edit. It diffs renders of the old and new template versions and merges that diff three
+ways with this project's local changes. A local edit survives every update; only a parent
+change to the same or adjacent lines touches it, and that surfaces as a conflict to resolve,
+not a silent loss. Check Copier's docs before asserting how an update treats a file; don't
+reason from memory.
 
 ## Documentation
 {%- if using_zensical %}
