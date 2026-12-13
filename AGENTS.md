@@ -74,6 +74,9 @@ behavior checked by hand.**
 each run. **When a change touches the Key Vault wiring (the `key-vault-*` actions and pipeline
 templates, or a workflow's or pipeline's Key Vault steps) or bumps `azure/login` or the
 `AzureKeyVault` task a major version, say that the Key Vault test needs a run.**
+Record each run as a row in root `docs/`'s Test Records table only; `template/`'s copy of the
+table stays empty, so descendants don't inherit this project's runs. `copier update` keeps the
+root rows (see [Managed files](#managed-files)).
 
 ## Renovate `schedule` cron syntax is not standard cron
 
@@ -109,8 +112,12 @@ Tooling writes these; don't edit them by hand:
 - `docs-site/` (when docs are built into the repo): CI rebuilds
   it from `docs/` whenever docs change on `main`.
 
-Files from the parent template change through `mise run copier-update`. A local edit to one is
-kept, but every later update has to merge around it.
+Files from the parent template change through `mise run copier-update`, which never overwrites
+a local edit. It diffs renders of the old and new template versions and merges that diff three
+ways with this project's local changes. A local edit survives every update; only a parent
+change to the same or adjacent lines touches it, and that surfaces as a conflict to resolve,
+not a silent loss. Check Copier's docs before asserting how an update treats a file; don't
+reason from memory.
 
 ## Documentation
 
@@ -135,7 +142,7 @@ copies doesn't apply here: add it to `template/`'s copy only, and run that copy 
 from root only after the next `copier update`, unless the change breaks the root suite (see
 the last exception below).
 
-Four exceptions:
+Five exceptions:
 
 - **Root `docs/`** must stay in sync **immediately**, in the same change as any edit under
   `template/docs/`. A release publishes its versioned docs from root `docs/` at its tag, so a
@@ -170,6 +177,10 @@ Four exceptions:
   copy. A hook's config is another, such as `.config/lychee.toml` when a template file adds a
   URL the hook can't check. Sync only what the failure needs, and run both suites before
   committing.
+- **Root-only content.** Content that belongs to this repo alone and that descendants
+  shouldn't inherit, such as the rows of `runbook-key-vault.md`'s Test Records table, goes in
+  the root file only, never in `template/`. `copier update` keeps it (see
+  [Managed files](#managed-files)).
 
 To test template changes, render from `template/`, or run `copier update --vcs-ref=HEAD` on
 root first; never use the stale root as a Copier source. A git-source render reads HEAD, not
