@@ -187,6 +187,52 @@ _migrations:
     when: "{{ _stage == 'after' and using_github }}"
   # endregion Reminder to Remove REPO_MAINTENANCE_PAT (all versions)
 
+  # region Turn On Dependabot Alerts (once)
+  # Dependabot alerts are free on every plan, and Renovate reads them to open
+  # vulnerability fix PRs. Creating the repo turns them on (see _tasks); this does the
+  # same for a project created before that. It runs before the update and acts only
+  # while .github/settings.yml lacks the header line naming the vulnerability-alerts
+  # endpoint, which the update adds, so it runs once, and a project that turns alerts
+  # off afterwards stays that way. Without `gh`, or when the call fails, it prints how
+  # to turn them on by hand, so the update still runs.
+  - command:
+      - "{{ _copier_python }}"
+      - -c
+      - |
+        import shutil, subprocess, sys
+        from pathlib import Path
+
+        settings = Path(".github/settings.yml")
+        if not settings.is_file() or "vulnerability-alerts" in settings.read_text(
+            encoding="utf-8"
+        ):
+            sys.exit(0)
+        manual = (
+            "Settings > Advanced Security > Dependabot alerts, or "
+            "`gh api repos/{owner}/{repo}/vulnerability-alerts -X PUT`"
+        )
+        why = "which Renovate reads to open vulnerability fix PRs"
+        gh = shutil.which("gh")
+        if not gh:
+            print(f"Turn on Dependabot alerts, {why}: {manual}.")
+            sys.exit(0)
+        try:
+            result = subprocess.run(
+                [gh, "api", "repos/{owner}/{repo}/vulnerability-alerts", "-X", "PUT"],
+                capture_output=True, text=True, check=False,
+            )
+        except OSError as error:
+            result = subprocess.CompletedProcess([], 1, "", str(error))
+        if result.returncode == 0:
+            print(f"Turned on Dependabot alerts, {why}.")
+        else:
+            print(
+                f"Couldn't turn on Dependabot alerts ({result.stderr.strip()}). "
+                f"Turn them on by hand: {manual}."
+            )
+    when: "{{ _stage == 'before' and using_github }}"
+  # endregion Turn On Dependabot Alerts (once)
+
   # region Upstream Change to Changeset Generator (all versions)
   # Writes a changeset for each relevant upstream change, so it reaches this project's
   # changelog instead of disappearing into a "chore: apply parent template" commit. It
@@ -1254,10 +1300,17 @@ _tasks:
       - --yes
       - --repo
       - "{{ github_repo_owner }}/{{ repo_name }}"
-    when: |-
+    when: &when_copy_set_repo_settings_github |-
       {%- if _copier_operation == 'copy' and using_github and repo_setup_actions != 'None' -%}
         true
       {%- endif %}
+
+  # Turns on the dependency graph and Dependabot alerts, free on every plan and
+  # visibility; Renovate reads the alerts to open vulnerability fix PRs. gh-settings has
+  # no field for them. The Turn On Dependabot Alerts migration does the same for a
+  # project created before this task existed.
+  - command: gh api repos/{{ github_repo_owner }}/{{ repo_name }}/vulnerability-alerts -X PUT
+    when: *when_copy_set_repo_settings_github
 
   # Reapplies the github-pages environment. gh-settings applies environments before
   # Pages, and enabling Pages restricts that environment to the default branch, which

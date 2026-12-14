@@ -557,14 +557,21 @@ def step_conclusion(repo: str, run_id: int, step_name: str) -> str | None:
 
 
 def report_settings_checks(
-    repo: str, homepage: str, failures: list[str], *, zensical_ghpages: bool
+    repo: str,
+    homepage: str,
+    failures: list[str],
+    *,
+    zensical_ghpages: bool,
+    dependabot_alerts: bool,
 ) -> None:
     """Report each part of .github/settings.yml the copy should have applied.
 
     Covers the `repository`, `actions`, `labels`, `rulesets`, and `environments`
     blocks; every top-level key that file sets, not just a sample of them. verify()
     checks `pages`. The `github-pages` environment only exists when `zensical_ghpages`
-    is true: settings.yml.jinja only declares it in that case.
+    is true: settings.yml.jinja only declares it in that case. With
+    `dependabot_alerts`, also checks the Dependabot alerts that creating the repo, or
+    the update that adds them, turns on alongside the file.
     """
     repo_data = json.loads(
         run("gh", "api", f"repos/{repo}", check=False, capture=True).stdout or "{}"
@@ -615,6 +622,15 @@ def report_settings_checks(
         "default-branch-protection ruleset exists",
         "default-branch-protection" in rulesets.stdout.split(),
     )
+
+    if dependabot_alerts:
+        # 204 when alerts are on, 404 when they're off.
+        alerts = run(
+            "gh", "api", f"repos/{repo}/vulnerability-alerts", check=False, capture=True
+        )
+        check(
+            failures, "Dependabot alerts are on", alerts.returncode == 0, alerts.stderr
+        )
 
     workflow_permissions = json.loads(
         run(
@@ -714,7 +730,11 @@ def verify(
         )
         return
     report_settings_checks(
-        repo, settings_homepage(dest), failures, zensical_ghpages=zensical_ghpages
+        repo,
+        settings_homepage(dest),
+        failures,
+        zensical_ghpages=zensical_ghpages,
+        dependabot_alerts=turns_on_dependabot_alerts(dest),
     )
 
 
@@ -730,6 +750,20 @@ def uses_gh_settings(dest: str) -> bool:
     """
     text = Path(dest, ".github", "settings.yml").read_text(encoding="utf-8")
     return re.search(r"(?m)^version: 1$", text) is not None
+
+
+def turns_on_dependabot_alerts(dest: str) -> bool:
+    """Check whether a repo's release turns on Dependabot alerts.
+
+    Releases that do say so in .github/settings.yml's header, which the migration that
+    turns them on for an existing project also reads.
+
+    Returns:
+        True if the release turns on Dependabot alerts.
+
+    """
+    text = Path(dest, ".github", "settings.yml").read_text(encoding="utf-8")
+    return "vulnerability-alerts" in text
 
 
 def publishes_to_ghpages(dest: str) -> bool:
@@ -1421,6 +1455,7 @@ def check_post_update(repo: str, dest: str, failures: list[str]) -> None:
         settings_homepage(dest),
         failures,
         zensical_ghpages=publishes_to_ghpages(dest),
+        dependabot_alerts=turns_on_dependabot_alerts(dest),
     )
     branch = "integration-test/post-update-check"
     run("git", "switch", "-c", branch, cwd=dest)
