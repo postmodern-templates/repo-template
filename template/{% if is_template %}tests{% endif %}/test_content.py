@@ -178,6 +178,45 @@ def test_hook_tools_available(rendered, answers):
     assert not errors, "\n\n".join(errors)  # noqa: S101
 
 
+def _check_prek_pins_renovate_can_update(prek_toml: Path) -> list[str]:
+    """Verify prek.toml pins nothing Renovate would leave stale.
+
+    Renovate has no prek.toml manager (renovatebot/renovate#42254), so it never updates
+    a remote hook repo's `rev` or a hook's `additional_dependencies`. A `local` hook
+    running a tool mise pins, or a `builtin` hook that ships with prek, stays current
+    through mise.toml instead.
+
+    Returns:
+        One error string per remote repo or hook with additional_dependencies.
+
+    """
+    if not prek_toml.is_file():
+        return []
+    errors = []
+    for repo in tomllib.load(prek_toml.open("rb")).get("repos", []):
+        name = repo.get("repo")
+        if name not in ("local", "builtin"):
+            errors.append(
+                f"repo {name!r} isn't local or builtin, so Renovate can't update "
+                "its rev"
+            )
+        errors += [
+            f"hook {hook.get('id')!r} has additional_dependencies, which Renovate "
+            "can't update"
+            for hook in repo.get("hooks", [])
+            if hook.get("additional_dependencies")
+        ]
+    return errors
+
+
+@pytest.mark.parametrize("answers", rendered_params())
+def test_prek_pins_renovate_can_update(rendered, answers):
+    """Verify every prek hook is local or builtin, so mise.toml pins its tool."""
+    errors = _check_prek_pins_renovate_can_update(rendered / ".config" / "prek.toml")
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n\n".join(errors)  # noqa: S101
+
+
 def _check_python_lint_clean(dest: Path) -> list[str]:
     """Run the render's own ruff hooks over its rendered Python files.
 
