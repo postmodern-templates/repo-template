@@ -80,21 +80,10 @@ Nothing left to check for Repo A.
 
 ### Docs (Auto) - Zensical Build & Commit
 
-- [ ] Merge a docs change through a PR:
+*Automated: a docs change merged through a PR starts this pipeline, which opens a PR from
+`zensical-build` and completes it; `docs-site/index.html` on `main` then shows the change.*
 
-    ```sh title="In Repo A's clone"
-    git switch main
-    git pull
-    git switch -c integration-test/docs-change
-    echo "Integration test docs change." >> docs/index.md
-    git commit -am "docs: integration test docs change"
-    git push -u origin integration-test/docs-change
-    az repos pr create --source-branch integration-test/docs-change --target-branch main --title "docs: integration test docs change" --merge-commit-message "docs: integration test docs change" --auto-complete true --squash true --delete-source-branch true
-    ```
-
-- [ ] Once that PR completes, `[<repo-a>] Docs (Auto) - Zensical Build & Commit` runs, opens
-  a PR from `zensical-build`, and completes it. `docs-site/index.html` on `main` then contains
-  "Integration test docs change."
+Nothing left to check for Repo A.
 
 ### Test (Auto) - PR Validation
 
