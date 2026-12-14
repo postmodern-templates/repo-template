@@ -43,10 +43,12 @@ from console import (
 from docs_links import docs_page_url
 from repo_edits import (
     ABANDONED_REPO,
+    BROKEN_LINK_URL,
     local_clone_dir,
     local_clones,
     prepare_repo_a,
     prepare_repo_b,
+    push_broken_link,
     push_older_recorded_version,
     remove_clones,
     repo_b_clone,
@@ -1027,6 +1029,48 @@ def check_noop_update(dest: str, vcs_ref: str, failures: list[str]) -> None:
     )
 
 
+def step_log(repo: str, run_id: int, step_name: str) -> str:
+    """Return one named step's log lines from a finished run, across its jobs.
+
+    `gh run view --log` prefixes each line with its job's and step's names, separated
+    by tabs.
+
+    Returns:
+        The step's lines, joined; "" if no step by that name logged anything.
+
+    """
+    log = run(
+        "gh", "run", "view", str(run_id), "--repo", repo, "--log",
+        check=False, capture=True, echo=False,
+    )  # fmt: skip
+    lines = (line.split("\t", 2) for line in log.stdout.splitlines())
+    return "\n".join(
+        parts[2] for parts in lines if len(parts) == 3 and parts[1] == step_name
+    )
+
+
+def check_broken_link_fails(repo: str, dest: str, failures: list[str]) -> None:
+    """Run the Repo Health Check on a branch with a broken link; confirm it names it."""
+    step("Checking a broken link fails Monthly Maintenance's Repo Health Check")
+    branch = push_broken_link(dest)
+    run_id = monthly_maintenance_run(repo, "repo_health_check", ref=branch)
+    conclusion = wait_for_run(repo, run_id)
+    check(
+        failures,
+        "Repo Health Check job fails on a broken link",
+        conclusion == "failure",
+        conclusion,
+    )
+    check(
+        failures,
+        "Repo Health Check names the broken link",
+        BROKEN_LINK_URL in step_log(repo, run_id, "Check for Broken Links"),
+        f"the Check for Broken Links step's log doesn't name {BROKEN_LINK_URL}",
+    )
+    run("git", "checkout", "main", cwd=dest)
+    run("git", "push", "origin", "--delete", branch, cwd=dest)
+
+
 def check_repo_health_check(repo: str, failures: list[str]) -> None:
     """Run Monthly Maintenance's Repo Health Check job and confirm it completes clean.
 
@@ -1127,7 +1171,9 @@ def check_bad_title_blocks_merge(repo: str, dest: str, failures: list[str]) -> N
     )
     run("git", "add", "-A", cwd=dest)
     title = "this title is not a conventional commit"
-    run("git", "commit", "-m", title, cwd=dest)
+    # Deliberately bad: the clone's prek hooks would reject it locally, and it has to
+    # reach the server-side check this tests.
+    run("git", "commit", "--no-verify", "-m", title, cwd=dest)
     run("git", "push", "-u", "origin", branch, cwd=dest)
     pr_url = gh_value(
         "pr",
@@ -1160,7 +1206,9 @@ def check_failing_tests_block_merge(repo: str, dest: str, failures: list[str]) -
     )
     run("git", "add", "-A", cwd=dest)
     title = "test: deliberately failing test for integration test"
-    run("git", "commit", "-m", title, cwd=dest)
+    # Deliberately bad: the clone's prek hooks would reject it locally, and it has to
+    # reach the server-side check this tests.
+    run("git", "commit", "--no-verify", "-m", title, cwd=dest)
     run("git", "push", "-u", "origin", branch, cwd=dest)
     pr_url = gh_value(
         "pr",
@@ -1756,6 +1804,7 @@ def main() -> None:
     # first Pages deployment propagates, which it has by this point.
     check_repo_health_check(repo_a, failures_a)
     check_abandoned_dependencies(repo_a, failures_a)
+    check_broken_link_fails(repo_a, dest_a, failures_a)
     check_prerelease_flow(repo_a, dest_a, failures_a)
 
     old_ref = latest_stable_tag(args.source)
