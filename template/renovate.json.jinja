@@ -26,6 +26,9 @@
   "dependencyDashboard": {
     "osvVulnerabilitySummary": "unresolved"
   },
+  {#- Renovate's default names only the new major on a major update ("to v26"); this is
+      its default without that case, so every title gives the full version. #}
+  "commitMessageExtra": {% raw %}"to {{#if isPinDigest}}{{{newDigestShort}}}{{else}}{{#if isSingleVersion}}{{prettyNewVersion}}{{else}}{{#if newValue}}{{{newValue}}}{{else}}{{{newDigestShort}}}{{/if}}{{/if}}{{/if}}"{% endraw %},
   {#- Knope reads this footer to list each bump in the changelog. #}
   {%- if releases %}
   "commitBody": {% raw %}"Dependency-Update: {{{replace '^[^:]*: ' '' commitMessage}}}"{% endraw %},
