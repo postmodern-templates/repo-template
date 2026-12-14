@@ -43,6 +43,8 @@ stages:
 {%- if using_key_vault %}
               - template: templates/key-vault-secrets.yml
                 parameters:
+                  vaultName: {% raw %}${{ variables.KEY_VAULT_NAME }}{% endraw %}
+                  serviceConnection: {% raw %}${{ variables.KEY_VAULT_SERVICE_CONNECTION }}{% endraw %}
                   secrets:
                     GITHUB_COM_TOKEN: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %}
 {%- endif %}
@@ -155,6 +157,8 @@ stages:
 {%- if using_key_vault %}
               - template: templates/key-vault-secrets.yml
                 parameters:
+                  vaultName: {% raw %}${{ variables.KEY_VAULT_NAME }}{% endraw %}
+                  serviceConnection: {% raw %}${{ variables.KEY_VAULT_SERVICE_CONNECTION }}{% endraw %}
                   secrets:
                     GITHUB_COM_TOKEN: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %}
 {%- endif %}

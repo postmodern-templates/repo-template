@@ -530,6 +530,13 @@ def _check_azdo_key_vault(pipelines: list[Path]) -> list[str]:
                 errors.append(f"{where} doesn't start with Key Vault")
             elif missing := sorted(needed - set(fetched)):
                 errors.append(f"{where} doesn't fetch {missing}")
+            # A steps template can't read the job's variables in its own expressions, so
+            # the job passes the vault settings in.
+            errors.extend(
+                f"{where} doesn't pass {key} as {value!r}"
+                for key, value in _AZDO_VAULT_PARAMETERS.items()
+                if (first.get("parameters") or {}).get(key) != value
+            )
             errors.extend(
                 f"{where} reads {name} from {value!r}"
                 for name, value in fetched.items()
@@ -539,6 +546,10 @@ def _check_azdo_key_vault(pipelines: list[Path]) -> list[str]:
 
 
 _AZDO_SETTINGS = {"template": "templates/key-vault-settings.yml"}
+_AZDO_VAULT_PARAMETERS = {
+    "vaultName": "${{ variables.KEY_VAULT_NAME }}",
+    "serviceConnection": "${{ variables.KEY_VAULT_SERVICE_CONNECTION }}",
+}
 _GITHUB_SETTINGS = Path(".github", "actions", "key-vault-settings", "action.yml")
 _AZDO_SETTINGS_PATH = Path(".azurepipelines", "templates", "key-vault-settings.yml")
 
