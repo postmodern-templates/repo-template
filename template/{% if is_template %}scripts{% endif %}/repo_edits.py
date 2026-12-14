@@ -15,6 +15,12 @@ from console import run, say
 # files a PR changes, so pinning it doesn't change what the pin's own PR runs.
 OLD_TYPOS = "1.50.3"
 
+# A pinned package with published fixes for known vulnerabilities, so Renovate's OSV
+# alerts open a [security] PR for it. jinja2 2.11.2 has several, the first fixed in
+# 2.11.3 (CVE-2020-28493).
+VULNERABLE_PACKAGE = "jinja2"
+VULNERABLE_PIN = f"{VULNERABLE_PACKAGE}==2.11.2"
+
 # Repo B's branch for checking that the Copier Update Check detects a newer release.
 OLDER_VERSION_BRANCH = "integration-test/older-recorded-version"
 
@@ -183,6 +189,27 @@ def let_renovate_bump_typos(repo: Path) -> None:
     tools.write_text(text, encoding="utf-8", newline="\n")
 
 
+def add_vulnerable_dependency(repo: Path) -> None:
+    """Pin a vulnerable package in requirements.txt, and let Renovate update it.
+
+    Runs after let_renovate_bump_typos(), whose rules turn every other update off.
+    A vulnerability fix opens its PR whatever the schedule, so this checks that
+    Renovate's OSV alerts work on the platform.
+    """
+    (repo / "requirements.txt").write_text(
+        VULNERABLE_PIN + "\n", encoding="utf-8", newline="\n"
+    )
+    config_path = repo / "renovate.json"
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    config["packageRules"] = [
+        *config.get("packageRules", []),
+        {"matchFileNames": ["requirements.txt"], "enabled": True},
+    ]
+    config_path.write_text(
+        json.dumps(config, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
+
+
 def skip_template_docs_links(repo: Path, docs_root: str) -> None:
     """Have lychee skip links into the template's published docs.
 
@@ -278,14 +305,16 @@ def prepare_repo_a(source: str) -> Callable[[Path], None]:
     """Return the edit that sets Repo A up for the run's checks.
 
     Returns:
-        A function that applies let_renovate_bump_typos(), add_coverage_fixture(),
-        and, for a template that publishes its docs, skip_template_docs_links().
+        A function that applies let_renovate_bump_typos(),
+        add_vulnerable_dependency(), add_coverage_fixture(), and, for a template that
+        publishes its docs, skip_template_docs_links().
 
     """
     docs_root = template_docs_root(source)
 
     def edit(repo: Path) -> None:
         let_renovate_bump_typos(repo)
+        add_vulnerable_dependency(repo)
         add_coverage_fixture(repo)
         if docs_root:
             skip_template_docs_links(repo, docs_root)
