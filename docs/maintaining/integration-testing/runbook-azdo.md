@@ -104,6 +104,8 @@ the build validation policy starts this pipeline.*
 
 - [ ] The PR Validation run for Renovate's typos PR logs `A mise config or .config/ file changed;
   running prek on every file.` in its **Run Prek Tests** step.
+- [ ] The PR Validation run for Renovate's typos PR skips its **Check PR Title is a Conventional
+  Commit** step.
 - [ ] The PR Validation run for the docs-change PR has a **Code Coverage** tab showing the
   results of the `coverage.xml` that Repo A's setup PR commits.
 

@@ -123,6 +123,8 @@ which Codecov accepts.*
 
 - [ ] The PR Validation run for Renovate's typos PR logs `A mise config or .config/ file changed;
   running prek on every file.` in its **Run Prek Tests** step.
+- [ ] The PR Validation run for Renovate's typos PR skips its **Check PR Title is a Conventional
+  Commit** step.
 - [ ] Repo A's page on Codecov, `https://app.codecov.io/gh/` followed by Repo A's **Name** from
   the summary, shows a report for `README.md` on the `integration-test/setup` branch: Codecov
   processed the upload it accepted. PR Validation uploads only from PRs, so `main`, the page's
