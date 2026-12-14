@@ -75,8 +75,7 @@ def _check_jactionlint(root: Path) -> list[str]:
     files = [str(p) for p in workflows.glob("*.yml")] + [
         str(p) for p in workflows.glob("*.yaml")
     ]
-    # The same profile as the prek hook in prek.toml.jinja.
-    result = _run(["jactionlint", "--profile", "correctness", *files], cwd=root)
+    result = _run(["jactionlint", *files], cwd=root)
     if result.returncode != 0:
         return [result.stdout.strip() or result.stderr.strip()]
     return []

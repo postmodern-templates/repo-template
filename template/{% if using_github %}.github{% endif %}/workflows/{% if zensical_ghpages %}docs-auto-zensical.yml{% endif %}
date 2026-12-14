@@ -51,7 +51,10 @@ jobs:
           cache: false
       - shell: bash
         run: echo "cache_id=$(date --utc '+%V')" >> "$GITHUB_ENV"
+      # Only a push restores the cache: release and manual runs publish the `latest`
+      # docs, so they build without anything an earlier run could have cached.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        if: github.event_name == 'push'
         with:
           key: zensical-${{ env.cache_id }}
           path: ~/.cache

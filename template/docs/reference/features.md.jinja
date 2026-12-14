@@ -122,7 +122,7 @@ Documentation is set up with [Zensical](https://zensical.org/), the successor to
 - Linting and formatting on every commit via [prek](https://prek.j178.dev/):
     - Commit message linting via [committed](https://github.com/crate-ci/committed)
 {%- if is_template or using_github %}
-    - GitHub Actions linting via [jactionlint](https://github.com/jdx/jactionlint)
+    - GitHub Actions linting and security checks via [jactionlint](https://github.com/jdx/jactionlint)
     - `.github/settings.yml` validation via [gh-settings](https://github.com/noirbizarre/gh-settings){% if is_template %} (GitHub only){% endif %}; PR Validation also reminds you to apply a changed file after merging
 {%- endif %}
     - Link checking via [lychee](https://github.com/lycheeverse/lychee)
