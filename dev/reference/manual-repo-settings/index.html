@@ -1318,6 +1318,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#settings-only-the-ui-applies" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Settings Only the UI Applies
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#pipelines" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1504,6 +1515,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Settings Repo Setup Applies
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#settings-only-the-ui-applies" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Settings Only the UI Applies
       </span>
     </span>
   </a>
@@ -1726,6 +1748,10 @@ Environments</strong>, open (or create) <code>github-pages</code> and set <stron
 Security</strong>, enable <strong>Dependabot alerts</strong>, which Renovate reads to open vulnerability fix PRs.
 Leave <strong>Dependabot security updates</strong> off, since Renovate already opens those fixes. If the
 repo is public, also enable CodeQL's default setup and private vulnerability reporting there.</p>
+<h3 id="settings-only-the-ui-applies">Settings Only the UI Applies<a class="headerlink" href="#settings-only-the-ui-applies" title="Permanent link">&para;</a></h3>
+<p>Neither gh-settings nor GitHub's API can set these, so every project, however it was set up,
+sets them by hand. In <strong>Settings &gt; Advanced Security &gt; Dependabot</strong>, turn on <strong>Malware
+alerts</strong>, so GitHub warns when a dependency is a known malicious package.</p>
 </div>
 <div class="tabbed-block">
 <p>With <code>repo_setup_actions: None</code>, or to reapply settings later, set up in the Azure DevOps UI
