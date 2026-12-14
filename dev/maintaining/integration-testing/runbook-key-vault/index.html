@@ -1578,29 +1578,23 @@ list in one sitting.</p>
 <h2 id="what-a-run-checks">What a Run Checks<a class="headerlink" href="#what-a-run-checks" title="Permanent link">&para;</a></h2>
 <p>Each run creates one Standard repo with <code>secrets_store: Azure Key Vault</code>, stores its secrets in
 a vault under names that start with the repo's, and fills in the repo's Key Vault settings file
-in its setup PR, which maps each secret to that name.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">GitHub</label><label for="__tabbed_1_2">Azure DevOps</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<p>The setup PR's PR Validation reads <code>CODECOV_TOKEN</code> from the vault through a federated
-credential for pull requests, and uploads coverage. Monthly Maintenance's Copier Update
-Check reads <code>APPRISE_URL</code> through one for <code>main</code>.</p>
-</div>
-<div class="tabbed-block">
-<p>The setup PR's PR Validation, then Monthly Maintenance's Copier Update Check, Renovate,
-and Repo Health Check jobs, each read their secrets from the vault through a workload
-identity service connection.</p>
-</div>
-</div>
-</div>
+in its setup PR, which maps each secret to that name. Each platform needs its own runs:</p>
+<ul>
+<li><strong>GitHub:</strong> the setup PR's PR Validation reads <code>CODECOV_TOKEN</code> from the vault through a
+  federated credential for pull requests, and uploads coverage. Monthly Maintenance's Copier
+  Update Check reads <code>APPRISE_URL</code> through one for <code>main</code>.</li>
+<li><strong>Azure DevOps:</strong> the setup PR's PR Validation, then Monthly Maintenance's Copier Update
+  Check, Renovate, and Repo Health Check jobs, each read their secrets from the vault through
+  a workload identity service connection.</li>
+</ul>
 <h2 id="before-you-start">Before You Start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> The platform's own Before You Start steps are done: <a href="../runbook-github/#before-you-start">GitHub</a>
-  or <a href="../runbook-azdo/#before-you-start">Azure DevOps</a>. The run stores the same <code>CODECOV_TOKEN</code>
-  (GitHub) or GitHub token (Azure DevOps) in the vault.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Both platforms' Before You Start steps are done: <a href="../runbook-github/#before-you-start">GitHub</a>
+  and <a href="../runbook-azdo/#before-you-start">Azure DevOps</a>. The runs store the same <code>CODECOV_TOKEN</code>
+  (GitHub) and GitHub token (Azure DevOps) in the vault.</li>
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Azure is set up in whichever way your account allows:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Create a Temporary Vault</label><label for="__tabbed_2_2">Use an Existing Vault</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Create a Temporary Vault</label><label for="__tabbed_1_2">Use an Existing Vault</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p>The run creates a key vault and a Microsoft Entra app registration in a resource group
@@ -1639,26 +1633,21 @@ subscription, vault, and identity, once, in this repo's <code>mise.local.toml</c
 </li>
 </ul>
 <h2 id="running-the-test">Running the Test<a class="headerlink" href="#running-the-test" title="Permanent link">&para;</a></h2>
+<p>With a temporary vault, run each platform once per permission model. With an existing vault,
+run only each platform's first command.</p>
 <ul class="task-list">
 <li class="task-list-item">
-<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Start the run on each platform. With a temporary vault, run each platform once per
-  permission model:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">GitHub</label><label for="__tabbed_3_2">Azure DevOps</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
+<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Run the GitHub tests:</p>
 <div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-key-vault-gh
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-key-vault-gh<span class="w"> </span>--permission-model<span class="w"> </span>access-policy
 </span></code></pre></div>
 <p>Add <code>--owner &lt;user-or-org&gt;</code> to create the repo under another user or organization.</p>
-</div>
-<div class="tabbed-block">
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Run the Azure DevOps tests:</p>
 <div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-key-vault-azdo
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-key-vault-azdo<span class="w"> </span>--permission-model<span class="w"> </span>access-policy
 </span></code></pre></div>
-</div>
-</div>
-</div>
-<p>With an existing vault, run each platform's first command only.</p>
 </li>
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> When each run finishes, its summary says "all checks passed". If a check failed, find
@@ -1669,24 +1658,20 @@ subscription, vault, and identity, once, in this repo's <code>mise.local.toml</c
   anything unusual, in a PR.</li>
 </ul>
 <h2 id="cleaning-up">Cleaning Up<a class="headerlink" href="#cleaning-up" title="Permanent link">&para;</a></h2>
+<p>Each cleanup deletes what its platform's runs made, after you confirm: the repos (and on Azure
+DevOps, their pipelines), plus the vaults, app registrations, and service connections they
+created, or the secrets and federated credentials they added to an existing vault and app.</p>
 <ul class="task-list">
 <li class="task-list-item">
-<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Delete what the runs made, and confirm when it asks: the repos (and on Azure DevOps,
-  their pipelines), plus the vaults, app registrations, and service connections they created,
-  or the secrets and federated credentials they added to an existing vault and app.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">GitHub</label><label for="__tabbed_4_2">Azure DevOps</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
+<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Clean up the GitHub runs:</p>
 <div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-key-vault-cleanup-gh
 </span></code></pre></div>
 <p>If the runs used <code>--owner</code>, add the same <code>--owner &lt;user-or-org&gt;</code> here.</p>
-</div>
-<div class="tabbed-block">
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Clean up the Azure DevOps runs:</p>
 <div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-key-vault-cleanup-azdo
 </span></code></pre></div>
-</div>
-</div>
-</div>
 </li>
 </ul>
 <h2 id="test-records">Test Records<a class="headerlink" href="#test-records" title="Permanent link">&para;</a></h2>
