@@ -1820,14 +1820,11 @@ Project Administrators can bypass the policy.</em></p>
 </ul>
 <h3 id="maint-auto-monthly-maintenance">Maint (Auto) - Monthly Maintenance<a class="headerlink" href="#maint-auto-monthly-maintenance" title="Permanent link">&para;</a></h3>
 <p><em>Automated: the run starts each of the pipeline's three jobs alone, through its <strong>Job to run</strong>
-parameter, and each succeeds. The Copier Update Check job completes; what it reports isn't
-checked, since <code>az</code> can't easily read a run's step output (see the script's module docstring).
-The Repo Health Check job completes clean. The Renovate job, with Repo A's Renovate schedule
-lifted, typos pinned to an old release, and your GitHub token set as <code>GITHUB_COM_TOKEN</code>, opens
-a PR bumping typos.</em></p>
+parameter, and each succeeds. The Copier Update Check job's <strong>Check for Template Updates</strong> step
+reports no update available, since this repo is at <code>HEAD</code>. The Repo Health Check job completes
+clean. The Renovate job, with Repo A's Renovate schedule lifted, typos pinned to an old release,
+and your GitHub token set as <code>GITHUB_COM_TOKEN</code>, opens a PR bumping typos.</em></p>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> The Copier Update Check job's <strong>Check for Template Updates</strong> step reports no update
-  available, since this repo is at <code>HEAD</code>.</li>
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Push a branch with a broken link:</p>
 <div class="language-sh highlight"><span class="filename">In Repo A&#x27;s clone</span><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>git<span class="w"> </span>switch<span class="w"> </span>main
@@ -1897,14 +1894,10 @@ the same commit is blocked, and a different label at the same commit is allowed.
 update it.</p>
 <h3 id="before-updating">Before Updating<a class="headerlink" href="#before-updating" title="Permanent link">&para;</a></h3>
 <p><em>Automated, before you update anything: Maint (Auto) - Monthly Maintenance's Copier Update
-Check job runs and completes, on <code>main</code> and on the <code>integration-test/older-recorded-version</code>
-branch, whose answers record the commit just before the newest release.</em></p>
-<ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> The <code>main</code> run's <strong>Check for Template Updates</strong> step reports no update available, since
-  Repo B is at the newest release.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> The branch run's <strong>Check for Template Updates</strong> step reports the newest release and sends
-  the notification without an error.</li>
-</ul>
+Check job reports no update available on <code>main</code>, since Repo B is at the newest release. On the
+<code>integration-test/older-recorded-version</code> branch, whose answers record the commit just before
+that release, it reports the release and sends the notification without an error.</em></p>
+<p>Nothing left to check before updating.</p>
 <h3 id="running-the-update">Running the Update<a class="headerlink" href="#running-the-update" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
 <li class="task-list-item">
