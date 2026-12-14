@@ -190,6 +190,36 @@ def test_render_combination(rendered, tmp_path, answers):
     assert not errors, "\n\n".join(errors)  # noqa: S101
 
 
+@pytest.mark.parametrize(
+    "answers", rendered_params(lambda entry: entry["project_visibility"] == "Public")
+)
+def test_author_prestaged_as_contributor(rendered, answers):
+    """Credit the author in `.all-contributorsrc` and the README on a fresh copy.
+
+    The entry holds every type all-contributors-auto-action detects from the author's
+    own PRs and merges, so the action never opens a PR to credit the author piecemeal.
+    """
+    config = json.loads((rendered / ".all-contributorsrc").read_text(encoding="utf-8"))
+    (author,) = config["contributors"]
+    login = answers["github_username"]
+    assert author["login"] == login, author  # noqa: S101
+    assert author["name"] == answers["author_name"], author  # noqa: S101
+    # Each type's title, as the README's Contributors table shows it.
+    expected = {
+        "code": "Code",
+        "doc": "Documentation",
+        "infra": "Infrastructure (Hosting, Build-Tools, etc)",
+        "maintenance": "Maintenance",
+        "test": "Tests",
+    }
+    assert set(author["contributions"]) == expected.keys(), author  # noqa: S101
+
+    readme = (rendered / "README.md").read_text(encoding="utf-8")
+    assert f'<a href="https://github.com/{login}">' in readme  # noqa: S101
+    for title in expected.values():
+        assert f'title="{title}"' in readme, title  # noqa: S101
+
+
 @pytest.mark.parametrize("answers", RENDERABLE_ANSWERS, ids=lambda a: a["id"])
 def test_update_from_last_tag(update_source, tmp_path, answers):
     """Copy at this repo's last tag, update to current, and re-run every check.
@@ -211,6 +241,10 @@ def test_update_from_last_tag(update_source, tmp_path, answers):
 
     _git_init_repo(dest)
     _git_commit_all(dest, "initial render")
+    # The All Contributors bot owns this file once a project exists, so the author
+    # entry a copy writes must never reach an existing project through an update.
+    contributors_rc = dest / ".all-contributorsrc"
+    rc_before = contributors_rc.read_bytes() if contributors_rc.exists() else None
 
     # A key only the old copy needs (such as `lifecycle`, which the current template
     # doesn't ask a project that doesn't release) has no real value to pass back.
@@ -243,6 +277,8 @@ def test_update_from_last_tag(update_source, tmp_path, answers):
     # A migration that can't do its job warns instead of failing the update.
     warnings = [line for line in output.splitlines() if line.startswith("Warning:")]
     assert not warnings, "\n".join(warnings)  # noqa: S101
+    if rc_before is not None:
+        assert contributors_rc.read_bytes() == rc_before  # noqa: S101
     if not answers.get("releases", True):
         # The update removed the release tooling the old copy had.
         leftovers = [path for path in RELEASE_FILES if (dest / path).exists()]
