@@ -86,7 +86,7 @@ Documentation is set up with [Zensical](https://zensical.org/), the successor to
 
 ## CI/CD
 
-- PR validation: the PR title must be a [Conventional Commit](https://www.conventionalcommits.org/), and prek runs against every file the PR changes
+- PR validation: the PR title must be a [Conventional Commit](https://www.conventionalcommits.org/), and prek runs against every file the PR changes, or every file when a tool pin or tool config changes
 - Version number calculation, changelog updating, releasing, and tagging via
   [Knope](https://knope.tech/): each push to `main` updates a release PR, and merging it publishes the release; see [Releasing](../maintaining/releasing.md)
 - A manually triggered prerelease (alpha, beta, or rc) workflow/pipeline
