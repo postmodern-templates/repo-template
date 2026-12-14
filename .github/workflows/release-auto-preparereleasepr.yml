@@ -65,7 +65,7 @@ jobs:
             override=$(mise x -- jq -r '.version // empty' .config/knope-release-override.json)
           fi
           if [ -n "$override" ]; then
-            if ! printf '%s' "$override" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            if ! grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' <<< "$override"; then
               echo "::error::.config/knope-release-override.json has version '$override', which isn't X.Y.Z."
               exit 1
             fi
@@ -122,7 +122,7 @@ jobs:
             override=$(mise x -- jq -r '.version // empty' .config/knope-release-override.json)
           fi
           current=$(mise x -- jq -r .version .config/knope-current-version.json)
-          if printf '%s' "$override" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' \
+          if grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' <<< "$override" \
             && [ "$override" != "$current" ] \
             && [ "$(printf '%s\n%s\n' "$current" "$override" | sort -V | tail -n 1)" = "$override" ]; then
             n=$(git tag -l "v$override-$LABEL.*" | wc -l)

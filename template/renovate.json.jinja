@@ -33,10 +33,17 @@
   {#- Renovate's default names only the new major on a major update ("to v26"); this is
       its default without that case, so every title gives the full version. #}
   "commitMessageExtra": {% raw %}"to {{#if isPinDigest}}{{{newDigestShort}}}{{else}}{{#if isSingleVersion}}{{prettyNewVersion}}{{else}}{{#if newValue}}{{{newValue}}}{{else}}{{{newDigestShort}}}{{/if}}{{/if}}{{/if}}"{% endraw %},
-  {#- Knope reads this footer to list each bump in the changelog. #}
+  {#- Knope lists each Dependency-Update footer as a changelog entry. A branch for one
+      dependency reuses its title. The linters and test dependencies groups get one
+      footer per upgrade, naming its dependency and version{% if is_template %}, from template/'s pins only,
+      since the rendered root repeats each of them{% endif %}. The GitHub Actions group names each
+      action once: an action repeats across workflows, and no Renovate template helper
+      can dedupe a name and version together. #}
   {%- if releases %}
-  "commitBody": {% raw %}"Dependency-Update: {{{replace '^[^:]*: ' '' commitMessage}}}"{% endraw %},
-  "prFooter": {% raw %}"Dependency-Update: {{{replace '^[^:]*: ' '' prTitle}}}"{% endraw %},
+  {%- set dep_if, dep_endif = ("{{#if (containsString packageFile 'template/')}}", "{{/if}}") if is_template else ("", "") %}
+  {%- set dependency_footer = "{{#if (or (equals groupName 'linters') (equals groupName 'test dependencies'))}}{{#each upgrades}}" ~ dep_if ~ "Dependency-Update: update {{{replace '^[a-z]+:' '' depName}}} to {{{prettyNewVersion}}}\\n" ~ dep_endif ~ "{{/each}}{{else if (equals groupName 'GitHub Actions')}}Dependency-Update: update GitHub Actions ({{#each (distinct (lookupArray upgrades 'depName'))}}{{#unless @first}}, {{/unless}}{{{this}}}{{/each}}){{else}}Dependency-Update: {{{replace '^[^:]*: ' '' SUBJECT}}}{{/if}}" %}
+  "commitBody": "{{ dependency_footer | replace('SUBJECT', 'commitMessage') }}",
+  "prFooter": "{{ dependency_footer | replace('SUBJECT', 'prTitle') }}",
   {%- endif %}
   {%- if is_template or (is_standard and using_azdo) %}
   "azure-pipelines": {
@@ -322,6 +329,7 @@
       "matchManagers": ["github-actions"],
       "matchDepTypes": ["action"],
       "matchUpdateTypes": ["minor", "patch", "digest"],
+      "commitMessageExtra": "",
       "groupName": "GitHub Actions"
     },
     {%- endif %}
@@ -350,6 +358,7 @@
         "tombi-toml/tombi"
       ],
       "matchUpdateTypes": ["minor", "patch"],
+      "commitMessageExtra": "",
       "groupName": "linters"
     },
     {%- if is_template %}
@@ -370,6 +379,7 @@
         "pyyaml"
       ],
       "matchUpdateTypes": ["minor", "patch"],
+      "commitMessageExtra": "",
       "groupName": "test dependencies"
     },
     {%- endif %}
