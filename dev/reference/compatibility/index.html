@@ -1468,13 +1468,13 @@
 mise is activated in, including PowerShell, Bash, and zsh.</p>
 <h2 id="tools">Tools<a class="headerlink" href="#tools" title="Permanent link">&para;</a></h2>
 <p>mise installs every tool this project uses, at the version pinned in <code>mise.toml</code>. Two minimums
-apply on top of that, and Renovate keeps both current:</p>
+apply on top of that:</p>
 <ul>
-<li><strong>mise itself</strong> must be at least the <code>min_version</code> in <code>mise.toml</code>. An older mise refuses to
-  run and says so; <code>mise self-update</code> fixes it.</li>
-<li><strong>Copier</strong> must be at least the parent template's <code>_min_copier_version</code>. <code>mise run
-  copier-update</code> runs the newest Copier, so this only matters if you run Copier some other
-  way, which also needs Python 3.11 or later for the template's migrations.</li>
+<li><strong>mise itself</strong> must be at least the <code>min_version</code> in <code>mise.toml</code>, the oldest mise its config
+  runs on. An older mise refuses to run and says so; <code>mise self-update</code> fixes it.</li>
+<li><strong>Copier</strong> must be at least the parent template's <code>_min_copier_version</code>, which Renovate keeps
+  current. <code>mise run copier-update</code> runs the newest Copier, so this only matters if you run
+  Copier some other way, which also needs Python 3.11 or later for the template's migrations.</li>
 </ul>
 <h2 id="ci">CI<a class="headerlink" href="#ci" title="Permanent link">&para;</a></h2>
 <p>GitHub Actions workflows and Azure Pipelines both run on hosted <code>ubuntu-latest</code> runners. A
