@@ -28,5 +28,5 @@ Azure DevOps support is best-effort, and differs from GitHub in these ways:
   run. A prerelease is a manual run of the same pipeline (**Pipelines**, select it, **Run**)
   with a prerelease label instead of `none`.
 - **No semantic linter for pipeline YAML.** `ryl` checks `.azurepipelines/*.yml` as YAML, but
-  no standalone tool checks Azure Pipelines schemas the way `actionlint` checks GitHub Actions
+  no standalone tool checks Azure Pipelines schemas the way `jactionlint` checks GitHub Actions
   workflows.

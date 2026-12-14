@@ -65,16 +65,17 @@ def _check_structured_files(root: Path) -> list[str]:
     return errors
 
 
-def _check_actionlint(root: Path) -> list[str]:
+def _check_jactionlint(root: Path) -> list[str]:
     workflows = root / ".github" / "workflows"
     if not workflows.is_dir():
         return []
-    # actionlint's zero-arg mode auto-finds .github/workflows by walking up to a git
+    # jactionlint's zero-arg mode auto-finds .github/workflows by walking up to a git
     # repo root, which a bare rendered tmp dir isn't; passing files sidesteps that.
     files = [str(p) for p in workflows.glob("*.yml")] + [
         str(p) for p in workflows.glob("*.yaml")
     ]
-    result = _run(["actionlint", *files], cwd=root)
+    # The same profile as the prek hook in prek.toml.jinja.
+    result = _run(["jactionlint", "--profile", "correctness", *files], cwd=root)
     if result.returncode != 0:
         return [result.stdout.strip() or result.stderr.strip()]
     return []
@@ -168,7 +169,7 @@ def _check_all(root: Path, *, zensical: bool = True) -> list[str]:
     """
     errors = []
     errors += [f"[structured-files] {e}" for e in _check_structured_files(root)]
-    errors += [f"[actionlint] {e}" for e in _check_actionlint(root)]
+    errors += [f"[jactionlint] {e}" for e in _check_jactionlint(root)]
     errors += [f"[tombi] {e}" for e in _check_tombi(root)]
     errors += [f"[rumdl] {e}" for e in _check_rumdl(root)]
     errors += [f"[gh-settings] {e}" for e in _check_gh_settings(root)]

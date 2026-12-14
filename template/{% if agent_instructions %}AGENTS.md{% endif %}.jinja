@@ -56,15 +56,15 @@ Keep `answer_matrix.py` in step with `{{ questions_file }}` in the same change:
 The suite has a second copy in root `tests/`, which PR Validation runs; descendant templates
 inherit the `template/` copy. Add each new or changed test to both, unless descendants
 shouldn't inherit it; then add it to root `tests/` only. Run each copy before committing: the
-`template/` copy with the command above, and root's with {% raw %}`mise x -- pytest tests/`{% endraw %}.
+`template/` copy with the command above, and root's with `mise x -- pytest tests/`.
 {%- endif %}
 
 A hook's tool entry in `mise.toml.jinja` and its gate in `prek.toml.jinja` must use the same
 condition. `test_hook_tools_available` checks that every local prek hook's tool is installed
-for each answer combination, and relies on that match.{% if is_extensible %} {% raw %}`actionlint`{% endraw %} needs
+for each answer combination, and relies on that match.{% if is_extensible %} `jactionlint` needs
 `is_template or using_github`, not `using_github` alone: `copy-template-files` copies all of
 `template/`, workflows included, into every Template project, so an Azure DevOps Template
-project still runs actionlint.{% endif %}
+project still runs jactionlint.{% endif %}
 
 ## Setup checklist
 

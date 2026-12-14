@@ -73,7 +73,7 @@ Documentation is set up with [Zensical](https://zensical.org/), the successor to
 - Repo-local dev tool installation via [mise](https://github.com/jdx/mise), with tool caches kept under `.cache/`; see [Development](../maintaining/development.md)
 - Linting and formatting on every commit via [prek](https://prek.j178.dev/):
     - Commit message linting via [committed](https://github.com/crate-ci/committed)
-    - GitHub Actions linting via [actionlint](https://github.com/rhysd/actionlint)
+    - GitHub Actions linting via [jactionlint](https://github.com/jdx/jactionlint)
     - `.github/settings.yml` validation via [gh-settings](https://github.com/noirbizarre/gh-settings) (GitHub only); PR Validation also reminds you to apply a changed file after merging
     - Link checking via [lychee](https://github.com/lycheeverse/lychee)
     - Markdown linting via [rumdl](https://github.com/rvben/rumdl)

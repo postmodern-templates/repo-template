@@ -79,7 +79,6 @@
         "template/**"
       ],
       "matchPackageNames": [
-        "actionlint",
         "actions/cache",
         "actions/checkout",
         "actions/configure-pages",
@@ -89,6 +88,7 @@
         "aqua:cli/cli",
         "aqua:crate-ci/typos",
         "aqua:j178/prek",
+        "aqua:jdx/jactionlint",
         "aqua:owenlamont/ryl",
         "aqua:tombi-toml/tombi",
         "astral-sh/ruff",
@@ -105,6 +105,7 @@
         "github:knope-dev/knope",
         "github:noirbizarre/gh-settings",
         "j178/prek",
+        "jdx/jactionlint",
         "jdx/mise",
         "jdx/mise-action",
         "jinja2",
@@ -137,7 +138,6 @@
         "python/cpython",
         "pyyaml",
         "renovate",
-        "rhysd/actionlint",
         "ruff",
         "rumdl",
         "rvben/rumdl",
@@ -155,14 +155,6 @@
         built-in managers), so both update together; a non-template project has just
         one of each. #}
     {%- if is_template %}
-    {
-      "description": "Group actionlint",
-      "matchPackageNames": [
-        "actionlint",
-        "rhysd/actionlint"
-      ],
-      "groupName": "actionlint"
-    },
     {
       "description": "Group apprise",
       "matchPackageNames": [
@@ -194,6 +186,14 @@
         "pipx:copier"
       ],
       "groupName": "copier"
+    },
+    {
+      "description": "Group jactionlint",
+      "matchPackageNames": [
+        "jdx/jactionlint",
+        "aqua:jdx/jactionlint"
+      ],
+      "groupName": "jactionlint"
     },
     {
       "description": "Group knope",
