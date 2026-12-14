@@ -21,6 +21,13 @@ OLD_TYPOS = "1.50.3"
 VULNERABLE_PACKAGE = "jinja2"
 VULNERABLE_PIN = f"{VULNERABLE_PACKAGE}==2.11.2"
 
+# A pinned package whose GitHub repository is archived, so Monthly Maintenance's
+# abandoned dependencies check reports it. 6.0.1 is its last release, so Renovate
+# proposes no update for it.
+ABANDONED_PACKAGE = "pytest-runner"
+ABANDONED_PIN = f"{ABANDONED_PACKAGE}==6.0.1"
+ABANDONED_REPO = "pytest-dev/pytest-runner"
+
 # Repo B's branch for checking that the Copier Update Check detects a newer release.
 OLDER_VERSION_BRANCH = "integration-test/older-recorded-version"
 
@@ -189,15 +196,16 @@ def let_renovate_bump_typos(repo: Path) -> None:
     tools.write_text(text, encoding="utf-8", newline="\n")
 
 
-def add_vulnerable_dependency(repo: Path) -> None:
-    """Pin a vulnerable package in requirements.txt, and let Renovate update it.
+def add_flagged_dependencies(repo: Path) -> None:
+    """Pin a vulnerable and an abandoned package in requirements.txt for Renovate.
 
     Runs after let_renovate_bump_typos(), whose rules turn every other update off.
-    A vulnerability fix opens its PR whatever the schedule, so this checks that
-    Renovate's OSV alerts work on the platform.
+    A vulnerability fix opens its PR whatever the schedule, so the vulnerable pin
+    checks that Renovate's OSV alerts work on the platform; the abandoned pin checks
+    Monthly Maintenance's abandoned dependencies check.
     """
     (repo / "requirements.txt").write_text(
-        VULNERABLE_PIN + "\n", encoding="utf-8", newline="\n"
+        f"{VULNERABLE_PIN}\n{ABANDONED_PIN}\n", encoding="utf-8", newline="\n"
     )
     config_path = repo / "renovate.json"
     config = json.loads(config_path.read_text(encoding="utf-8"))
@@ -306,7 +314,7 @@ def prepare_repo_a(source: str) -> Callable[[Path], None]:
 
     Returns:
         A function that applies let_renovate_bump_typos(),
-        add_vulnerable_dependency(), add_coverage_fixture(), and, for a template that
+        add_flagged_dependencies(), add_coverage_fixture(), and, for a template that
         publishes its docs, skip_template_docs_links().
 
     """
@@ -314,7 +322,7 @@ def prepare_repo_a(source: str) -> Callable[[Path], None]:
 
     def edit(repo: Path) -> None:
         let_renovate_bump_typos(repo)
-        add_vulnerable_dependency(repo)
+        add_flagged_dependencies(repo)
         add_coverage_fixture(repo)
         if docs_root:
             skip_template_docs_links(repo, docs_root)

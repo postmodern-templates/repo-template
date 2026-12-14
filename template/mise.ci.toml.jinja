@@ -1,7 +1,8 @@
 [tools]
-{%- if using_github and releases %}
-{#- Used by the release workflows to read .config/knope-*.json. GitHub-hosted runners
-   ship jq, but self-hosted ones aren't guaranteed to. #}
+{%- if using_github %}
+{#- Used by Monthly Maintenance's abandoned dependencies check and, with releases, by
+   the release workflows to read .config/knope-*.json. GitHub-hosted runners ship jq,
+   but self-hosted ones aren't guaranteed to. #}
 {#- renovate: datasource=github-releases depName=jqlang/jq extractVersion=^jq-(?<version>\d+\.\d+\.\d+)$ #}
 jq = "1.8.2"
 {%- endif %}

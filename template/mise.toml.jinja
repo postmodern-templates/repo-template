@@ -77,7 +77,9 @@ run = [
 # Runs every Renovate manager over the working tree without pushing or opening
 # anything; the debug log's "packageFiles with updates" entry lists what each one
 # detected. Its tools are task-scoped, so they only install when this task runs.
-env = { LOG_LEVEL = "debug", RENOVATE_PLATFORM = "local", RENOVATE_DRY_RUN = "lookup" }
+# LOG_LEVEL defaults to debug for that entry; Monthly Maintenance's abandoned
+# dependencies check sets it lower and adds RENOVATE_REPORT_* to write a report.
+env = { LOG_LEVEL = {% raw %}"{{ get_env(name='LOG_LEVEL', default='debug') }}"{% endraw %}, RENOVATE_PLATFORM = "local", RENOVATE_DRY_RUN = "lookup" }
 run = "renovate"
 
 [tasks.renovate-lookup.tools]

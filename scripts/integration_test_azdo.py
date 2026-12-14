@@ -51,6 +51,7 @@ from console import (
 )
 from docs_links import docs_page_url
 from repo_edits import (
+    ABANDONED_PACKAGE,
     VULNERABLE_PACKAGE,
     local_clone_dir,
     local_clones,
@@ -1134,13 +1135,23 @@ def check_renovate(
     """Run Monthly Maintenance's Renovate job and confirm the PRs it should open.
 
     Repo A's setup PR already lifted its Renovate schedule, pinned an old typos, and
-    pinned a vulnerable package, so Renovate has a bump and an OSV vulnerability fix to
-    open whenever this runs. GitHub's counterpart is a manual check: Renovate there
-    runs as an external GitHub App on its own cadence, not a dispatchable workflow.
+    pinned a vulnerable and an abandoned package, so Renovate has a bump and an OSV
+    vulnerability fix to open whenever this runs, and the job's abandoned dependencies
+    step has a finding to report. GitHub's counterpart for the PRs is a manual check:
+    Renovate there runs as an external GitHub App on its own cadence, not a
+    dispatchable workflow.
     """
     step("Checking Maint (Auto) - Monthly Maintenance's Renovate")
-    result = run_monthly_maintenance_job(org_url, project, repo_name, "renovate")
+    run_id = start_monthly_maintenance_job(org_url, project, repo_name, "renovate")
+    result = wait_for_pipeline_run(org_url, project, run_id)
     check(failures, "Renovate job succeeds", result == "succeeded", result)
+    log = step_log(org_url, project, run_id, "Notify of Abandoned Dependencies") or ""
+    check(
+        failures,
+        f"Renovate job reports {ABANDONED_PACKAGE} as abandoned",
+        ABANDONED_PACKAGE in log,
+        "its Notify of Abandoned Dependencies step's log doesn't name it",
+    )
     prs = json.loads(
         az_value(
             "repos",
