@@ -85,16 +85,16 @@ jobs:
           mike deploy --push --update-aliases "$TAG" latest
           mike set-default --push latest
         if: ${{ github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.tag != '') }}
-  deploy-zensical:
+  # Uploads gh-pages as the Pages artifact in its own job: deploy-pages looks the artifact
+  # up by name, and run in the same job right after the upload, it sometimes doesn't find
+  # it yet ("No artifacts named github-pages were found").
+  package-zensical:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: build-zensical
     permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      contents: read
+      pages: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -106,6 +106,17 @@ jobs:
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: '.'
+  deploy-zensical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: package-zensical
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
