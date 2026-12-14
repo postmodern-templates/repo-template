@@ -129,3 +129,7 @@ One row per run, newest last.
 
 | Date | Template commit | Platform | Vault | Permission model | Result | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-10 | 3028ac1 | GitHub | Temporary | Azure RBAC | Passed |  |
+| 2026-12-10 | 3028ac1 | GitHub | Temporary | Access policies | Passed |  |
+| 2026-12-13 | fb19cab | Azure DevOps | Temporary | Azure RBAC | Passed |  |
+| 2026-12-13 | fb19cab | Azure DevOps | Temporary | Access policies | Passed |  |
