@@ -8,9 +8,8 @@ then verify, leaving both repos for you to delete. It differs where the platform
   that it can see the target project.
 - Deleting an Azure DevOps repo doesn't remove its pipelines, so `--cleanup` deletes
   those too.
-- `az` can't easily read a run's step output the way `gh run view --json jobs` can, so
-  Maint (Auto) - Monthly Maintenance's Copier Update Check job is checked only for a
-  successful run. Whether it detected an update stays in this platform's runbook.
+- `az` has no command for a run's step output, so step_log() reads it through the
+  build timeline and logs REST endpoints.
 
 It always runs against HEAD, to verify a release candidate on main before a release.
 Each run creates two repos with different answers, to cover more combinations. Repo A is
@@ -787,6 +786,41 @@ def save_pipeline_log(org_url: str, project: str, run_id: str) -> None:
         print(f"Couldn't save the log for pipeline run {run_id}: {error}")
 
 
+def step_log(org_url: str, project: str, run_id: str, step_name: str) -> str | None:
+    """Return one named step's log from a finished pipeline run.
+
+    Finds the step in the build timeline, whose records name each task by its
+    displayName, then reads that record's log. A pipeline run's ID is its build ID.
+
+    Returns:
+        The step's log text, or None if no step by that name has a log.
+
+    """
+    scope = ("--area", "build", "--org", org_url, "--api-version", "7.1", "-o", "json")
+    route = ("--route-parameters", f"project={project}", f"buildId={run_id}")
+    timeline = json.loads(
+        az_value("devops", "invoke", *scope, "--resource", "timeline", *route) or "{}"
+    )
+    log_id = next(
+        (
+            record["log"]["id"]
+            for record in timeline.get("records") or []
+            if record.get("name") == step_name and record.get("log")
+        ),
+        None,
+    )
+    if log_id is None:
+        return None
+    lines = json.loads(
+        az_value(
+            "devops", "invoke", *scope, "--resource", "logs", *route, f"logId={log_id}",
+            echo=False,
+        )
+        or "{}"
+    ).get("value", [])  # fmt: skip
+    return "\n".join(lines)
+
+
 def pipeline_numeric_id(org_url: str, project: str, pipeline_name: str) -> str:
     """Resolve a pipeline's numeric ID from its full display name.
 
@@ -922,6 +956,35 @@ def provision_test_secrets(
         )  # fmt: skip
 
 
+def start_monthly_maintenance_job(
+    org_url: str,
+    project: str,
+    repo_name: str,
+    job: str,
+    *,
+    names: tuple[str, ...] = PIPELINE_DISPLAY_NAMES,
+    legacy: str = "",
+    branch: str | None = None,
+) -> str:
+    """Start one Monthly Maintenance job alone, or the legacy pipeline it replaced.
+
+    Returns:
+        The run's ID.
+
+    """
+    if MONTHLY_MAINTENANCE in names:
+        pipeline, parameters = MONTHLY_MAINTENANCE, {"job": job}
+    else:
+        pipeline, parameters = legacy, None
+    return dispatch_pipeline(
+        org_url,
+        project,
+        f"[{repo_name}] {pipeline}",
+        parameters=parameters,
+        branch=branch,
+    )
+
+
 def run_monthly_maintenance_job(
     org_url: str,
     project: str,
@@ -932,22 +995,14 @@ def run_monthly_maintenance_job(
     legacy: str = "",
     branch: str | None = None,
 ) -> str:
-    """Run one of Monthly Maintenance's jobs alone, or the legacy pipeline it replaced.
+    """Run one of Monthly Maintenance's jobs alone, as start_monthly_maintenance_job().
 
     Returns:
         The run's result.
 
     """
-    if MONTHLY_MAINTENANCE in names:
-        pipeline, parameters = MONTHLY_MAINTENANCE, {"job": job}
-    else:
-        pipeline, parameters = legacy, None
-    run_id = dispatch_pipeline(
-        org_url,
-        project,
-        f"[{repo_name}] {pipeline}",
-        parameters=parameters,
-        branch=branch,
+    run_id = start_monthly_maintenance_job(
+        org_url, project, repo_name, job, names=names, legacy=legacy, branch=branch
     )
     return wait_for_pipeline_run(org_url, project, run_id)
 
@@ -958,17 +1013,19 @@ def check_copier_update_check(
     repo_name: str,
     failures: list[str],
     *,
+    expect_update_available: bool,
     names: tuple[str, ...] = PIPELINE_DISPLAY_NAMES,
     branch: str | None = None,
 ) -> None:
-    """Run Monthly Maintenance's Copier Update Check job and confirm it succeeds.
+    """Run Monthly Maintenance's Copier Update Check job and verify what it reported.
 
-    Doesn't check whether it correctly detected an update either way; see this
-    module's own docstring for why that stays manual on this platform.
+    Reads the Check for Template Updates step's log for the line the step prints
+    either way. When an update is available, the same step sends the notification,
+    so the job succeeding means the notification sent without an error.
     """
     on = f" on {branch}" if branch else ""
     step(f"Checking Maint (Auto) - Monthly Maintenance's Copier Update Check{on}")
-    result = run_monthly_maintenance_job(
+    run_id = start_monthly_maintenance_job(
         org_url,
         project,
         repo_name,
@@ -977,11 +1034,23 @@ def check_copier_update_check(
         legacy="Maint (Auto) - Copier Update Check",
         branch=branch,
     )
+    result = wait_for_pipeline_run(org_url, project, run_id)
     check(
         failures,
         f"Copier Update Check job succeeds{on}",
         result == "succeeded",
         result,
+    )
+    log = step_log(org_url, project, run_id, "Check for Template Updates") or ""
+    if expect_update_available:
+        expected, reports = "Update available!", "an update is available"
+    else:
+        expected, reports = "No update available.", "no update available"
+    check(
+        failures,
+        f"Copier Update Check reports {reports}{on}",
+        expected in log,
+        f"the Check for Template Updates step's log doesn't say {expected!r}",
     )
 
 
@@ -1938,7 +2007,9 @@ def main() -> None:
         "chore: set up Repo A for the integration test",
         edit=prepare_repo_a(args.source),
     )
-    check_copier_update_check(org_url, args.project, repo_a_name, failures_a)
+    check_copier_update_check(
+        org_url, args.project, repo_a_name, failures_a, expect_update_available=False
+    )
     check_noop_update(dest_a, commit, failures_a)
     check_repo_health_check(org_url, args.project, repo_a_name, failures_a)
     check_bad_title_blocks_merge(org_url, args.project, repo_a_name, dest_a, failures_a)
@@ -1985,14 +2056,25 @@ def main() -> None:
             edit=setup_b,
         )
     # Repo B is at the newest release, so main has no update; a branch recording
-    # the commit before that release does. The runbook reads each run's result.
+    # the commit before that release does.
     check_copier_update_check(
-        org_url, args.project, repo_b_name, failures_b, names=names_b
+        org_url,
+        args.project,
+        repo_b_name,
+        failures_b,
+        expect_update_available=False,
+        names=names_b,
     )
     step("Pushing a branch that records an older template version")
     older = push_older_recorded_version(dest_b, args.source, old_ref)
     check_copier_update_check(
-        org_url, args.project, repo_b_name, failures_b, names=names_b, branch=older
+        org_url,
+        args.project,
+        repo_b_name,
+        failures_b,
+        expect_update_available=True,
+        names=names_b,
+        branch=older,
     )
     # The runbook as of main, which this run tests; latest is the last release's.
     runbook = docs_page_url(

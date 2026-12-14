@@ -50,8 +50,8 @@ on.
 
 The runbooks' manual steps cover the rest, as fixed steps that are the same on every run:
 anything that needs human judgment (whether a badge renders, whether each setup checklist item
-applies) and anything the scripts can't read (a pipeline step's log on Azure DevOps, or whether
-the Renovate and All Contributors apps responded on GitHub).
+applies) and anything the scripts can't read (whether the Renovate and All Contributors apps
+responded on GitHub).
 
 The scripts find test repos by name, so their cleanup also removes what a run that stopped
 partway left behind. Each repo's local clone is named after it too, so cleanup deletes those,
