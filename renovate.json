@@ -17,8 +17,8 @@
     "osvVulnerabilitySummary": "unresolved"
   },
   "commitMessageExtra": "to {{#if isPinDigest}}{{{newDigestShort}}}{{else}}{{#if isSingleVersion}}{{prettyNewVersion}}{{else}}{{#if newValue}}{{{newValue}}}{{else}}{{{newDigestShort}}}{{/if}}{{/if}}{{/if}}",
-  "commitBody": "Dependency-Update: {{{replace '^[^:]*: ' '' commitMessage}}}",
-  "prFooter": "Dependency-Update: {{{replace '^[^:]*: ' '' prTitle}}}",
+  "commitBody": "{{#if (or (equals groupName 'linters') (equals groupName 'test dependencies'))}}{{#each upgrades}}{{#if (containsString packageFile 'template/')}}Dependency-Update: update {{{replace '^[a-z]+:' '' depName}}} to {{{prettyNewVersion}}}\n{{/if}}{{/each}}{{else if (equals groupName 'GitHub Actions')}}Dependency-Update: update GitHub Actions ({{#each (distinct (lookupArray upgrades 'depName'))}}{{#unless @first}}, {{/unless}}{{{this}}}{{/each}}){{else}}Dependency-Update: {{{replace '^[^:]*: ' '' commitMessage}}}{{/if}}",
+  "prFooter": "{{#if (or (equals groupName 'linters') (equals groupName 'test dependencies'))}}{{#each upgrades}}{{#if (containsString packageFile 'template/')}}Dependency-Update: update {{{replace '^[a-z]+:' '' depName}}} to {{{prettyNewVersion}}}\n{{/if}}{{/each}}{{else if (equals groupName 'GitHub Actions')}}Dependency-Update: update GitHub Actions ({{#each (distinct (lookupArray upgrades 'depName'))}}{{#unless @first}}, {{/unless}}{{{this}}}{{/each}}){{else}}Dependency-Update: {{{replace '^[^:]*: ' '' prTitle}}}{{/if}}",
   "azure-pipelines": {
     "enabled": true,
     "managerFilePatterns": [
@@ -189,6 +189,7 @@
       "matchManagers": ["github-actions"],
       "matchDepTypes": ["action"],
       "matchUpdateTypes": ["minor", "patch", "digest"],
+      "commitMessageExtra": "",
       "groupName": "GitHub Actions"
     },
     {
@@ -216,6 +217,7 @@
         "tombi-toml/tombi"
       ],
       "matchUpdateTypes": ["minor", "patch"],
+      "commitMessageExtra": "",
       "groupName": "linters"
     },
     {
@@ -235,6 +237,7 @@
         "pyyaml"
       ],
       "matchUpdateTypes": ["minor", "patch"],
+      "commitMessageExtra": "",
       "groupName": "test dependencies"
     },
     {
