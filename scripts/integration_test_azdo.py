@@ -52,11 +52,13 @@ from console import (
 from docs_links import docs_page_url
 from repo_edits import (
     ABANDONED_PACKAGE,
+    BROKEN_LINK_URL,
     VULNERABLE_PACKAGE,
     local_clone_dir,
     local_clones,
     prepare_repo_a,
     prepare_repo_b,
+    push_broken_link,
     push_older_recorded_version,
     remove_clones,
     repo_b_clone,
@@ -1342,6 +1344,72 @@ def open_pr_wait_and_merge(
     run("git", "pull", cwd=dest)
 
 
+def check_broken_link_fails(
+    org_url: str, project: str, repo_name: str, dest: str, failures: list[str]
+) -> None:
+    """Run the Repo Health Check on a branch with a broken link; confirm it names it.
+
+    Then opens a PR from that branch and pushes to it again, to confirm the push starts
+    a second PR Validation run: Azure Repos has no PR trigger, so only the build
+    validation policy starts that pipeline.
+    """
+    step("Checking a broken link fails Monthly Maintenance's Repo Health Check")
+    branch = push_broken_link(dest)
+    run_id = start_monthly_maintenance_job(
+        org_url, project, repo_name, "repo_health_check", branch=branch
+    )
+    result = wait_for_pipeline_run(org_url, project, run_id)
+    check(
+        failures,
+        "Repo Health Check job fails on a broken link",
+        result == "failed",
+        result,
+    )
+    log = step_log(org_url, project, run_id, "Check for Broken Links") or ""
+    check(
+        failures,
+        "Repo Health Check names the broken link",
+        BROKEN_LINK_URL in log,
+        f"the Check for Broken Links step's log doesn't name {BROKEN_LINK_URL}",
+    )
+
+    step("Checking a push to an open PR starts Test (Auto) - PR Validation again")
+    pipeline = pipeline_numeric_id(
+        org_url, project, f"[{repo_name}] Test (Auto) - PR Validation"
+    )
+    before = latest_pipeline_run_id(org_url, project, pipeline)
+    pr = json.loads(
+        az_value(
+            "repos", "pr", "create", "--repository", repo_name,
+            "--source-branch", branch, "--target-branch", "main",
+            "--title", "docs: add a broken link",
+            "--description", "Integration test: a push to it starts PR Validation.",
+            "--org", org_url, "--project", project,
+        )
+        or "{}"
+    )  # fmt: skip
+    pr_id = str(pr.get("pullRequestId"))
+    try:
+        first = wait_for_new_pipeline_run(org_url, project, pipeline, before)
+        run("git", "commit", "--allow-empty", "-m", "docs: push again", cwd=dest)
+        run("git", "push", cwd=dest)
+        second = wait_for_new_pipeline_run(org_url, project, pipeline, first)
+        source = az_value(
+            "pipelines", "runs", "show", "--id", second, "--org", org_url,
+            "--project", project, "--query", "sourceBranch", "-o", "tsv",
+        )  # fmt: skip
+        started, detail = source == f"refs/pull/{pr_id}/merge", f"source {source!r}"
+    except SystemExit as error:
+        started, detail = False, str(error)
+    check(failures, "a push to an open PR starts PR Validation again", started, detail)
+    run(
+        "az", "repos", "pr", "update", "--id", pr_id, "--status", "abandoned",
+        "--org", org_url,
+    )  # fmt: skip
+    run("git", "checkout", "main", cwd=dest)
+    run("git", "push", "origin", "--delete", branch, cwd=dest)
+
+
 def check_bad_title_blocks_merge(
     org_url: str, project: str, repo_name: str, dest: str, failures: list[str]
 ) -> None:
@@ -1355,7 +1423,9 @@ def check_bad_title_blocks_merge(
     )
     run("git", "add", "-A", cwd=dest)
     title = "this title is not a conventional commit"
-    run("git", "commit", "-m", title, cwd=dest)
+    # Deliberately bad: the clone's prek hooks would reject it locally, and it has to
+    # reach the server-side check this tests.
+    run("git", "commit", "--no-verify", "-m", title, cwd=dest)
     run("git", "push", "-u", "origin", branch, cwd=dest)
     pr = json.loads(
         az_value(
@@ -1410,7 +1480,9 @@ def check_failing_tests_block_merge(
     )
     run("git", "add", "-A", cwd=dest)
     title = "test: deliberately failing test for integration test"
-    run("git", "commit", "-m", title, cwd=dest)
+    # Deliberately bad: the clone's prek hooks would reject it locally, and it has to
+    # reach the server-side check this tests.
+    run("git", "commit", "--no-verify", "-m", title, cwd=dest)
     run("git", "push", "-u", "origin", branch, cwd=dest)
     pr = json.loads(
         az_value(
@@ -2035,6 +2107,7 @@ def main() -> None:
     )
     check_noop_update(dest_a, commit, failures_a)
     check_repo_health_check(org_url, args.project, repo_a_name, failures_a)
+    check_broken_link_fails(org_url, args.project, repo_a_name, dest_a, failures_a)
     check_bad_title_blocks_merge(org_url, args.project, repo_a_name, dest_a, failures_a)
     check_failing_tests_block_merge(
         org_url, args.project, repo_a_name, dest_a, failures_a

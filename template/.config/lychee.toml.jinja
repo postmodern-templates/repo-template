@@ -29,5 +29,7 @@ exclude_path = [
   ".config/typos.toml",
 {%- if is_template %}
   "template/.config/lychee.toml.jinja",
+  # repo_edits.py holds the integration tests' deliberately broken link
+  'scripts.*/repo_edits\.py$',
 {%- endif %}
 ]

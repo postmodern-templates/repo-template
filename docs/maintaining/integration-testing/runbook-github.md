@@ -67,21 +67,11 @@ its homepage, `https://<owner>.github.io/<repo>/`.
 input. The Copier Update Check job completes and reports no update available, and the Repo
 Health Check job completes clean. The Abandoned Dependencies job completes and opens an issue for
 `pytest-dev/pytest-runner`, whose `pytest-runner==6.0.1` Repo A's setup merge pinned in
-`requirements.txt`; its repository is archived.*
+`requirements.txt`; its repository is archived. On a branch whose README.md adds a link to
+`https://httpbin.org/status/404`, the Repo Health Check job fails, and its **Check for Broken
+Links** step names that link.*
 
-- [ ] Run the Repo Health Check job on a branch with a broken link:
-
-    ```sh title="In Repo A's clone"
-    git switch main
-    git pull
-    git switch -c integration-test/broken-link
-    echo "[Broken link](https://httpbin.org/status/404)" >> README.md
-    git commit -am "docs: add a broken link"
-    git push -u origin integration-test/broken-link
-    gh workflow run maint-auto-monthlymaintenance.yml --ref integration-test/broken-link -f job=repo_health_check
-    ```
-
-    The run fails, and its **Check for Broken Links** step names `https://httpbin.org/status/404`.
+Nothing left to check for Repo A.
 
 ### Maint (Auto): Renovate
 
