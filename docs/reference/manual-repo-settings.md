@@ -87,6 +87,12 @@
     Leave **Dependabot security updates** off, since Renovate already opens those fixes. If the
     repo is public, also enable CodeQL's default setup and private vulnerability reporting there.
 
+    ### Settings Only the UI Applies
+
+    Neither gh-settings nor GitHub's API can set these, so every project, however it was set up,
+    sets them by hand. In **Settings > Advanced Security > Dependabot**, turn on **Malware
+    alerts**, so GitHub warns when a dependency is a known malicious package.
+
 === "Azure DevOps"
 
     With `repo_setup_actions: None`, or to reapply settings later, set up in the Azure DevOps UI

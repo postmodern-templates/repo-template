@@ -897,6 +897,8 @@ setup_checklist:
     {%- if using_github %}
     - [ ] If the Renovate GitHub App only has access to selected repositories, add this one.
     - [ ] When Renovate opens its **Dependency Dashboard** issue, pin it (**Pin issue** in the sidebar) to keep it at the top of the Issues tab.
+    {#- Remove once GitHub's API can turn them on: https://github.com/postmodern-templates/repo-template/issues/1432 #}
+    - [ ] In **Settings > Advanced Security > Dependabot**, turn on **Malware alerts**, so GitHub warns when a dependency is a known malicious package. GitHub's API can't turn them on.
     {%- if releases %}
     - [ ] On the first release PR, approve its PR Validation run (**Approve and run workflow**); GitHub holds runs on bot-opened PRs until someone approves them.
     {%- endif %}
