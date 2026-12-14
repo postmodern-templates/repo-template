@@ -15,17 +15,18 @@ on:
           - beta
           - rc
 
+# Each push run force-pushes knope/release, so only the newest needs to finish. A
+# manual prerelease run has its own group, so a push never cancels it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
 env:
   MISE_ENV: ci
 
 jobs:
   autoupdate-knope-pr:
     if: "github.event_name == 'push' && !contains(github.event.head_commit.message, 'chore: prepare release')"
-    # Each run force-pushes knope/release, so only the newest one should finish. Set
-    # on this job, not the workflow, so a push never cancels a prerelease.
-    concurrency:
-      group: knope-release-pr
-      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

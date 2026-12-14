@@ -12,12 +12,14 @@ concurrency:
 
 permissions:
   contents: read
-{%- if using_key_vault and code_coverage %}
-  id-token: write # Signs in to Azure to read CODECOV_TOKEN from Key Vault
-{%- endif %}
 
 jobs:
   tests:
+{%- if using_key_vault and code_coverage %}
+    permissions:
+      contents: read
+      id-token: write # Signs in to Azure to read CODECOV_TOKEN from Key Vault
+{%- endif %}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

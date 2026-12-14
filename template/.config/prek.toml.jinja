@@ -14,9 +14,7 @@ id = "jactionlint"
 name = "jactionlint"
 description = "Runs jactionlint to lint GitHub Actions workflow files"
 language = "system"
-# The correctness profile checks what actionlint did, without the default profile's
-# security and policy rules.
-entry = "mise x -- jactionlint --profile correctness"
+entry = "mise x -- jactionlint"
 types = ["yaml"]
 {%- if is_template %}
 # Also matches template/.../workflows/ to cover workflows inside the template

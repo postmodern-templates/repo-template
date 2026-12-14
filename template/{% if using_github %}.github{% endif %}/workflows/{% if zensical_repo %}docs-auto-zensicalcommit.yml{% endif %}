@@ -8,9 +8,13 @@ on:
       - zensical.toml
       - docs/**
 
-permissions:
-  contents: write
-  pull-requests: write
+# Each run rebuilds the whole site onto the zensical-build branch, so only the newest
+# needs to finish.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions: {}
 
 env:
   MISE_ENV: ci
@@ -19,6 +23,9 @@ jobs:
   zensical:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

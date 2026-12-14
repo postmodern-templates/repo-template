@@ -5,6 +5,12 @@ on:
     types: [closed]
     branches: [main]
 
+# Runs for the same PR wait for each other instead of publishing at once, and none
+# is cancelled partway through a release.
+concurrency:
+  group: {% raw %}${{ github.workflow }}-${{ github.event.pull_request.number }}{% endraw %}
+  cancel-in-progress: false
+
 env:
   MISE_ENV: ci
 
