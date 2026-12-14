@@ -1244,6 +1244,59 @@ def wait_for_pr_policy(
     return f"timed out ({'/'.join(sorted(statuses))})"
 
 
+def pr_validation_build_id(org_url: str, pr_id: str) -> str:
+    """Return the newest PR Validation run that a PR's build policy evaluated.
+
+    Returns:
+        The run's ID, or "" if no build evaluation names one.
+
+    """
+    evaluations = json.loads(
+        az_value(
+            "repos", "pr", "policy", "list", "--id", pr_id, "--org", org_url,
+            echo=False,
+        )
+        or "[]"
+    )  # fmt: skip
+    build_ids = [
+        build_id
+        for e in evaluations
+        if e.get("configuration", {}).get("type", {}).get("displayName") == "Build"
+        and (build_id := e.get("context", {}).get("buildId"))
+    ]
+    return str(max(build_ids)) if build_ids else ""
+
+
+def check_code_coverage(
+    org_url: str, project: str, build_id: str, failures: list[str]
+) -> None:
+    """Confirm a PR Validation run published coverage, as its Code Coverage tab shows.
+
+    Repo A's setup PR commits a minimal coverage.xml for PR Validation to publish.
+    """
+    step("Checking PR Validation publishes code coverage")
+    coverage = json.loads(
+        az_value(
+            "devops", "invoke", "--area", "test", "--resource", "codecoverage",
+            "--org", org_url, "--route-parameters", f"project={project}",
+            "--query-parameters", f"buildId={build_id}",
+            "--api-version", "7.1-preview", "-o", "json",
+        )
+        or "{}"
+    )  # fmt: skip
+    stats = [
+        stat
+        for data in coverage.get("coverageData") or []
+        for stat in data.get("coverageStats") or []
+    ]
+    check(
+        failures,
+        "PR Validation publishes code coverage",
+        any(stat.get("label") == "Lines" and stat.get("total") for stat in stats),
+        f"run {build_id}'s coverage: {stats}",
+    )
+
+
 def assert_pr_blocked(
     org_url: str, project: str, pr_id: str, reason: str, failures: list[str]
 ) -> None:
@@ -1267,7 +1320,7 @@ def open_pr_wait_and_merge(
     filename: str = "",
     *,
     edit: Callable[[Path], None] | None = None,
-) -> None:
+) -> str:
     """Open a passing PR and merge it, the only way commits reach main.
 
     The PR adds a scratch file named `filename`, or makes `edit`'s changes instead.
@@ -1276,6 +1329,10 @@ def open_pr_wait_and_merge(
     (TF402455, "Pushes to this branch are not permitted"). Merging a PR also matches how
     Release (Auto) - Prepare & Publish Release starts in practice: from the push Azure
     DevOps makes when a PR completes.
+
+    Returns:
+        The ID of the PR Validation run that approved the PR, or "" if the policy
+        evaluation names none.
 
     Raises:
         SystemExit: if the PR's build validation policy isn't approved.
@@ -1319,6 +1376,7 @@ def open_pr_wait_and_merge(
         raise SystemExit(
             f"PR {pr_id} in {repo_name} didn't pass its policy: {status!r}"
         )
+    build_id = pr_validation_build_id(org_url, pr_id)
     run(
         "az",
         "repos",
@@ -1345,6 +1403,7 @@ def open_pr_wait_and_merge(
     )
     run("git", "checkout", "main", cwd=dest)
     run("git", "pull", cwd=dest)
+    return build_id
 
 
 def check_broken_link_fails(
@@ -1770,6 +1829,8 @@ def check_prerelease_flow(
     # PrepareRelease refuses to run with nothing to bump; without a real commit
     # since the last release, every dispatch below would fail with knope's own
     # "No packages are ready to release", not the behavior this is meant to check.
+    pipeline = pipeline_numeric_id(org_url, project, name)
+    before_run = latest_pipeline_run_id(org_url, project, pipeline)
     open_pr_wait_and_merge(
         org_url,
         project,
@@ -1778,6 +1839,30 @@ def check_prerelease_flow(
         "integration-test/prerelease-fix",
         "fix: integration test prerelease commit",
         "INTEGRATION_TEST_PRERELEASE.md",
+    )
+    # The pipeline tells this merge apart from the release PR's own through an API
+    # check, not a native trigger, so it mustn't publish again.
+    try:
+        push_run = wait_for_new_pipeline_run(org_url, project, pipeline, before_run)
+        result = wait_for_pipeline_run(org_url, project, push_run)
+    except SystemExit as error:
+        result = str(error)
+    check(
+        failures,
+        "a fix merge after the release keeps the release pipeline green",
+        result == "succeeded",
+        result,
+    )
+    stable = {
+        tag
+        for tag in list_tags(org_url, project, repo_name)
+        if re.fullmatch(r"v?\d+\.\d+\.\d+", tag)
+    }
+    check(
+        failures,
+        "a fix merge after the release publishes nothing",
+        len(stable) == 1,
+        f"stable tags: {sorted(stable)}",
     )
 
     before = list_tags(org_url, project, repo_name)
@@ -2141,7 +2226,7 @@ def main() -> None:
     step("Merging Repo A's setup PR")
     # Before the checks that depend on it: the Renovate edits, and a lychee exclusion
     # for this template's docs, whose new pages publish only when it releases.
-    open_pr_wait_and_merge(
+    setup_build = open_pr_wait_and_merge(
         org_url,
         args.project,
         repo_a_name,
@@ -2150,6 +2235,7 @@ def main() -> None:
         "chore: set up Repo A for the integration test",
         edit=prepare_repo_a(args.source),
     )
+    check_code_coverage(org_url, args.project, setup_build, failures_a)
     check_copier_update_check(
         org_url, args.project, repo_a_name, failures_a, expect_update_available=False
     )
