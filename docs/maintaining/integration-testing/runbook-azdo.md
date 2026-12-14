@@ -72,22 +72,11 @@ clean. The Renovate job, with Repo A's Renovate schedule lifted, typos pinned to
 `jinja2==2.11.2` and `pytest-runner==6.0.1` pinned in `requirements.txt`, and your GitHub token
 set as `GITHUB_COM_TOKEN`, opens a PR bumping typos and a `[security]` PR fixing jinja2 from
 Renovate's OSV alerts, and its **Notify of Abandoned Dependencies** step names `pytest-runner`,
-whose repository is archived.*
+whose repository is archived. On a branch whose README.md adds a link to
+`https://httpbin.org/status/404`, the Repo Health Check job fails, and its **Check for Broken
+Links** step names that link.*
 
-- [ ] Push a branch with a broken link:
-
-    ```sh title="In Repo A's clone"
-    git switch main
-    git pull
-    git switch -c integration-test/broken-link
-    echo "[Broken link](https://httpbin.org/status/404)" >> README.md
-    git commit -am "docs: add a broken link"
-    git push -u origin integration-test/broken-link
-    ```
-
-- [ ] In `<project>`'s **Pipelines**, run `[<repo-a>] Maint (Auto) - Monthly Maintenance` on
-  that branch (**Run pipeline**, then **Branch/tag**: `integration-test/broken-link` and **Job to
-  run**: `repo_health_check`). The run fails, and its log names `https://httpbin.org/status/404`.
+Nothing left to check for Repo A.
 
 ### Docs (Auto) - Zensical Build & Commit
 
@@ -109,23 +98,14 @@ whose repository is archived.*
 
 ### Test (Auto) - PR Validation
 
-*Automated: a bad PR title fails, and a failing test suite fails and blocks completing the PR.*
+*Automated: a bad PR title fails, and a failing test suite fails and blocks completing the PR.
+A push to an open PR starts a second PR Validation run: Azure Repos has no PR trigger, so only
+the build validation policy starts this pipeline.*
 
 - [ ] The PR Validation run for Renovate's typos PR logs `A mise config or .config/ file changed;
   running prek on every file.` in its **Run Prek Tests** step.
 - [ ] The PR Validation run for the docs-change PR has a **Code Coverage** tab showing the
   results of the `coverage.xml` that Repo A's setup PR commits.
-- [ ] Open a PR from the broken-link branch, then push one more commit to it:
-
-    ```sh title="In Repo A's clone"
-    git switch integration-test/broken-link
-    az repos pr create --source-branch integration-test/broken-link --target-branch main --title "docs: add a broken link"
-    git commit --allow-empty -m "docs: push again"
-    git push
-    ```
-
-    The PR shows a second PR Validation run, started by the push. Azure Repos has no PR trigger,
-    so only the build validation policy starts this pipeline.
 
 ### Release (Auto) - Prepare & Publish Release
 

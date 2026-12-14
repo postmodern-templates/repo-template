@@ -31,6 +31,11 @@ ABANDONED_REPO = "pytest-dev/pytest-runner"
 # Repo B's branch for checking that the Copier Update Check detects a newer release.
 OLDER_VERSION_BRANCH = "integration-test/older-recorded-version"
 
+# Repo A's branch for checking that the Repo Health Check fails on a broken link, and
+# the link it adds, which httpbin answers with a 404 on every request.
+BROKEN_LINK_BRANCH = "integration-test/broken-link"
+BROKEN_LINK_URL = "https://httpbin.org/status/404"
+
 
 def local_clone_dir(repo_name: str) -> str:
     """Create the empty directory for a test repo's local clone, named after the repo.
@@ -270,6 +275,27 @@ COVERAGE_FIXTURE = """<?xml version="1.0" ?>
 def add_coverage_fixture(repo: Path) -> None:
     """Commit a coverage.xml for PR Validation's coverage step to publish."""
     (repo / "coverage.xml").write_text(COVERAGE_FIXTURE, encoding="utf-8", newline="\n")
+
+
+def push_broken_link(dest: str) -> str:
+    """Push a branch off main whose README.md links to BROKEN_LINK_URL.
+
+    Recreates the branch and force-pushes it, so a rerun against the same repo works.
+
+    Returns:
+        The branch's name.
+
+    """
+    run("git", "checkout", "main", cwd=dest)
+    run("git", "pull", cwd=dest)
+    run("git", "switch", "-C", BROKEN_LINK_BRANCH, cwd=dest)
+    with Path(dest, "README.md").open("a", encoding="utf-8", newline="\n") as readme:
+        readme.write(f"\n[Broken link]({BROKEN_LINK_URL})\n")
+    # The clone's prek hooks would reject the broken link locally; it has to reach the
+    # Repo Health Check this tests.
+    run("git", "commit", "--no-verify", "-am", "docs: add a broken link", cwd=dest)
+    run("git", "push", "--force", "-u", "origin", BROKEN_LINK_BRANCH, cwd=dest)
+    return BROKEN_LINK_BRANCH
 
 
 def source_head(source: str) -> str:
