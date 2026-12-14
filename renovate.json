@@ -10,6 +10,7 @@
   "prConcurrentLimit": 0,
   "prHourlyLimit": 0,
   "rebaseWhen": "conflicted",
+  "minimumReleaseAge": "7 days",
   "commitBody": "Dependency-Update: {{{replace '^[^:]*: ' '' commitMessage}}}",
   "prFooter": "Dependency-Update: {{{replace '^[^:]*: ' '' prTitle}}}",
   "azure-pipelines": {
@@ -181,6 +182,11 @@
       "description": "Use standard major version numbers for Azure Pipelines",
       "matchDatasources": ["azure-pipelines-tasks"],
       "extractVersion": "^(?<version>\\d+)"
+    },
+    {
+      "description": "Exempt Azure Pipelines tasks from minimumReleaseAge, since their datasource has no release timestamps and would otherwise hold every update back",
+      "matchDatasources": ["azure-pipelines-tasks"],
+      "minimumReleaseAge": null
     },
     {
       "description": "Skip each Python minor's first release (x.y.0) for the mise tool pin, since packages with compiled extensions often lack wheels for it, and keep that pin in its own PR",

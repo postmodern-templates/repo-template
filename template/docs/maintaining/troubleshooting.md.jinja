@@ -45,7 +45,9 @@ push a bot makes to the release PR waits for someone to click **Approve and run 
 {% endif -%}
 ## Dependencies
 
-**Renovate doesn't update a dependency.** Run `mise run renovate-lookup` and check whether the
+**Renovate doesn't update a dependency.** Renovate skips a release until it's 7 days old
+(`minimumReleaseAge` in `renovate.json`), so a newer one waits for a later monthly window;
+vulnerability fixes don't wait. Otherwise, run `mise run renovate-lookup` and check whether the
 dependency appears, with the right version, in the `packageFiles with updates` log entry. If it
 doesn't, Renovate can't see it; see
 [Adding a Dependency or Tool](development.md#adding-a-dependency-or-tool).

@@ -15,6 +15,10 @@
       default ("auto") would rebase every open PR after each merge and rerun all their
       checks; instead, update just the PR about to merge. #}
   "rebaseWhen": "conflicted",
+  {#- Hold each release back a week, so a compromised or broken one is likely yanked
+      before Renovate proposes it. Too-new releases are skipped in favor of the newest
+      one old enough; vulnerability fixes skip the wait. #}
+  "minimumReleaseAge": "7 days",
   {#- Knope reads this footer to list each bump in the changelog. #}
   {%- if releases %}
   "commitBody": {% raw %}"Dependency-Update: {{{replace '^[^:]*: ' '' commitMessage}}}"{% endraw %},
@@ -300,6 +304,11 @@
       "description": "Use standard major version numbers for Azure Pipelines",
       "matchDatasources": ["azure-pipelines-tasks"],
       "extractVersion": "^(?<version>\\d+)"
+    },
+    {
+      "description": "Exempt Azure Pipelines tasks from minimumReleaseAge, since their datasource has no release timestamps and would otherwise hold every update back",
+      "matchDatasources": ["azure-pipelines-tasks"],
+      "minimumReleaseAge": null
     },
     {%- endif %}
     {#- Scoped to the mise files, so a project's own Python pin (such as .python-version)
