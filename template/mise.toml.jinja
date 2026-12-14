@@ -1,5 +1,6 @@
-{# renovate: datasource=github-releases depName=jdx/mise -#}
-min_version = "2026.12.7"
+{#- The oldest mise this config runs on, not the latest release: raise it only when the
+    config starts using a newer mise feature. -#}
+min_version = "2026.8.13"
 
 [hooks]
 {% raw %}postinstall = [
