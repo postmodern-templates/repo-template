@@ -535,7 +535,9 @@ def run_azdo(args: argparse.Namespace, scratch: str) -> RepoResult:
             model=args.permission_model, permissions=("get", "list"),
         )  # fmt: skip
     step(f"Creating {repo_name} at HEAD ({args.commit[:7]})")
-    checklist = azdo.create(
+    # The setup checklist azdo.create() returns is for a real project's owner; no step
+    # of the Key Vault runbook uses it, so the summary leaves it out.
+    azdo.create(
         args.source,
         args.commit,
         repo_name,
@@ -551,7 +553,6 @@ def run_azdo(args: argparse.Namespace, scratch: str) -> RepoResult:
         repo_name,
         dest,
         failures,
-        setup_checklist=checklist,
         url=azdo.repo_url(org_url, args.project, repo_name),
     )
 
