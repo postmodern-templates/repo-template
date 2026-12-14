@@ -12,6 +12,10 @@
   ],
   "prConcurrentLimit": 0,
   "prHourlyLimit": 0,
+  {#- Rebase only on a conflict. Branch protection requires PRs to be up to date, so the
+      default ("auto") would rebase every open PR after each merge and rerun all their
+      checks; instead, update just the PR about to merge. #}
+  "rebaseWhen": "conflicted",
   {#- Knope reads this footer to list each bump in the changelog. #}
   {%- if releases %}
   "commitBody": {% raw %}"Dependency-Update: {{{replace '^[^:]*: ' '' commitMessage}}}"{% endraw %},
