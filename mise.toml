@@ -9,7 +9,7 @@ postinstall = [
 # Keep tool caches under .cache/ instead of the repo root.
 PYTHONPYCACHEPREFIX = ".cache/pycache"
 RUMDL_CACHE_DIR = ".cache/rumdl"
-PYTEST_ADDOPTS = "-o cache_dir=.cache/pytest -n auto"
+PYTEST_ADDOPTS = "-o cache_dir=.cache/pytest -n auto --dist loadgroup"
 RUFF_CACHE_DIR = ".cache/ruff"
 
 [tasks.copier-update]

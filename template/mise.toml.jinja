@@ -11,7 +11,7 @@ min_version = "2026.12.7"
 PYTHONPYCACHEPREFIX = ".cache/pycache"
 RUMDL_CACHE_DIR = ".cache/rumdl"
 {%- if is_template %}
-PYTEST_ADDOPTS = "-o cache_dir=.cache/pytest -n auto"
+PYTEST_ADDOPTS = "-o cache_dir=.cache/pytest -n auto --dist loadgroup"
 {%- endif %}
 {%- if using_ruff %}
 RUFF_CACHE_DIR = ".cache/ruff"

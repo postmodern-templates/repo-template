@@ -83,6 +83,24 @@ RENDERABLE_ANSWERS = [
 ]
 
 
+def rendered_params(predicate=lambda _entry: True) -> list:
+    """Parametrize a test over the entries the `rendered` fixture renders.
+
+    Each param carries an xdist_group mark named for its entry. Under
+    `--dist loadgroup`, every test of one entry runs on the same worker, so that
+    worker renders the entry once and the rest reuse it.
+
+    Returns:
+        A pytest.param per RENDERABLE_ANSWERS entry that `predicate` accepts.
+
+    """
+    return [
+        pytest.param(entry, id=entry["id"], marks=pytest.mark.xdist_group(entry["id"]))
+        for entry in RENDERABLE_ANSWERS
+        if predicate(entry)
+    ]
+
+
 # Git can run maintenance in a detached background process after commands such as
 # commit. One still writing into a temporary repo while Copier deletes it fails the
 # update with "Directory not empty". Turning automatic maintenance off for every git
@@ -278,6 +296,15 @@ def _assemble_update_scratch_repo(repo_root: Path, old_tag: str, dest: Path) -> 
     _git_commit_all(dest, "feat: current template")
 
 
+# The tests that each take several times longer than any other.
+SLOWEST_TESTS = ("test_nested_template", "test_update_from_last_tag")
+
+
+def pytest_collection_modifyitems(items):
+    """Start the slowest tests first, so none of them runs alone at the end."""
+    items.sort(key=lambda item: item.originalname not in SLOWEST_TESTS)
+
+
 @pytest.fixture(scope="session")
 def template_source(tmp_path_factory):
     """Build a self-contained copier source fresh from the current template/ tree.
@@ -307,6 +334,49 @@ def update_source(tmp_path_factory):
     src = tmp_path_factory.mktemp("update-source")
     _assemble_update_scratch_repo(REPO_ROOT, old_tag, src)
     return src, old_tag
+
+
+@pytest.fixture(scope="session")
+def _render_cache(template_source, tmp_path_factory):
+    """Render each entry on first request and remember the result for the session.
+
+    A failed render is remembered too, so each later test of that entry fails with the
+    same message instead of rendering again.
+
+    Returns:
+        A function that takes an ANSWER_MATRIX entry and returns its render's path.
+
+    """
+    results: dict[str, Path | str] = {}
+
+    def get(answers: dict) -> Path:
+        key = answers["id"]
+        if key not in results:
+            dest = tmp_path_factory.mktemp(f"rendered-{key}") / "out"
+            try:
+                _render(template_source, dest, answers)
+                results[key] = dest
+            except AssertionError as exc:
+                results[key] = str(exc)
+        if isinstance(results[key], str):
+            pytest.fail(results[key], pytrace=False)
+        return results[key]
+
+    return get
+
+
+@pytest.fixture
+def rendered(_render_cache, answers) -> Path:
+    """Return the shared render of the test's `answers` entry.
+
+    Tests share it, so a test that writes into a render, such as a docs build, has to
+    work on its own copy.
+
+    Returns:
+        Path to the rendered project.
+
+    """
+    return _render_cache(answers)
 
 
 def _leaf_template(template_dir: Path, dest: Path) -> None:

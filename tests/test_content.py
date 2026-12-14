@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from conftest import RELEASE_FILES, RENDERABLE_ANSWERS, _render, _run
+from conftest import RELEASE_FILES, _run, rendered_params
 
 
 def _extract_nav_paths(nav: list) -> list[str]:
@@ -99,12 +99,10 @@ def _check_docs_in_nav(root: Path) -> list[str]:
     ]
 
 
-@pytest.mark.parametrize("answers", RENDERABLE_ANSWERS, ids=lambda a: a["id"])
-def test_nav_completeness(template_source, tmp_path, answers):
+@pytest.mark.parametrize("answers", rendered_params())
+def test_nav_completeness(rendered, answers):
     """Verify zensical.toml's nav and the rendered docs/ tree agree both ways."""
-    dest = tmp_path / "out"
-    _render(template_source, dest, answers)
-    errors = _check_nav_completeness(dest) + _check_docs_in_nav(dest)
+    errors = _check_nav_completeness(rendered) + _check_docs_in_nav(rendered)
     # S101: `assert` is the normal, expected way to fail a pytest test.
     assert not errors, "\n\n".join(errors)  # noqa: S101
 
@@ -170,13 +168,11 @@ def _check_hook_tools_available(prek_toml: Path, mise_toml: Path) -> list[str]:
     return errors
 
 
-@pytest.mark.parametrize("answers", RENDERABLE_ANSWERS, ids=lambda a: a["id"])
-def test_hook_tools_available(template_source, tmp_path, answers):
+@pytest.mark.parametrize("answers", rendered_params())
+def test_hook_tools_available(rendered, answers):
     """Verify every prek hook in the render has its tool installed."""
-    dest = tmp_path / "out"
-    _render(template_source, dest, answers)
     errors = _check_hook_tools_available(
-        dest / ".config" / "prek.toml", dest / "mise.toml"
+        rendered / ".config" / "prek.toml", rendered / "mise.toml"
     )
     # S101: `assert` is the normal, expected way to fail a pytest test.
     assert not errors, "\n\n".join(errors)  # noqa: S101
@@ -196,9 +192,11 @@ def _check_python_lint_clean(dest: Path) -> list[str]:
     ruff_toml = dest / ".config" / "ruff.toml"
     if not ruff_toml.is_file():
         return []
+    # --no-cache keeps ruff from writing into the render, which other tests share.
+    config = ["--config", str(ruff_toml), "--no-cache"]
     commands = (
-        ["ruff", "check", "--config", str(ruff_toml), "--output-format", "concise"],
-        ["ruff", "format", "--config", str(ruff_toml), "--check"],
+        ["ruff", "check", *config, "--output-format", "concise"],
+        ["ruff", "format", *config, "--check"],
     )
     errors = []
     for command in commands:
@@ -209,12 +207,10 @@ def _check_python_lint_clean(dest: Path) -> list[str]:
     return errors
 
 
-@pytest.mark.parametrize("answers", RENDERABLE_ANSWERS, ids=lambda a: a["id"])
-def test_python_lint_clean(template_source, tmp_path, answers):
+@pytest.mark.parametrize("answers", rendered_params())
+def test_python_lint_clean(rendered, answers):
     """Verify the render's Python files pass its own ruff check and ruff format."""
-    dest = tmp_path / "out"
-    _render(template_source, dest, answers)
-    errors = _check_python_lint_clean(dest)
+    errors = _check_python_lint_clean(rendered)
     # S101: `assert` is the normal, expected way to fail a pytest test.
     assert not errors, "\n\n".join(errors)  # noqa: S101
 
@@ -265,29 +261,25 @@ def _check_azdo_pipelines_registered(dest: Path) -> list[str]:
     ]
 
 
-@pytest.mark.parametrize("answers", RENDERABLE_ANSWERS, ids=lambda a: a["id"])
-def test_azdo_pipelines_registered(template_source, tmp_path, answers):
+@pytest.mark.parametrize("answers", rendered_params())
+def test_azdo_pipelines_registered(rendered, answers):
     """Verify every Azure Pipelines file in the render has a matching _tasks entry."""
-    dest = tmp_path / "out"
-    _render(template_source, dest, answers)
-    errors = _check_azdo_pipelines_registered(dest)
+    errors = _check_azdo_pipelines_registered(rendered)
     # S101: `assert` is the normal, expected way to fail a pytest test.
     assert not errors, "\n\n".join(errors)  # noqa: S101
 
 
-@pytest.mark.parametrize("answers", RENDERABLE_ANSWERS, ids=lambda a: a["id"])
-def test_azdo_api_urls_use_project_id(template_source, tmp_path, answers):
+@pytest.mark.parametrize("answers", rendered_params())
+def test_azdo_api_urls_use_project_id(rendered, answers):
     """Verify Azure Pipelines REST calls name the project by ID, not by name.
 
     Azure DevOps substitutes $(System.TeamProject) unescaped, so a project name with a
     space breaks the URL (curl rejects it outright). The project ID is a GUID, which
     REST routes accept in place of the name.
     """
-    dest = tmp_path / "out"
-    _render(template_source, dest, answers)
-    pipelines = dest / ".azurepipelines"
+    pipelines = rendered / ".azurepipelines"
     offenders = [
-        str(path.relative_to(dest))
+        str(path.relative_to(rendered))
         for path in sorted(pipelines.rglob("*.yml"))
         if "$(System.TeamProject)/_apis" in path.read_text(encoding="utf-8")
     ]
@@ -389,8 +381,8 @@ def _parent_dependencies_rule(renovate_json: Path) -> dict | None:
     )
 
 
-@pytest.mark.parametrize("answers", RENDERABLE_ANSWERS, ids=lambda a: a["id"])
-def test_renovate_parent_dependencies_listed(template_source, tmp_path, answers):
+@pytest.mark.parametrize("answers", rendered_params())
+def test_renovate_parent_dependencies_listed(rendered, template_source, answers):
     """Verify the parent-dependencies rule lists every dependency the template pins.
 
     The rule names each dependency, so a tool added to the template without being added
@@ -398,15 +390,13 @@ def test_renovate_parent_dependencies_listed(template_source, tmp_path, answers)
     project, template/'s own pins (found by the custom managers) count too. An answer of
     yes renders no rule at all.
     """
-    dest = tmp_path / "out"
-    _render(template_source, dest, answers)
-    rule = _parent_dependencies_rule(dest / "renovate.json")
+    rule = _parent_dependencies_rule(rendered / "renovate.json")
     if answers.get("renovate_parent_dependencies"):
         # S101: `assert` is the normal, expected way to fail a pytest test.
         assert rule is None, rule  # noqa: S101
         return
     assert rule is not None  # noqa: S101
-    pinned = _pinned_dependencies(dest)
+    pinned = _pinned_dependencies(rendered)
     if answers["project_type"] == "Template":
         pinned |= _pinned_dependencies(template_source / "template")
     missing = sorted(pinned - set(rule["matchPackageNames"]), key=str.lower)
@@ -414,11 +404,9 @@ def test_renovate_parent_dependencies_listed(template_source, tmp_path, answers)
 
 
 @pytest.mark.parametrize(
-    "answers",
-    [entry for entry in RENDERABLE_ANSWERS if not entry.get("releases", True)],
-    ids=lambda a: a["id"],
+    "answers", rendered_params(lambda entry: not entry.get("releases", True))
 )
-def test_no_release_tooling_without_releases(template_source, tmp_path, answers):
+def test_no_release_tooling_without_releases(rendered, answers):
     """Verify a project that doesn't publish releases gets none of the release tooling.
 
     The release files are gated by name, but Knope, the lifecycle question, and the
@@ -426,11 +414,9 @@ def test_no_release_tooling_without_releases(template_source, tmp_path, answers)
     renovate.json's parent-dependencies rule still names Knope's packages, which is
     harmless.
     """
-    dest = tmp_path / "out"
-    _render(template_source, dest, answers)
-    errors = [f"{path} exists" for path in RELEASE_FILES if (dest / path).exists()]
+    errors = [f"{path} exists" for path in RELEASE_FILES if (rendered / path).exists()]
     recorded = yaml.safe_load(
-        (dest / ".config" / "copier-answers.yml").read_text(encoding="utf-8")
+        (rendered / ".config" / "copier-answers.yml").read_text(encoding="utf-8")
     )
     if "lifecycle" in recorded:
         errors.append("copier-answers.yml records a lifecycle answer")
@@ -441,7 +427,7 @@ def test_no_release_tooling_without_releases(template_source, tmp_path, answers)
         "README.md": ("lifecycle",),
     }
     for name, words in needles.items():
-        path = dest / name
+        path = rendered / name
         if not path.is_file():
             continue
         text = path.read_text(encoding="utf-8").lower()
@@ -631,12 +617,10 @@ def _check_key_vault_wiring(dest: Path, *, key_vault: bool) -> list[str]:
     return errors
 
 
-@pytest.mark.parametrize("answers", RENDERABLE_ANSWERS, ids=lambda a: a["id"])
-def test_key_vault_wiring(template_source, tmp_path, answers):
+@pytest.mark.parametrize("answers", rendered_params())
+def test_key_vault_wiring(rendered, answers):
     """Verify each job that reads a secret fetches it from Key Vault, or none does."""
-    dest = tmp_path / "out"
-    _render(template_source, dest, answers)
     key_vault = answers.get("secrets_store") == "Azure Key Vault"
-    errors = _check_key_vault_wiring(dest, key_vault=key_vault)
+    errors = _check_key_vault_wiring(rendered, key_vault=key_vault)
     # S101: `assert` is the normal, expected way to fail a pytest test.
     assert not errors, "\n".join(errors)  # noqa: S101
