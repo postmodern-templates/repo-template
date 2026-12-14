@@ -245,7 +245,12 @@ def _latest_tag(repo_root: Path) -> str | None:
         template before its first release).
 
     """
-    result = _run(["git", "tag", "--sort=-v:refname"], cwd=repo_root)
+    # Without versionsort.suffix, git ranks a prerelease (v1.0.1-beta.0) above its
+    # release (v1.0.1).
+    result = _run(
+        ["git", "-c", "versionsort.suffix=-", "tag", "--sort=-v:refname"],
+        cwd=repo_root,
+    )
     tags = [line for line in result.stdout.splitlines() if line.strip()]
     return tags[0] if tags else None
 
