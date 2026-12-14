@@ -24,6 +24,8 @@ stages:
 {%- if using_key_vault %}
         variables:
           - template: templates/key-vault-settings.yml
+          - name: GITHUB_COM_TOKEN
+            value: $({% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %})
 {%- endif %}
         steps:
 {%- if using_key_vault %}

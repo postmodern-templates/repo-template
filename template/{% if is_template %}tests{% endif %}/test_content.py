@@ -537,6 +537,15 @@ def _check_azdo_key_vault(pipelines: list[Path]) -> list[str]:
                 for key, value in _AZDO_VAULT_PARAMETERS.items()
                 if (first.get("parameters") or {}).get(key) != value
             )
+            # task.setvariable drops a secret's value, so a job variable maps each
+            # secret's vault name to the name the pipeline's steps read.
+            variables = job.get("variables") or []
+            errors.extend(
+                f"{where} doesn't map {name} to its vault variable"
+                for name in fetched
+                if {"name": name, "value": f"$({_vault_name_expression(name)})"}
+                not in variables
+            )
             errors.extend(
                 f"{where} reads {name} from {value!r}"
                 for name, value in fetched.items()
