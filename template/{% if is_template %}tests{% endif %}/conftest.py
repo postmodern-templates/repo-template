@@ -172,6 +172,9 @@ def _git_init_repo(path: Path) -> None:
     _git(["init", "-q"], path)
     _git(["config", "user.email", "template-tests@example.invalid"], path)
     _git(["config", "user.name", "Template Tests"], path)
+    # On Windows, a leaf template's own copy of this suite runs under the parent
+    # suite's temp directory, deep enough to pass Git's 260-character path limit.
+    _git(["config", "core.longpaths", "true"], path)
 
 
 def _git_commit_all(path: Path, message: str) -> None:
@@ -296,6 +299,34 @@ def _assemble_update_scratch_repo(repo_root: Path, old_tag: str, dest: Path) -> 
     _git_commit_all(dest, "feat: current template")
 
 
+PRERELEASE_TAG = "v1.0.1-beta.0"
+RELEASE_TAG = "v1.0.1"
+
+
+def _assemble_prerelease_scratch_repo(repo_root: Path, dest: Path) -> None:
+    """Build a copier source with a release, a prerelease, and the release after it.
+
+    All three render the current template/. Each tag after the first adds a commit
+    with a `fix:` or `feat:` subject and a file outside template/, so the commits
+    change no render, and the changesets an update writes show which commits it
+    counted.
+    """
+    _git_init_repo(dest)
+    _assemble_source(repo_root, dest)
+    for rel in UPDATE_SOURCE_ROOT_FILES:
+        (dest / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(repo_root / rel, dest / rel)
+    _git_commit_all(dest, "chore: current template")
+    _git(["tag", "v1.0.0"], dest)
+    for subject, tag in (
+        ("fix: change in the prerelease", PRERELEASE_TAG),
+        ("feat: change after the prerelease", RELEASE_TAG),
+    ):
+        (dest / f"{tag}.txt").write_text(subject, encoding="utf-8")
+        _git_commit_all(dest, subject)
+        _git(["tag", tag], dest)
+
+
 # The tests that each take several times longer than any other.
 SLOWEST_TESTS = ("test_nested_template", "test_update_from_last_tag")
 
@@ -334,6 +365,19 @@ def update_source(tmp_path_factory):
     src = tmp_path_factory.mktemp("update-source")
     _assemble_update_scratch_repo(REPO_ROOT, old_tag, src)
     return src, old_tag
+
+
+@pytest.fixture(scope="session")
+def prerelease_source(tmp_path_factory):
+    """Build a copier source tagged v1.0.0, PRERELEASE_TAG, then RELEASE_TAG.
+
+    Returns:
+        Path to the source directory.
+
+    """
+    src = tmp_path_factory.mktemp("prerelease-source")
+    _assemble_prerelease_scratch_repo(REPO_ROOT, src)
+    return src
 
 
 @pytest.fixture(scope="session")
