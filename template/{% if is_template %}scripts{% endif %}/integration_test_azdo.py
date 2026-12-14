@@ -59,6 +59,7 @@ from repo_edits import (
     push_older_recorded_version,
     remove_clones,
     repo_b_clone,
+    source_head,
 )
 
 PROJECT_DESCRIPTION = "Integration Test - NOT FOR PUBLIC USE, safe to delete"
@@ -1905,14 +1906,15 @@ def main() -> None:
     token = github_token()
 
     timestamp = int(time.time())
+    commit = source_head(args.source)
 
     heading("Repo A: a fresh copy at HEAD (code_coverage: on)")
     repo_a_name = f"{args.repo_prefix}-integration-test-{timestamp}-a"
     dest_a = local_clone_dir(repo_a_name)
-    step(f"Creating {repo_a_name} at HEAD")
+    step(f"Creating {repo_a_name} at HEAD ({commit[:7]})")
     checklist_a = create(
         args.source,
-        "HEAD",
+        commit,
         repo_a_name,
         dest_a,
         args.org,
@@ -1937,7 +1939,7 @@ def main() -> None:
         edit=prepare_repo_a(args.source),
     )
     check_copier_update_check(org_url, args.project, repo_a_name, failures_a)
-    check_noop_update(dest_a, "HEAD", failures_a)
+    check_noop_update(dest_a, commit, failures_a)
     check_repo_health_check(org_url, args.project, repo_a_name, failures_a)
     check_bad_title_blocks_merge(org_url, args.project, repo_a_name, dest_a, failures_a)
     check_failing_tests_block_merge(

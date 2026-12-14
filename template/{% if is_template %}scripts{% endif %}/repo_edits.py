@@ -237,6 +237,29 @@ def add_coverage_fixture(repo: Path) -> None:
     (repo / "coverage.xml").write_text(COVERAGE_FIXTURE, encoding="utf-8", newline="\n")
 
 
+def source_head(source: str) -> str:
+    """Return the commit at the template source's HEAD.
+
+    A run copies and checks at this commit, not at "HEAD": a merge to the source during
+    the run would otherwise move what each `copier` call resolves "HEAD" to.
+
+    Returns:
+        The full commit hash.
+
+    Raises:
+        SystemExit: If git can't read the source's HEAD.
+
+    """
+    result = run(
+        "git", "ls-remote", source.removeprefix("git+"), "HEAD",
+        check=False, capture=True,
+    )  # fmt: skip
+    fields = result.stdout.split()
+    if result.returncode != 0 or not fields:
+        raise SystemExit(f"Couldn't read HEAD from {source}.")
+    return fields[0]
+
+
 def template_docs_root(source: str) -> str | None:
     """Return where a GitHub-hosted template publishes its docs, as docs_base() does.
 
