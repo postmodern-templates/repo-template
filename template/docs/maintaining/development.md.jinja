@@ -102,6 +102,11 @@ Where it goes depends on what it is:
 - **Libraries and packages**: declare them in the language's own manifest or lockfile. Renovate
   detects [many of these](https://docs.renovatebot.com/modules/manager/) natively, but not every
   ecosystem or file format.
+- **Git hooks**: add a `local` hook to `.config/prek.toml` whose `entry` runs a tool pinned in
+  `mise.toml`, not a remote hook repo or `additional_dependencies`. Renovate can't read
+  `prek.toml` yet ([renovatebot/renovate#42254](https://github.com/renovatebot/renovate/pull/42254)),
+  so it would never update those pins.{% if is_template %} `test_prek_pins_renovate_can_update` fails on
+  either.{% endif %}
 
 Then:
 
