@@ -97,23 +97,11 @@ this repo's CI, so there's nothing to dispatch.
 
 ### Docs (Auto): Zensical Publish to GitHub Pages
 
-- [ ] Merge a docs change through a PR:
+*Automated: after the release, a docs change merged through a PR deploys the site, and the site's
+`dev` version (`.../dev/`) shows it. The version selector's `latest` points at the release the
+run published, and the site root serves it.*
 
-    ```sh title="In Repo A's clone"
-    git switch main
-    git pull
-    git switch -c integration-test/docs-change
-    echo "Integration test docs change." >> docs/index.md
-    git commit -am "docs: integration test docs change"
-    git push -u origin integration-test/docs-change
-    gh pr create --title "docs: integration test docs change" --body "Integration test."
-    gh pr merge --squash --auto --delete-branch
-    ```
-
-- [ ] Once that PR merges, the site's `dev` version (`.../dev/`) shows "Integration test docs
-  change." on its home page.
-- [ ] The site's version selector lists the release the run published, `latest` points at it,
-  and the site root serves it.
+Nothing left to check for Repo A.
 
 ### Test (Auto): PR Validation
 

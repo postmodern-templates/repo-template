@@ -25,6 +25,8 @@ import re
 import shutil
 import sys
 import time
+import urllib.error
+import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
@@ -44,6 +46,9 @@ from docs_links import docs_page_url
 from repo_edits import (
     ABANDONED_REPO,
     BROKEN_LINK_URL,
+    DOCS_CHANGE_BRANCH,
+    DOCS_CHANGE_TEXT,
+    add_docs_change,
     local_clone_dir,
     local_clones,
     prepare_repo_a,
@@ -1419,6 +1424,97 @@ def check_release_flow(repo: str, dest: str, failures: list[str]) -> None:
         )
 
 
+def fetch_text(url: str) -> str:
+    """Fetch a page's text, bypassing caches; "" if the request fails.
+
+    Returns:
+        The response body, decoded as UTF-8.
+
+    """
+    request = urllib.request.Request(  # noqa: S310 - always an https:// Pages URL
+        f"{url}?nocache={time.time_ns()}", headers={"Cache-Control": "no-cache"}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
+            return response.read().decode("utf-8", errors="replace")
+    except (urllib.error.URLError, TimeoutError):
+        return ""
+
+
+def fetch_until(url: str, expected: str, *, timeout: int = 600) -> str:
+    """Poll a page until it contains `expected`, as a Pages deployment propagates.
+
+    Returns:
+        The page's last text, whether or not it contains `expected`.
+
+    """
+    print(f"Waiting for {url} to show {expected!r}...")
+    deadline = time.time() + timeout
+    text = fetch_text(url)
+    while expected not in text and time.time() < deadline:
+        time.sleep(15)
+        text = fetch_text(url)
+    return text
+
+
+def check_docs_publish(repo: str, dest: str, failures: list[str]) -> None:
+    """Merge a docs change, then check the Pages site's dev version and versions.
+
+    Runs after check_release_flow(), whose release deployed the `latest` alias and
+    made it the site's default.
+    """
+    step("Checking a docs change publishes to the GitHub Pages docs site")
+    before = latest_run_id(repo, "docs-auto-zensical.yml", event="push")
+    open_pr_wait_and_merge(
+        repo,
+        dest,
+        DOCS_CHANGE_BRANCH,
+        "docs: integration test docs change",
+        edit=add_docs_change,
+    )
+    run_id = wait_for_new_run(
+        repo, "docs-auto-zensical.yml", before, event="push", timeout=180
+    )
+    conclusion = wait_for_run(repo, run_id)
+    check(
+        failures,
+        "a docs merge deploys the docs site",
+        conclusion == "success",
+        conclusion,
+    )
+    site = gh_value("api", f"repos/{repo}/pages", "-q", ".html_url").rstrip("/") + "/"
+    check(
+        failures,
+        "the site's dev version shows the docs change",
+        DOCS_CHANGE_TEXT in fetch_until(f"{site}dev/", DOCS_CHANGE_TEXT),
+        f"{site}dev/ doesn't contain {DOCS_CHANGE_TEXT!r}",
+    )
+    releases = sorted(
+        (tag for tag in list_tags(repo) if re.fullmatch(r"v\d+\.\d+\.\d+", tag)),
+        key=lambda tag: tuple(int(part) for part in tag[1:].split(".")),
+    )
+    try:
+        versions = json.loads(fetch_text(f"{site}versions.json") or "[]")
+    except json.JSONDecodeError:
+        versions = []
+    latest = next(
+        (v.get("version") for v in versions if "latest" in (v.get("aliases") or [])),
+        None,
+    )
+    check(
+        failures,
+        "the version selector's latest is the newest release",
+        bool(releases) and latest == releases[-1],
+        f"latest is {latest!r}; releases: {releases}",
+    )
+    check(
+        failures,
+        "the site root serves latest",
+        "latest/" in fetch_text(site),
+        f"{site} doesn't redirect to latest/",
+    )
+
+
 def check_prerelease_flow(repo: str, dest: str, failures: list[str]) -> None:
     """Exercise Prepare Release PR's prerelease runs; a label, a dup, a new label."""
     step("Checking Release (Auto): Prepare Release PR's prerelease runs")
@@ -1800,6 +1896,7 @@ def main() -> None:
     check_bad_title_blocks_merge(repo_a, dest_a, failures_a)
     check_failing_tests_block_merge(repo_a, dest_a, failures_a)
     check_release_flow(repo_a, dest_a, failures_a)
+    check_docs_publish(repo_a, dest_a, failures_a)
     # Run last: a GitHub Pages repo's homepage link in README.md returns 404 until the
     # first Pages deployment propagates, which it has by this point.
     check_repo_health_check(repo_a, failures_a)

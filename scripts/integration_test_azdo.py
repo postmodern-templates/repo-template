@@ -53,7 +53,10 @@ from docs_links import docs_page_url
 from repo_edits import (
     ABANDONED_PACKAGE,
     BROKEN_LINK_URL,
+    DOCS_CHANGE_BRANCH,
+    DOCS_CHANGE_TEXT,
     VULNERABLE_PACKAGE,
+    add_docs_change,
     local_clone_dir,
     local_clones,
     prepare_repo_a,
@@ -1712,6 +1715,51 @@ def check_release_flow(
     )
 
 
+def check_docs_site_commit(
+    org_url: str, project: str, repo_name: str, dest: str, failures: list[str]
+) -> None:
+    """Merge a docs change and check Docs (Auto) commits the built site to main.
+
+    The pipeline opens a PR from zensical-build and completes it itself, once PR
+    Validation passes, so a successful run means docs-site/ is already on main.
+    """
+    step("Checking Docs (Auto) - Zensical Build & Commit")
+    pipeline = pipeline_numeric_id(
+        org_url, project, f"[{repo_name}] Docs (Auto) - Zensical Build & Commit"
+    )
+    before = latest_pipeline_run_id(org_url, project, pipeline)
+    open_pr_wait_and_merge(
+        org_url,
+        project,
+        repo_name,
+        dest,
+        DOCS_CHANGE_BRANCH,
+        "docs: integration test docs change",
+        edit=add_docs_change,
+    )
+    try:
+        run_id = wait_for_new_pipeline_run(org_url, project, pipeline, before)
+        result = wait_for_pipeline_run(org_url, project, run_id, timeout=1800)
+    except SystemExit as error:
+        result = str(error)
+    check(
+        failures,
+        "a docs merge's Zensical Build & Commit run succeeds",
+        result == "succeeded",
+        result,
+    )
+    run("git", "checkout", "main", cwd=dest)
+    run("git", "pull", cwd=dest)
+    page = Path(dest, "docs-site", "index.html")
+    text = page.read_text(encoding="utf-8") if page.exists() else ""
+    check(
+        failures,
+        "docs-site/index.html on main shows the docs change",
+        DOCS_CHANGE_TEXT in text,
+        f"docs-site/index.html doesn't contain {DOCS_CHANGE_TEXT!r}",
+    )
+
+
 def check_prerelease_flow(
     org_url: str, project: str, repo_name: str, dest: str, failures: list[str]
 ) -> None:
@@ -2114,6 +2162,7 @@ def main() -> None:
     )
     check_release_flow(org_url, args.project, repo_a_name, dest_a, failures_a)
     check_prerelease_flow(org_url, args.project, repo_a_name, dest_a, failures_a)
+    check_docs_site_commit(org_url, args.project, repo_a_name, dest_a, failures_a)
     # Last: Renovate's PR starts more PR Validation runs, which would queue ahead of
     # the checks above.
     check_renovate(org_url, args.project, repo_a_name, failures_a)
