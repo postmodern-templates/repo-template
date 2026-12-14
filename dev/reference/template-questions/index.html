@@ -1719,9 +1719,9 @@ platform CLI (<code>gh</code> or <code>az</code>) is installed and logged in bef
 <a href="../../getting-started/prerequisites/">Prerequisites</a>. Fixed after the first copy.</p>
 <ul>
 <li><strong>Create Repo</strong> creates the remote repo. On GitHub, it also sets Actions workflow permissions,
-  sets up GitHub Pages when used, and, for public repos, enables CodeQL default setup and
-  private vulnerability reporting. On Azure DevOps, it also registers a pipeline for each <code>.yml</code>
-  file directly in <code>.azurepipelines/</code>.</li>
+  sets up GitHub Pages when used, turns on Dependabot alerts, and, for public repos, enables
+  CodeQL default setup and private vulnerability reporting. On Azure DevOps, it also registers a
+  pipeline for each <code>.yml</code> file directly in <code>.azurepipelines/</code>.</li>
 <li><strong>Set Repo Rules</strong> (GitHub only) applies the same settings to an existing repo without
   creating one. Azure DevOps registers pipelines from YAML on the remote repo, which an existing
   project hasn't pushed at copy time, so choose <code>None</code> there and follow

@@ -1722,9 +1722,10 @@ Environments</strong>, open (or create) <code>github-pages</code> and set <stron
 <strong>No restriction</strong>, since release docs deploy from a tag.</p>
 <h3 id="settings-repo-setup-applies">Settings Repo Setup Applies<a class="headerlink" href="#settings-repo-setup-applies" title="Permanent link">&para;</a></h3>
 <p>gh-settings can't manage these, so <code>.github/settings.yml</code> doesn't cover them, and with
-<code>repo_setup_actions: None</code> the copy doesn't apply them. If the repo is public, enable
-CodeQL's default setup and private vulnerability reporting under <strong>Settings &gt; Advanced
-Security</strong>.</p>
+<code>repo_setup_actions: None</code> the copy doesn't apply them. Under <strong>Settings &gt; Advanced
+Security</strong>, enable <strong>Dependabot alerts</strong>, which Renovate reads to open vulnerability fix PRs.
+Leave <strong>Dependabot security updates</strong> off, since Renovate already opens those fixes. If the
+repo is public, also enable CodeQL's default setup and private vulnerability reporting there.</p>
 </div>
 <div class="tabbed-block">
 <p>With <code>repo_setup_actions: None</code>, or to reapply settings later, set up in the Azure DevOps UI
