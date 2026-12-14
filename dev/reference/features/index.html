@@ -1859,7 +1859,7 @@
 </ul>
 <h2 id="cicd">CI/CD<a class="headerlink" href="#cicd" title="Permanent link">&para;</a></h2>
 <ul>
-<li>PR validation: the PR title must be a <a href="https://www.conventionalcommits.org/">Conventional Commit</a>, and prek runs against every file the PR changes</li>
+<li>PR validation: the PR title must be a <a href="https://www.conventionalcommits.org/">Conventional Commit</a>, and prek runs against every file the PR changes, or every file when a tool pin or tool config changes</li>
 <li>Version number calculation, changelog updating, releasing, and tagging via
   <a href="https://knope.tech/">Knope</a>: each push to <code>main</code> updates a release PR, and merging it publishes the release; see <a href="../../maintaining/releasing/">Releasing</a></li>
 <li>A manually triggered prerelease (alpha, beta, or rc) workflow/pipeline</li>

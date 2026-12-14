@@ -1599,7 +1599,8 @@ one long-lived branch, <code>main</code>, plus a short-lived branch for each cha
 <p>Commit messages and PR titles follow <a href="https://www.conventionalcommits.org/">Conventional Commits</a>
 (<code>type: summary</code>). The type decides the next version bump; see <a href="../releasing/">Releasing</a>.</p>
 <p>PR Validation checks that the PR title is a Conventional Commit and runs the prek hooks against
-every file the PR changes. On GitHub, PRs are squash-merged, so the PR title becomes the
+every file the PR changes, or against every file when the PR changes a mise config or anything
+under <code>.config/</code>, since a new tool version or setting can fail files the PR doesn't touch. On GitHub, PRs are squash-merged, so the PR title becomes the
 commit message on <code>main</code>.</p>
 <h2 id="tasks">Tasks<a class="headerlink" href="#tasks" title="Permanent link">&para;</a></h2>
 <p>Run any of these with <code>mise run &lt;task&gt;</code>.</p>
