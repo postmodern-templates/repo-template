@@ -20,25 +20,20 @@ It](#when-to-run-it) applies, and add the run to [Test Records](#test-records). 
 
 Each run creates one Standard repo with `secrets_store: Azure Key Vault`, stores its secrets in
 a vault under names that start with the repo's, and fills in the repo's Key Vault settings file
-in its setup PR, which maps each secret to that name.
+in its setup PR, which maps each secret to that name. Each platform needs its own runs:
 
-=== "GitHub"
-
-    The setup PR's PR Validation reads `CODECOV_TOKEN` from the vault through a federated
-    credential for pull requests, and uploads coverage. Monthly Maintenance's Copier Update
-    Check reads `APPRISE_URL` through one for `main`.
-
-=== "Azure DevOps"
-
-    The setup PR's PR Validation, then Monthly Maintenance's Copier Update Check, Renovate,
-    and Repo Health Check jobs, each read their secrets from the vault through a workload
-    identity service connection.
+- **GitHub:** the setup PR's PR Validation reads `CODECOV_TOKEN` from the vault through a
+  federated credential for pull requests, and uploads coverage. Monthly Maintenance's Copier
+  Update Check reads `APPRISE_URL` through one for `main`.
+- **Azure DevOps:** the setup PR's PR Validation, then Monthly Maintenance's Copier Update
+  Check, Renovate, and Repo Health Check jobs, each read their secrets from the vault through
+  a workload identity service connection.
 
 ## Before You Start
 
-- [ ] The platform's own Before You Start steps are done: [GitHub](runbook-github.md#before-you-start)
-  or [Azure DevOps](runbook-azdo.md#before-you-start). The run stores the same `CODECOV_TOKEN`
-  (GitHub) or GitHub token (Azure DevOps) in the vault.
+- [ ] Both platforms' Before You Start steps are done: [GitHub](runbook-github.md#before-you-start)
+  and [Azure DevOps](runbook-azdo.md#before-you-start). The runs store the same `CODECOV_TOKEN`
+  (GitHub) and GitHub token (Azure DevOps) in the vault.
 - [ ] Azure is set up in whichever way your account allows:
 
     === "Create a Temporary Vault"
@@ -83,26 +78,24 @@ in its setup PR, which maps each secret to that name.
 
 ## Running the Test
 
-- [ ] Start the run on each platform. With a temporary vault, run each platform once per
-  permission model:
+With a temporary vault, run each platform once per permission model. With an existing vault,
+run only each platform's first command.
 
-    === "GitHub"
+- [ ] Run the GitHub tests:
 
-        ```sh title="In this template's clone"
-        mise run integration-test-key-vault-gh
-        mise run integration-test-key-vault-gh --permission-model access-policy
-        ```
+    ```sh title="In this template's clone"
+    mise run integration-test-key-vault-gh
+    mise run integration-test-key-vault-gh --permission-model access-policy
+    ```
 
-        Add `--owner <user-or-org>` to create the repo under another user or organization.
+    Add `--owner <user-or-org>` to create the repo under another user or organization.
 
-    === "Azure DevOps"
+- [ ] Run the Azure DevOps tests:
 
-        ```sh title="In this template's clone"
-        mise run integration-test-key-vault-azdo
-        mise run integration-test-key-vault-azdo --permission-model access-policy
-        ```
-
-    With an existing vault, run each platform's first command only.
+    ```sh title="In this template's clone"
+    mise run integration-test-key-vault-azdo
+    mise run integration-test-key-vault-azdo --permission-model access-policy
+    ```
 
 - [ ] When each run finishes, its summary says "all checks passed". If a check failed, find
   out why in the run's log directory, which the run prints at its start and end. Fix the cause,
@@ -112,23 +105,23 @@ in its setup PR, which maps each secret to that name.
 
 ## Cleaning Up
 
-- [ ] Delete what the runs made, and confirm when it asks: the repos (and on Azure DevOps,
-  their pipelines), plus the vaults, app registrations, and service connections they created,
-  or the secrets and federated credentials they added to an existing vault and app.
+Each cleanup deletes what its platform's runs made, after you confirm: the repos (and on Azure
+DevOps, their pipelines), plus the vaults, app registrations, and service connections they
+created, or the secrets and federated credentials they added to an existing vault and app.
 
-    === "GitHub"
+- [ ] Clean up the GitHub runs:
 
-        ```sh title="In this template's clone"
-        mise run integration-test-key-vault-cleanup-gh
-        ```
+    ```sh title="In this template's clone"
+    mise run integration-test-key-vault-cleanup-gh
+    ```
 
-        If the runs used `--owner`, add the same `--owner <user-or-org>` here.
+    If the runs used `--owner`, add the same `--owner <user-or-org>` here.
 
-    === "Azure DevOps"
+- [ ] Clean up the Azure DevOps runs:
 
-        ```sh title="In this template's clone"
-        mise run integration-test-key-vault-cleanup-azdo
-        ```
+    ```sh title="In this template's clone"
+    mise run integration-test-key-vault-cleanup-azdo
+    ```
 
 ## Test Records
 
