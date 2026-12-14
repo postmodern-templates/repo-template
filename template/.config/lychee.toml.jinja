@@ -2,6 +2,13 @@ exclude = [
   ".*%7B.*%7D.*", # Python f-strings
   'git\+https://.*', # Can be removed once squidfunk/mike is replaced by Zensical's built-in versioning
   'https://github\.com/\$', # Shell/GH-Actions-expression placeholder in a URL (e.g. a $VAR or a templated repository expression), not a real URL
+{%- if is_template or using_github %}
+  'https://github\.com//\(', # A jq-interpolated repository in a URL, in Monthly Maintenance's abandoned dependencies check; not a real URL
+  "^https://github/$", # The start of a github.com URL pattern in that check's regexes; not a real URL
+{%- endif %}
+{%- if is_template or using_azdo %}
+  'https://api\.github\.com/repos/\$\(', # A PowerShell-interpolated repository in a URL, in the Renovate job's abandoned dependencies step; not a real URL
+{%- endif %}
 {%- if is_template or (using_key_vault and using_github) %}
   '^https://token\.actions\.githubusercontent\.com', # GitHub's OIDC issuer, which federated-credential setup names, not a page
 {%- endif %}

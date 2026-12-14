@@ -1,7 +1,11 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  {#- abandonments:recommended lists, on the Dependency Dashboard, each dependency with
+      no release in a year (community overrides spare the deliberately stable ones);
+      it changes no update. #}
   "extends": [
-    "config:recommended"
+    "config:recommended",
+    "abandonments:recommended"
     {%- if is_template or using_github %},
     "helpers:pinGitHubActionDigests"
     {%- endif %}

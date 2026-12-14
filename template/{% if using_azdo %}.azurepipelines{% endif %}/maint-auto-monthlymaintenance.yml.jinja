@@ -169,6 +169,96 @@ jobs:
               REPORT_PATH: $(Build.SourcesDirectory)/renovate-report.json
               APPRISE_URL: $(APPRISE_URL)
             displayName: Notify if Renovate Opened PRs
+          {#- The archived-repository check (Invoke-RestMethod below) stands in for one
+              Renovate lacks; drop it once Renovate's report carries that state:
+              https://github.com/postmodern-templates/repo-template/issues/1436 #}
+          # Reports each dependency that looks abandoned: its GitHub repository is
+          # archived, its registry marks it deprecated, or it has had no release for
+          # longer than Renovate's abandonmentThreshold (a year, from renovate.json's
+          # abandonments:recommended preset). Azure DevOps has no issues, so this
+          # notifies through Apprise each month while a finding holds. It fails when it
+          # can't check a repository or Renovate couldn't look up a dependency.
+          - pwsh: |
+              $Report = Get-Content -Raw -Path $env:REPORT_PATH | ConvertFrom-Json
+              $Deps = foreach ($RepoName in $Report.repositories.PSObject.Properties.Name) {
+                $PackageFiles = $Report.repositories.$RepoName.packageFiles
+                foreach ($Manager in $PackageFiles.PSObject.Properties.Name) {
+                  foreach ($File in $PackageFiles.$Manager) {
+                    foreach ($Dep in $File.deps) {
+                      # Its GitHub repository is its source URL, or for GitHub
+                      # datasources, its package name.
+                      $Url = if ("$($Dep.sourceUrl)" -match '^https?://github\.com/') { $Dep.sourceUrl }
+                        elseif ("$($Dep.datasource)" -match '^github-(tags|releases|release-attachments)$') { "https://github.com/$($Dep.packageName)" }
+                        else { $null }
+                      $Repo = if ($Url) { (($Url -replace '^https?://github\.com/', '' -replace '\.git$', '') -split '/')[0..1] -join '/' } else { $null }
+                      [pscustomobject]@{
+                        Use = "$($File.packageFile): $($Dep.depName)"
+                        DepName = $Dep.depName
+                        Datasource = $Dep.datasource
+                        Package = "$($Dep.datasource)/$($Dep.packageName ?? $Dep.depName)"
+                        Repo = $Repo
+                        RepoKey = "$Repo".ToLower()
+                        IsAbandoned = $Dep.isAbandoned
+                        # ConvertFrom-Json reads the timestamp as a DateTime, which
+                        # would otherwise print in the agent's locale.
+                        MostRecent = if ($Dep.mostRecentTimestamp) { ([datetime]$Dep.mostRecentTimestamp).ToUniversalTime().ToString("yyyy-MM-dd") } else { "" }
+                        Deprecation = $Dep.deprecationMessage
+                        Warnings = @($Dep.warnings | ForEach-Object { $_.message })
+                      }
+                    }
+                  }
+                }
+              }
+              if (-not $Deps) {
+                throw "Renovate's report lists no dependencies"
+              }
+
+              $Headers = @{ Accept = "application/vnd.github+json"; Authorization = "Bearer $env:GITHUB_COM_TOKEN" }
+              $Archived = @{}
+              $Problems = @()
+              foreach ($Repo in ($Deps | Where-Object Repo | Sort-Object RepoKey -Unique)) {
+                try {
+                  $Info = Invoke-RestMethod -Uri "https://api.github.com/repos/$($Repo.Repo)" -Headers $Headers
+                  if ($Info.archived) { $Archived[$Repo.RepoKey] = $true }
+                } catch {
+                  $Problems += "Couldn't check $($Repo.Repo): $($_.Exception.Message)"
+                }
+              }
+              $Problems += $Deps | ForEach-Object { $_.Warnings } | Sort-Object -Unique
+
+              # One finding per dependency: archived, then deprecated, then abandoned.
+              $Findings = @()
+              foreach ($Group in ($Deps | Where-Object { $Archived[$_.RepoKey] } | Group-Object RepoKey)) {
+                $First = $Group.Group[0]
+                $Findings += [pscustomobject]@{ Title = "Repository archived: $($First.Repo)"; Uses = $Group.Group.Use }
+              }
+              foreach ($Group in ($Deps | Where-Object { $_.Deprecation -and -not $Archived[$_.RepoKey] } | Group-Object Package)) {
+                $First = $Group.Group[0]
+                $Findings += [pscustomobject]@{ Title = "Deprecated: $($First.DepName) ($($First.Datasource)): $($First.Deprecation)"; Uses = $Group.Group.Use }
+              }
+              foreach ($Group in ($Deps | Where-Object { $_.IsAbandoned -eq $true -and -not $_.Deprecation -and -not $Archived[$_.RepoKey] } | Group-Object Package)) {
+                $First = $Group.Group[0]
+                $Findings += [pscustomobject]@{ Title = "Abandoned: $($First.DepName) ($($First.Datasource)), no release since $($First.MostRecent)"; Uses = $Group.Group.Use }
+              }
+
+              foreach ($Finding in $Findings) {
+                Write-Host -Object "$($Finding.Title), used by: $(($Finding.Uses | Sort-Object -Unique) -join '; ')"
+              }
+              if ($Findings.Count -gt 0) {
+                $Body = ($Findings | ForEach-Object { "<b>$($_.Title)</b>, used by: $(($_.Uses | Sort-Object -Unique) -join ', ')" }) -join "<br>"
+                apprise -i html -t "[$env:BUILD_REPOSITORY_NAME] $($Findings.Count) Dependenc$(if ($Findings.Count -eq 1) { 'y Looks' } else { 'ies Look' }) Abandoned" -b "Replace each, or keep it as it is; this repeats monthly while it holds.<br><br>$Body" $env:APPRISE_URL
+              } else {
+                Write-Host -Object "Nothing looks abandoned."
+              }
+              if ($Problems.Count -gt 0) {
+                $Problems | ForEach-Object { Write-Host -Object "##vso[task.logissue type=error]$_" }
+                throw "Some dependencies could not be checked."
+              }
+            env:
+              REPORT_PATH: $(Build.SourcesDirectory)/renovate-report.json
+              APPRISE_URL: $(APPRISE_URL)
+              GITHUB_COM_TOKEN: $(GITHUB_COM_TOKEN)
+            displayName: Notify of Abandoned Dependencies
 
   - {% raw %}${{ if in(parameters.job, 'all', 'repo_health_check') }}{% endraw %}:
       - job: repo_health_check
