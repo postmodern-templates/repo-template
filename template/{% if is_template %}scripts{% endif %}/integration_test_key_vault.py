@@ -57,6 +57,7 @@ from repo_edits import (
     local_clones,
     prepare_repo_b,
     remove_clones,
+    source_head,
 )
 
 # The secrets each platform's CI reads, with code_coverage on for GitHub.
@@ -75,21 +76,6 @@ KEY_VAULT_STEP = "Read Secrets from Key Vault"
 RESOURCE_TAG = "integration-test"
 SETUP_BRANCH = "integration-test/setup"
 SETUP_MESSAGE = "chore: set up the repo for the integration test"
-
-
-def template_commit(source: str) -> str:
-    """Return the commit at the source's HEAD, which the run copies.
-
-    Returns:
-        Its abbreviated hash, or "unknown" if git can't read the source.
-
-    """
-    result = run(
-        "git", "ls-remote", source.removeprefix("git+"), "HEAD",
-        check=False, capture=True,
-    )  # fmt: skip
-    commit = result.stdout.split()[0] if result.stdout.split() else ""
-    return commit[:7] or "unknown"
 
 
 def record_row(args: argparse.Namespace, commit: str, failures: list[str]) -> str:
@@ -424,11 +410,11 @@ def run_github(args: argparse.Namespace, scratch: str) -> RepoResult:
             vault, vault_id, args.subscription, principal_id, list(mapping.values()),
             model=args.permission_model, permissions=("get",),
         )  # fmt: skip
-    step(f"Creating {repo} at HEAD")
+    step(f"Creating {repo} at HEAD ({args.commit[:7]})")
     # leaf=True leaves out the Template answers, so this copy is Standard.
     github.create(
         args.source,
-        "HEAD",
+        args.commit,
         repo_name,
         dest,
         owner,
@@ -548,10 +534,10 @@ def run_azdo(args: argparse.Namespace, scratch: str) -> RepoResult:
             vault, vault_id, args.subscription, principal_id, list(mapping.values()),
             model=args.permission_model, permissions=("get", "list"),
         )  # fmt: skip
-    step(f"Creating {repo_name} at HEAD")
+    step(f"Creating {repo_name} at HEAD ({args.commit[:7]})")
     checklist = azdo.create(
         args.source,
-        "HEAD",
+        args.commit,
         repo_name,
         dest,
         args.org,
@@ -978,7 +964,7 @@ def main() -> None:
         return
     if not args.source:
         raise SystemExit("--source is required.")
-    commit = template_commit(args.source)
+    args.commit = source_head(args.source)
     with tempfile.TemporaryDirectory() as scratch:
         if args.platform == "gh":
             result = run_github(args, scratch)
@@ -986,7 +972,7 @@ def main() -> None:
             result = run_azdo(args, scratch)
     summary([result])
     say("\n  Record this run in the Key Vault runbook's Test Records table:")
-    say(f"  {record_row(args, commit, result.failures)}")
+    say(f"  {record_row(args, args.commit[:7], result.failures)}")
     if result.failures:
         raise SystemExit(1)
 

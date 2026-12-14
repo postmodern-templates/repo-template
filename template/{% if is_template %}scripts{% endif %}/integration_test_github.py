@@ -49,6 +49,7 @@ from repo_edits import (
     push_older_recorded_version,
     remove_clones,
     repo_b_clone,
+    source_head,
 )
 
 # Default `gh auth login` scopes cover both; see the Secrets and Tokens docs page.
@@ -1639,6 +1640,7 @@ def main() -> None:
     login = gh_value("api", "user", "--jq", ".login")
     owner = args.owner or login
     timestamp = int(time.time())
+    commit = source_head(args.source)
 
     heading(
         "Repo A: a fresh copy at HEAD "
@@ -1647,10 +1649,10 @@ def main() -> None:
     repo_a_name = f"{args.repo_prefix}-integration-test-{timestamp}-a"
     dest_a = local_clone_dir(repo_a_name)
     repo_a = f"{owner}/{repo_a_name}"
-    step(f"Creating {repo_a} at HEAD")
+    step(f"Creating {repo_a} at HEAD ({commit[:7]})")
     create(
         args.source,
-        "HEAD",
+        commit,
         repo_a_name,
         dest_a,
         owner,
@@ -1676,7 +1678,7 @@ def main() -> None:
     )
     check_coverage_upload(repo_a, setup_run, failures_a)
     check_copier_update_check(repo_a, failures_a, expect_update_available=False)
-    check_noop_update(dest_a, "HEAD", failures_a)
+    check_noop_update(dest_a, commit, failures_a)
     check_bad_title_blocks_merge(repo_a, dest_a, failures_a)
     check_failing_tests_block_merge(repo_a, dest_a, failures_a)
     check_release_flow(repo_a, dest_a, failures_a)
