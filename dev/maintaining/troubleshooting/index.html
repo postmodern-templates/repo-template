@@ -1507,7 +1507,9 @@ uncommitted changes. Commit or stash them, then run it again.</p>
 push a bot makes to the release PR waits for someone to click <strong>Approve and run workflow</strong>; see
 <a href="../releasing/">Releasing</a>.</p>
 <h2 id="dependencies">Dependencies<a class="headerlink" href="#dependencies" title="Permanent link">&para;</a></h2>
-<p><strong>Renovate doesn't update a dependency.</strong> Run <code>mise run renovate-lookup</code> and check whether the
+<p><strong>Renovate doesn't update a dependency.</strong> Renovate skips a release until it's 7 days old
+(<code>minimumReleaseAge</code> in <code>renovate.json</code>), so a newer one waits for a later monthly window;
+vulnerability fixes don't wait. Otherwise, run <code>mise run renovate-lookup</code> and check whether the
 dependency appears, with the right version, in the <code>packageFiles with updates</code> log entry. If it
 doesn't, Renovate can't see it; see
 <a href="../development/#adding-a-dependency-or-tool">Adding a Dependency or Tool</a>. If it does, on GitHub check
