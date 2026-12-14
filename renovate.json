@@ -11,6 +11,11 @@
   "prHourlyLimit": 0,
   "rebaseWhen": "conflicted",
   "minimumReleaseAge": "7 days",
+  "osvVulnerabilityAlerts": true,
+  "dependencyDashboard": {
+    "osvVulnerabilitySummary": "unresolved"
+  },
+  "commitMessageExtra": "to {{#if isPinDigest}}{{{newDigestShort}}}{{else}}{{#if isSingleVersion}}{{prettyNewVersion}}{{else}}{{#if newValue}}{{{newValue}}}{{else}}{{{newDigestShort}}}{{/if}}{{/if}}{{/if}}",
   "commitBody": "Dependency-Update: {{{replace '^[^:]*: ' '' commitMessage}}}",
   "prFooter": "Dependency-Update: {{{replace '^[^:]*: ' '' prTitle}}}",
   "azure-pipelines": {

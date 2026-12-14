@@ -25,6 +25,7 @@ from conftest import (
     _leaf_template,
     _render,
     _run,
+    rendered_params,
 )
 
 # VS Code parses these specific files as JSONC (comments and trailing commas allowed),
@@ -178,11 +179,12 @@ def _check_all(root: Path, *, zensical: bool = True) -> list[str]:
     return errors
 
 
-@pytest.mark.parametrize("answers", RENDERABLE_ANSWERS, ids=lambda a: a["id"])
-def test_render_combination(template_source, tmp_path, answers):
+@pytest.mark.parametrize("answers", rendered_params())
+def test_render_combination(rendered, tmp_path, answers):
     """Render one answer_matrix.py combination and run every structural check on it."""
+    # The docs build writes docs-site/, so it runs on a copy of the shared render.
     dest = tmp_path / "out"
-    _render(template_source, dest, answers)
+    shutil.copytree(rendered, dest)
     errors = _check_all(dest)
     # S101: `assert` is the normal, expected way to fail a pytest test.
     assert not errors, "\n\n".join(errors)  # noqa: S101
@@ -270,11 +272,9 @@ def _files(root: Path, skip: tuple[str, ...] = ()) -> dict[str, bytes]:
 
 @pytest.mark.skipif(IS_LEAF, reason="A leaf template's template/ is already folded.")
 @pytest.mark.parametrize(
-    "answers",
-    [entry for entry in RENDERABLE_ANSWERS if entry["project_type"] == "Standard"],
-    ids=lambda a: a["id"],
+    "answers", rendered_params(lambda entry: entry["project_type"] == "Standard")
 )
-def test_leaf_fold_keeps_output(template_source, tmp_path, answers):
+def test_leaf_fold_keeps_output(rendered, template_source, tmp_path, answers):
     """Render a Standard project from a leaf template's folded template/, and compare.
 
     copy-template-files folds the project-type gates out of a leaf template's copy of
@@ -284,11 +284,10 @@ def test_leaf_fold_keeps_output(template_source, tmp_path, answers):
     folded = tmp_path / "folded"
     _leaf_template(template_source / "template", folded / "template")
     shutil.copy2(template_source / "copier.yml", folded / "copier.yml")
-    _render(template_source, tmp_path / "original-out", answers)
     _render(folded, tmp_path / "folded-out", answers)
     # The answers file records each source's own path.
     skip = (".config/copier-answers.yml",)
-    original = _files(tmp_path / "original-out", skip)
+    original = _files(rendered, skip)
     assert _files(tmp_path / "folded-out", skip) == original  # noqa: S101
 
 

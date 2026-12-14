@@ -51,6 +51,7 @@ from console import (
 )
 from docs_links import docs_page_url
 from repo_edits import (
+    VULNERABLE_PACKAGE,
     local_clone_dir,
     local_clones,
     prepare_repo_a,
@@ -1130,12 +1131,12 @@ def github_token() -> str:
 def check_renovate(
     org_url: str, project: str, repo_name: str, failures: list[str]
 ) -> None:
-    """Run Monthly Maintenance's Renovate job and confirm it bumps an old dependency.
+    """Run Monthly Maintenance's Renovate job and confirm the PRs it should open.
 
-    Repo A's setup PR already lifted its Renovate schedule and pinned an old typos, so
-    Renovate has something to bump whenever this runs. GitHub's counterpart is a manual
-    check: Renovate there runs as an external GitHub App on its own cadence, not a
-    dispatchable workflow.
+    Repo A's setup PR already lifted its Renovate schedule, pinned an old typos, and
+    pinned a vulnerable package, so Renovate has a bump and an OSV vulnerability fix to
+    open whenever this runs. GitHub's counterpart is a manual check: Renovate there
+    runs as an external GitHub App on its own cadence, not a dispatchable workflow.
     """
     step("Checking Maint (Auto) - Monthly Maintenance's Renovate")
     result = run_monthly_maintenance_job(org_url, project, repo_name, "renovate")
@@ -1164,6 +1165,17 @@ def check_renovate(
         any(
             pr["branch"].startswith("refs/heads/renovate/")
             and "typos" in pr["title"].lower()
+            for pr in prs
+        ),
+        f"active PRs: {[pr['title'] for pr in prs]}",
+    )
+    check(
+        failures,
+        f"Renovate opens a [security] PR fixing {VULNERABLE_PACKAGE}",
+        any(
+            pr["branch"].startswith("refs/heads/renovate/")
+            and VULNERABLE_PACKAGE in pr["title"].lower()
+            and "[security]" in pr["title"].lower()
             for pr in prs
         ),
         f"active PRs: {[pr['title'] for pr in prs]}",

@@ -83,9 +83,10 @@
     ### Settings Repo Setup Applies
 
     gh-settings can't manage these, so `.github/settings.yml` doesn't cover them, and with
-    `repo_setup_actions: None` the copy doesn't apply them. If the repo is public, enable
-    CodeQL's default setup and private vulnerability reporting under **Settings > Advanced
-    Security**.
+    `repo_setup_actions: None` the copy doesn't apply them. Under **Settings > Advanced
+    Security**, enable **Dependabot alerts**, which Renovate reads to open vulnerability fix PRs.
+    Leave **Dependabot security updates** off, since Renovate already opens those fixes. If the
+    repo is public, also enable CodeQL's default setup and private vulnerability reporting there.
 {%- endif %}
 {%- if is_template or using_azdo %}
 

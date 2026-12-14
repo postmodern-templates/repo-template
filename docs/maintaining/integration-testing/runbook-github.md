@@ -88,8 +88,10 @@ this repo's CI, so there's nothing to dispatch.
 
 - [ ] Repo A's **Settings > GitHub Apps** lists Renovate.
 - [ ] Renovate opens a **Dependency Dashboard** issue in Repo A.
-- [ ] Renovate opens a PR bumping typos. The run's last merge, `chore: let Renovate bump an old
-  typos`, lifted Repo A's Renovate schedule and pinned typos to an old release.
+- [ ] Renovate opens a PR bumping typos. Repo A's setup merge, `chore: set up Repo A for the
+  integration test`, lifted its Renovate schedule and pinned typos to an old release.
+- [ ] Renovate opens a PR fixing jinja2 whose title ends in `[security]`. The setup merge pinned
+  `jinja2==2.11.2`, which has known vulnerabilities, in `requirements.txt`.
 
 ### Maint (Auto): All Contributors
 

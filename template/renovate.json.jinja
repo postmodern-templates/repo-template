@@ -19,6 +19,16 @@
       before Renovate proposes it. Too-new releases are skipped in favor of the newest
       one old enough; vulnerability fixes skip the wait. #}
   "minimumReleaseAge": "7 days",
+  {#- Raise a PR as soon as OSV lists a fix for a vulnerable pinned version. Unlike
+      GitHub's own alerts, this works on every platform. The dashboard lists the
+      advisories that have no fix yet. #}
+  "osvVulnerabilityAlerts": true,
+  "dependencyDashboard": {
+    "osvVulnerabilitySummary": "unresolved"
+  },
+  {#- Renovate's default names only the new major on a major update ("to v26"); this is
+      its default without that case, so every title gives the full version. #}
+  "commitMessageExtra": {% raw %}"to {{#if isPinDigest}}{{{newDigestShort}}}{{else}}{{#if isSingleVersion}}{{prettyNewVersion}}{{else}}{{#if newValue}}{{{newValue}}}{{else}}{{{newDigestShort}}}{{/if}}{{/if}}{{/if}}"{% endraw %},
   {#- Knope reads this footer to list each bump in the changelog. #}
   {%- if releases %}
   "commitBody": {% raw %}"Dependency-Update: {{{replace '^[^:]*: ' '' commitMessage}}}"{% endraw %},
