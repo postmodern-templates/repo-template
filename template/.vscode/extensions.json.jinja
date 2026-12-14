@@ -1,7 +1,8 @@
 {
   "recommendations": [
 {%- if is_template %}
-    "astral-sh.ty",
+    "astral-sh.ty",{% endif %}
+{%- if using_ruff %}
     "charliermarsh.ruff",{% endif %}
 {%- if is_template or (is_standard and using_github) %}
     "github.vscode-github-actions",{% endif %}

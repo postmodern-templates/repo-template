@@ -7,6 +7,7 @@ along with its own copier.yml.
 """
 
 import json
+import re
 import shutil
 import sys
 import tomllib
@@ -312,7 +313,8 @@ def test_nested_template(update_source, tmp_path, extensible):
     template child gets the parent's whole `template/`. A leaf template child gets it
     without the paths gated on is_template or is_extensible and with the project-type
     gates folded out, its copier.yml has no project-type questions or
-    copy-template-files task, and its own copy of this suite passes.
+    copy-template-files task, and its own copy of this suite passes. Either way,
+    changing using_ruff's default in the child's copier.yml gives its projects Ruff.
     """
     source, _ = update_source
     child_answers = {
@@ -389,3 +391,27 @@ def test_nested_template(update_source, tmp_path, extensible):
             cwd=child,
         )
         assert result.returncode == 0, result.stdout[-10000:]  # noqa: S101
+
+    # A template whose projects are Python turns on Ruff by changing using_ruff's
+    # default in its copier.yml; the gates in its template/ follow it.
+    assert not (grandchild / ".config" / "ruff.toml").exists()  # noqa: S101
+    copier_yml = child / "copier.yml"
+    text = copier_yml.read_text(encoding="utf-8")
+    # Leaf: `default: false`. Extensible: a block that tests is_template.
+    flipped, count = re.subn(
+        r"(using_ruff:\n  type: bool\n  default: )(?:false\n|\|-\n(?:    .*\n)+)",
+        r"\1true\n",
+        text,
+    )
+    assert count == 1, count  # noqa: S101
+    copier_yml.write_text(flipped, encoding="utf-8", newline="\n")
+    _git_commit_all(child, "lint projects with Ruff")
+    python_grandchild = tmp_path / "python-grandchild"
+    _render(child, python_grandchild, _first_entry(project_type="Standard"), "HEAD")
+    assert (python_grandchild / ".config" / "ruff.toml").is_file()  # noqa: S101
+    mise = tomllib.loads((python_grandchild / "mise.toml").read_text("utf-8"))
+    assert "ruff" in mise["tools"]  # noqa: S101
+    prek = (python_grandchild / ".config" / "prek.toml").read_text("utf-8")
+    assert 'id = "ruff-check"' in prek  # noqa: S101
+    errors = _check_all(python_grandchild, zensical=False)
+    assert not errors, "\n\n".join(errors)  # noqa: S101

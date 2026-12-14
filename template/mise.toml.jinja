@@ -12,6 +12,8 @@ PYTHONPYCACHEPREFIX = ".cache/pycache"
 RUMDL_CACHE_DIR = ".cache/rumdl"
 {%- if is_template %}
 PYTEST_ADDOPTS = "-o cache_dir=.cache/pytest -n auto"
+{%- endif %}
+{%- if using_ruff %}
 RUFF_CACHE_DIR = ".cache/ruff"
 {%- endif %}
 
@@ -324,7 +326,7 @@ actionlint = "1.7.12"
 committed = "1.1.12"
 {#- renovate: datasource=github-releases depName=lycheeverse/lychee extractVersion=^lychee-v(?<version>.*)$ #}
 lychee = "0.24.2"
-{%- if is_template %}
+{%- if using_ruff %}
 {#- renovate: datasource=github-releases depName=astral-sh/ruff #}
 ruff = "0.17.7"
 {%- endif %}
