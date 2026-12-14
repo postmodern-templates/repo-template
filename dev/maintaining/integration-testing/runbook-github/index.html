@@ -1885,8 +1885,10 @@ this repo's CI, so there's nothing to dispatch.</p>
 <ul class="task-list">
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Repo A's <strong>Settings &gt; GitHub Apps</strong> lists Renovate.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Renovate opens a <strong>Dependency Dashboard</strong> issue in Repo A.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Renovate opens a PR bumping typos. The run's last merge, <code>chore: let Renovate bump an old
-  typos</code>, lifted Repo A's Renovate schedule and pinned typos to an old release.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Renovate opens a PR bumping typos. Repo A's setup merge, <code>chore: set up Repo A for the
+  integration test</code>, lifted its Renovate schedule and pinned typos to an old release.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Renovate opens a PR fixing jinja2 whose title ends in <code>[security]</code>. The setup merge pinned
+  <code>jinja2==2.11.2</code>, which has known vulnerabilities, in <code>requirements.txt</code>.</li>
 </ul>
 <h3 id="maint-auto-all-contributors">Maint (Auto): All Contributors<a class="headerlink" href="#maint-auto-all-contributors" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
