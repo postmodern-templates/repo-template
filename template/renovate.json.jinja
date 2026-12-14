@@ -313,6 +313,66 @@
       "enabled": false
     },
     {%- endif %}
+    {#- Bundle updates that one passing PR Validation run covers. Each comes after the
+        per-tool groups above, so it overrides them for minor and patch updates; a major
+        update keeps its own PR. #}
+    {%- if is_template or using_github %}
+    {
+      "description": "Group GitHub Actions' minor, patch, and digest updates into one PR. The action depType leaves out mise-action's version input, which Renovate reads as jdx/mise and updates with mise's other pins",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action"],
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "GitHub Actions"
+    },
+    {%- endif %}
+    {
+      "description": "Group the linters' minor and patch updates into one PR: a tool pin change runs every prek hook in PR Validation, so one passing run covers them all",
+      "matchPackageNames": [
+        "aqua:crate-ci/typos",
+        "aqua:j178/prek",
+        "aqua:jdx/jactionlint",
+        "aqua:owenlamont/ryl",
+        "aqua:tombi-toml/tombi",
+        "astral-sh/ruff",
+        "committed",
+        "crate-ci/committed",
+        "crate-ci/typos",
+        "j178/prek",
+        "jdx/jactionlint",
+        "koalaman/shellcheck",
+        "lychee",
+        "lycheeverse/lychee",
+        "owenlamont/ryl",
+        "ruff",
+        "rumdl",
+        "rvben/rumdl",
+        "shellcheck",
+        "tombi-toml/tombi"
+      ],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "linters"
+    },
+    {%- if is_template %}
+    {
+      "description": "Group the render-validation suite's minor and patch updates (pytest, its plugins, and the libraries it imports) into one PR, which the render tests exercise",
+      "matchFileNames": [
+        "mise.toml",
+        "template/mise.toml.jinja"
+      ],
+      "matchPackageNames": [
+        "jinja2",
+        "jinja2-ansible-filters",
+        "pipx:pytest",
+        "pytest",
+        "pytest-azurepipelines",
+        "pytest-github-actions-annotate-failures",
+        "pytest-xdist",
+        "pyyaml"
+      ],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "test dependencies"
+    },
+    {%- endif %}
     {%- if is_template or using_azdo %}
     {
       "description": "Use standard major version numbers for Azure Pipelines",
