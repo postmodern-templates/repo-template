@@ -290,8 +290,8 @@ uv = "0.13.15" # Used by pipx tools
 {%- if is_template or using_github %}
 {#- Template projects need this on Azure DevOps too: copy-template-files copies all of
    template/, GitHub workflows included, whatever this project's developer_platform. #}
-{#- renovate: datasource=github-releases depName=rhysd/actionlint #}
-actionlint = "1.7.12"
+{#- renovate: datasource=github-releases depName=jdx/jactionlint #}
+"aqua:jdx/jactionlint" = "2.7.2"
 {%- endif %}
 {%- if using_github %}
 {#- Used by copier.yml's _tasks for repo setup. It isn't available during the

@@ -269,7 +269,7 @@ def _assemble_update_scratch_repo(repo_root: Path, old_tag: str, dest: Path) -> 
     _git_init_repo(dest)
 
     # S603, S607: fixed args, no shell=True, resolved from PATH like every other tool
-    # invocation in this file (actionlint, tombi, zensical, lychee).
+    # invocation in this file (jactionlint, tombi, zensical, lychee).
     archive = subprocess.run(  # noqa: S603
         ["git", "archive", old_tag],  # noqa: S607
         cwd=repo_root,
