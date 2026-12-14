@@ -135,7 +135,7 @@
         "zensical"
       ],
       "enabled": false
-    }{% if is_template or zensical_ghpages or using_azdo %},{% endif %}
+    },
     {%- endif %}
     {#- These groups pair a tool's pin in template/ (found by the custom managers
         below) with its pin in the project's own rendered files (found by Renovate's
@@ -294,15 +294,29 @@
       "matchManagers": ["mise"],
       "matchDepNames": ["/^pipx:git\\+/"],
       "enabled": false
-    }{% if is_template %},{% endif %}
+    },
     {%- endif %}
     {%- if is_template or using_azdo %}
     {
       "description": "Use standard major version numbers for Azure Pipelines",
       "matchDatasources": ["azure-pipelines-tasks"],
       "extractVersion": "^(?<version>\\d+)"
-    }
+    },
     {%- endif %}
+    {#- Scoped to the mise files, so a project's own Python pin (such as .python-version)
+        still gets every release. #}
+    {
+      "description": "Skip each Python minor's first release (x.y.0) for the mise tool pin, since packages with compiled extensions often lack wheels for it",
+      "matchFileNames": [
+        "mise.toml"{% if is_template %},
+        "template/mise.toml.jinja"{% endif %}
+      ],
+      "matchPackageNames": [
+        "python",
+        "python/cpython"
+      ],
+      "allowedVersions": "!/^\\d+\\.\\d+\\.0$/"
+    }
   ],
   "customManagers": [
     {%- if is_template %}
