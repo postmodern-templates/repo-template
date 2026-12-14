@@ -751,6 +751,26 @@ is_extensible:
       true
     {%- endif %}
   when: false
+
+# Lints and formats this project's Python with Ruff. A template whose projects are
+# Python code changes the default to true.
+using_ruff:
+  type: bool
+  default: |-
+    {%- if is_template -%}
+      true
+    {%- endif %}
+  when: false
+{%- endraw %}
+{%- else %}
+{%- raw %}
+
+# Lints and formats this project's Python with Ruff. A template whose projects are
+# Python code changes the default to true.
+using_ruff:
+  type: bool
+  default: false
+  when: false
 {%- endraw %}
 {%- endif %}
 {%- raw %}

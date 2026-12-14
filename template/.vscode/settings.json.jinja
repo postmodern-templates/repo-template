@@ -81,7 +81,7 @@
     "#video*",
     // END Ignore allcontributors links
   ],
-{%- if is_template %}
+{%- if using_ruff %}
   "ruff.configuration": "${workspaceFolder}/.config/ruff.toml",{% endif %}
   "typos.config": ".config/typos.toml"
 }

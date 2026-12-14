@@ -74,7 +74,7 @@ types = ["text"]
 # renovate.json embeds a regex with a backslash-escaped domain that lychee chokes on
 exclude = "renovate\\.json"
 require_serial = true
-{%- if is_template %}
+{%- if using_ruff %}
 
 [[repos.hooks]]
 id = "ruff-check"
