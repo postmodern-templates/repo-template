@@ -131,6 +131,8 @@ this repo's CI, so there's nothing to dispatch.
 **Upload Coverage to Codecov** step uploads the `coverage.xml` that Repo A's setup PR commits,
 which Codecov accepts.*
 
+- [ ] The PR Validation run for Renovate's typos PR logs `A mise config or .config/ file changed;
+  running prek on every file.` in its **Run Prek Tests** step.
 - [ ] Repo A's page on Codecov, `https://app.codecov.io/gh/` followed by Repo A's **Name** from
   the summary, shows a report for `README.md` on the `integration-test/setup` branch: Codecov
   processed the upload it accepted. PR Validation uploads only from PRs, so `main`, the page's

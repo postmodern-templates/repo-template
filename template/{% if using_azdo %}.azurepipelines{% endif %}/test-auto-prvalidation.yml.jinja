@@ -92,6 +92,11 @@ stages:
               CHANGED_FILES=$(git diff --name-only "origin/$(System.PullRequest.TargetBranchName)...HEAD")
               if [ -z "$CHANGED_FILES" ]; then
                 echo "No changed files detected; skipping prek."
+              elif grep -qE '^(mise(\.[^/]+)?\.toml|\.config/)' <<< "$CHANGED_FILES"; then
+                # A tool pin or a tool's config changed, which can change the verdict on
+                # files this PR doesn't touch.
+                echo "A mise config or .config/ file changed; running prek on every file."
+                mise x -- prek run -c .config/prek.toml --all-files
               else
                 echo "$CHANGED_FILES"
                 mapfile -t FILES <<< "$CHANGED_FILES"

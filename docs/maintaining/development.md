@@ -42,7 +42,8 @@ Commit messages and PR titles follow [Conventional Commits](https://www.conventi
 (`type: summary`). The type decides the next version bump; see [Releasing](releasing.md).
 
 PR Validation checks that the PR title is a Conventional Commit and runs the prek hooks against
-every file the PR changes. On GitHub, PRs are squash-merged, so the PR title becomes the
+every file the PR changes, or against every file when the PR changes a mise config or anything
+under `.config/`, since a new tool version or setting can fail files the PR doesn't touch. On GitHub, PRs are squash-merged, so the PR title becomes the
 commit message on `main`.
 
 ## Tasks
