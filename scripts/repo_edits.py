@@ -36,6 +36,11 @@ OLDER_VERSION_BRANCH = "integration-test/older-recorded-version"
 BROKEN_LINK_BRANCH = "integration-test/broken-link"
 BROKEN_LINK_URL = "https://httpbin.org/status/404"
 
+# Repo A's branch for checking that a docs change reaches the docs site, and the line
+# it adds to docs/index.md.
+DOCS_CHANGE_BRANCH = "integration-test/docs-change"
+DOCS_CHANGE_TEXT = "Integration test docs change."
+
 
 def local_clone_dir(repo_name: str) -> str:
     """Create the empty directory for a test repo's local clone, named after the repo.
@@ -275,6 +280,12 @@ COVERAGE_FIXTURE = """<?xml version="1.0" ?>
 def add_coverage_fixture(repo: Path) -> None:
     """Commit a coverage.xml for PR Validation's coverage step to publish."""
     (repo / "coverage.xml").write_text(COVERAGE_FIXTURE, encoding="utf-8", newline="\n")
+
+
+def add_docs_change(repo: Path) -> None:
+    """Append DOCS_CHANGE_TEXT to docs/index.md, for a docs-change PR's edit."""
+    with (repo / "docs" / "index.md").open("a", encoding="utf-8", newline="\n") as page:
+        page.write(f"\n{DOCS_CHANGE_TEXT}\n")
 
 
 def push_broken_link(dest: str) -> str:
