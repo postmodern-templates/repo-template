@@ -29,7 +29,10 @@ jobs:
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5
         with:
           version: 2026.12.7 # jdx/mise
+      # Skips Renovate and Dependabot PRs, as committed.toml's ignore_author_re does for
+      # their commits: a long package name can push their titles past subject_length.
       - name: Check PR Title is a Conventional Commit
+        if: "!startsWith(github.head_ref, 'renovate/') && !startsWith(github.head_ref, 'dependabot/')"
         shell: bash
         env:
           PR_TITLE: {% raw %}${{ github.event.pull_request.title }}{% endraw %}
