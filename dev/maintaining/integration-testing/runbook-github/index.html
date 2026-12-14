@@ -1868,9 +1868,11 @@ its homepage, <code>https://&lt;owner&gt;.github.io/&lt;repo&gt;/</code>.</p>
   <code>docs/assets/images/readme-screenshot.png</code>.</li>
 </ul>
 <h3 id="maint-auto-monthly-maintenance">Maint (Auto): Monthly Maintenance<a class="headerlink" href="#maint-auto-monthly-maintenance" title="Permanent link">&para;</a></h3>
-<p><em>Automated: the run starts each of the workflow's two jobs alone, through its <strong>Job to run</strong>
+<p><em>Automated: the run starts each of the workflow's three jobs alone, through its <strong>Job to run</strong>
 input. The Copier Update Check job completes and reports no update available, and the Repo
-Health Check job completes clean.</em></p>
+Health Check job completes clean. The Abandoned Dependencies job completes and opens an issue for
+<code>pytest-dev/pytest-runner</code>, whose <code>pytest-runner==6.0.1</code> Repo A's setup merge pinned in
+<code>requirements.txt</code>; its repository is archived.</em></p>
 <ul class="task-list">
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Run the Repo Health Check job on a branch with a broken link:</p>
@@ -1895,6 +1897,8 @@ this repo's CI, so there's nothing to dispatch.</p>
   integration test</code>, lifted its Renovate schedule and pinned typos to an old release.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Renovate opens a PR fixing jinja2 whose title ends in <code>[security]</code>. The setup merge pinned
   <code>jinja2==2.11.2</code>, which has known vulnerabilities, in <code>requirements.txt</code>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> The Dependency Dashboard lists <code>pytest-runner</code>, which the setup merge also pinned, under
+  <strong>Abandoned Dependencies</strong>.</li>
 </ul>
 <h3 id="maint-auto-all-contributors">Maint (Auto): All Contributors<a class="headerlink" href="#maint-auto-all-contributors" title="Permanent link">&para;</a></h3>
 <ul class="task-list">
