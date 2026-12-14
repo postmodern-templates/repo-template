@@ -66,14 +66,11 @@ Project Administrators can bypass the policy.*
 ### Maint (Auto) - Monthly Maintenance
 
 *Automated: the run starts each of the pipeline's three jobs alone, through its **Job to run**
-parameter, and each succeeds. The Copier Update Check job completes; what it reports isn't
-checked, since `az` can't easily read a run's step output (see the script's module docstring).
-The Repo Health Check job completes clean. The Renovate job, with Repo A's Renovate schedule
-lifted, typos pinned to an old release, and your GitHub token set as `GITHUB_COM_TOKEN`, opens
-a PR bumping typos.*
+parameter, and each succeeds. The Copier Update Check job's **Check for Template Updates** step
+reports no update available, since this repo is at `HEAD`. The Repo Health Check job completes
+clean. The Renovate job, with Repo A's Renovate schedule lifted, typos pinned to an old release,
+and your GitHub token set as `GITHUB_COM_TOKEN`, opens a PR bumping typos.*
 
-- [ ] The Copier Update Check job's **Check for Template Updates** step reports no update
-  available, since this repo is at `HEAD`.
 - [ ] Push a branch with a broken link:
 
     ```sh title="In Repo A's clone"
@@ -150,13 +147,11 @@ update it.
 ### Before Updating
 
 *Automated, before you update anything: Maint (Auto) - Monthly Maintenance's Copier Update
-Check job runs and completes, on `main` and on the `integration-test/older-recorded-version`
-branch, whose answers record the commit just before the newest release.*
+Check job reports no update available on `main`, since Repo B is at the newest release. On the
+`integration-test/older-recorded-version` branch, whose answers record the commit just before
+that release, it reports the release and sends the notification without an error.*
 
-- [ ] The `main` run's **Check for Template Updates** step reports no update available, since
-  Repo B is at the newest release.
-- [ ] The branch run's **Check for Template Updates** step reports the newest release and sends
-  the notification without an error.
+Nothing left to check before updating.
 
 ### Running the Update
 

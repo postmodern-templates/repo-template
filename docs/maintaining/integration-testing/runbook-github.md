@@ -152,9 +152,10 @@ A copy at the last stable release tag, with `zensical_target: docs-site Director
 *Automated, before you update anything: Maint (Auto): Monthly Maintenance's Copier Update
 Check job reports no update available on `main`, since Repo B is at the newest release. On the
 `integration-test/older-recorded-version` branch, whose answers record the commit just before
-that release, it detects the release.*
+that release, it detects the release, and its **Notify if Update is Available** step
+succeeds.*
 
-- [ ] The branch run's **Notify if Update is Available** step succeeds.
+Nothing left to check before updating.
 
 ### Running the Update
 
