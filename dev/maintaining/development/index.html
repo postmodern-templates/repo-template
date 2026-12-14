@@ -1699,6 +1699,9 @@ Where it goes depends on what it is:</p>
    <code>test_renovate_parent_dependencies_listed</code> fails until you do.</li>
 <li><strong>Group duplicates.</strong> If one dependency is pinned under two names (for example, as a mise tool
    and as a CI step), a <code>packageRules</code> entry with a shared <code>groupName</code> bumps both in one PR.</li>
+<li><strong>Join a shared group.</strong> Add a new linter to the <code>linters</code> rule in <code>renovate.json</code>, so its
+   minor and patch updates share one PR with the other linters'. Add a new
+   render-test dependency to the <code>test dependencies</code> rule the same way.</li>
 <li><strong>Explain any gap.</strong> If a dependency has no trackable version source at all, say why in a
    comment next to where it's installed.</li>
 </ol>
