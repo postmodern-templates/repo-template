@@ -3,7 +3,10 @@
 # change repo settings here, not in the GitHub UI, then run `mise run
 # sync-repo-settings` to apply them. It uses your `gh auth login` credential, which
 # needs admin access to the repo; see
-# {{ docs_url }}reference/manual-repo-settings{{ docs_page_suffix }}.
+# {{ docs_url }}reference/manual-repo-settings{{ docs_page_suffix }}. Dependabot alerts
+# have no field here: creating the repo, or the update that added this line, turns them
+# on with `gh api repos/<owner>/<repo>/vulnerability-alerts -X PUT`. A template update
+# reads this line to tell whether it has already done so.
 version: 1
 
 repository:
