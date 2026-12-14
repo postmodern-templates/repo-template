@@ -10,6 +10,7 @@
   ],
   "prConcurrentLimit": 0,
   "prHourlyLimit": 0,
+  "rebaseWhen": "conflicted",
   "commitBody": "Dependency-Update: {{{replace '^[^:]*: ' '' commitMessage}}}",
   "prFooter": "Dependency-Update: {{{replace '^[^:]*: ' '' prTitle}}}",
   "azure-pipelines": {
