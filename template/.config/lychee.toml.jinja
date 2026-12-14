@@ -9,6 +9,12 @@ exclude = [
 {%- if is_template or using_azdo %}
   'https://api\.github\.com/repos/\$\(', # A PowerShell-interpolated repository in a URL, in the Renovate job's abandoned dependencies step; not a real URL
 {%- endif %}
+{%- if zensical_ghpages %}
+  # This project's own GitHub Pages site, which 404s until its first docs deploy: a PR
+  # that runs every hook would fail on it before then. lychee checks the docs/ files the
+  # site is built from instead.
+  '(?i)^https://{{ github_repo_owner }}\.github\.io/{{ repo_name | replace('.', '\.') }}(/|$)',
+{%- endif %}
 {%- if is_template or (using_key_vault and using_github) %}
   '^https://token\.actions\.githubusercontent\.com', # GitHub's OIDC issuer, which federated-credential setup names, not a page
 {%- endif %}
