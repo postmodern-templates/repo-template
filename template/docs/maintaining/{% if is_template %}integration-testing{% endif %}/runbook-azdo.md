@@ -89,24 +89,22 @@ Nothing left to check for Repo A.
 
 *Automated: a bad PR title fails, and a failing test suite fails and blocks completing the PR.
 A push to an open PR starts a second PR Validation run: Azure Repos has no PR trigger, so only
-the build validation policy starts this pipeline.*
+the build validation policy starts this pipeline. The run for Repo A's setup PR publishes code
+coverage from the `coverage.xml` that PR commits.*
 
 - [ ] The PR Validation run for Renovate's typos PR logs `A mise config or .config/ file changed;
   running prek on every file.` in its **Run Prek Tests** step.
 - [ ] The PR Validation run for Renovate's typos PR skips its **Check PR Title is a Conventional
   Commit** step.
-- [ ] The PR Validation run for the docs-change PR has a **Code Coverage** tab showing the
-  results of the `coverage.xml` that Repo A's setup PR commits.
 
 ### Release (Auto) - Prepare & Publish Release
 
 *Automated: a docs-only commit releases nothing, a `feat:` commit opens a release PR with the
-bumped version in its title, and merging that PR creates a tag.*
+bumped version in its title, and merging that PR creates a tag. A `fix:` merge right after that
+release publishes nothing, so Repo A keeps one tag without a prerelease suffix: the pipeline
+tells that merge apart from the release PR's own through an API check, not a native trigger.*
 
-- [ ] Repo A has exactly one tag without a prerelease suffix (`-alpha` or `-beta`): the release
-  from the `feat:` merge. The run merged `fix: integration test prerelease commit` right after
-  that release, and the pipeline tells that merge apart from the release PR's own through an API
-  check, not a native trigger, so it mustn't have published again.
+Nothing left to check for Repo A.
 
 ### Release (Auto) - Prepare & Publish Release: Prereleases
 
