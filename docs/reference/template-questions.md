@@ -108,7 +108,8 @@ repo is closed-source and requires authentication to access. Fixed after the fir
 Private repos omit what only public code needs:
 
 - **All Contributors**: `.all-contributorsrc` and its workflow, which credit contributors in the
-  README.
+  README. The first copy credits you (`github_username`) for every contribution type the
+  workflow detects from your own pull requests, so it never opens one to credit you.
 - **`CODE_OF_CONDUCT.md`** and **`CONTRIBUTING.md`**. Add your own if you want them; template
   updates leave files the template doesn't generate alone.
 - **`LICENSE`**: see `license` below.

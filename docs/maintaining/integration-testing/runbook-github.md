@@ -99,9 +99,11 @@ this repo's CI, so there's nothing to dispatch.
 
 ### Maint (Auto): All Contributors
 
-- [ ] Comment `@all-contributors please add @<your GitHub username> for doc` on the
-  **Template Setup Checklist** issue. The bot opens a PR adding you to README.md's
-  Contributors section.
+- [ ] README.md's Contributors section credits you for code, maintenance, documentation,
+  infrastructure, and tests.
+- [ ] Comment `@all-contributors please add @<your GitHub username> for ideas` on the
+  **Template Setup Checklist** issue. The bot opens a PR adding ideas to your entry in
+  README.md's Contributors section.
 
 ### Docs (Auto): Zensical Publish to GitHub Pages
 
