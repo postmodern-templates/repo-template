@@ -244,7 +244,7 @@ committed = "1.1.12"
 lychee = "0.24.2"
 ruff = "0.17.7"
 rumdl = "0.3.11"
-shellcheck = "0.11.0"
+shellcheck = "0.12.0"
 
 [tools."pipx:copier"]
 version = "9.19.1"
