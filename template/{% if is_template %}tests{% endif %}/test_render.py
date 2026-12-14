@@ -17,7 +17,9 @@ import pytest
 import yaml
 from conftest import (
     IS_LEAF,
+    PRERELEASE_TAG,
     RELEASE_FILES,
+    RELEASE_TAG,
     RENDERABLE_ANSWERS,
     _answer_text,
     _git_commit_all,
@@ -296,6 +298,44 @@ def test_update_from_last_tag(update_source, tmp_path, answers):
 
     errors = _check_all(dest, zensical=False)
     assert not errors, "\n\n".join(errors)  # noqa: S101
+
+
+def test_update_from_prerelease(prerelease_source, tmp_path):
+    """Copy at a prerelease, then update with no `--vcs-ref`, as `copier-update` does.
+
+    Copier skips prerelease tags when it picks the latest version, so the update lands
+    on the release. The changeset migration then lists only the change made after the
+    prerelease: the project already has the one the prerelease shipped.
+    """
+    dest = tmp_path / "out"
+    answers = next(entry for entry in RENDERABLE_ANSWERS if entry.get("releases", True))
+    _render(prerelease_source, dest, answers, vcs_ref=PRERELEASE_TAG)
+    _git_init_repo(dest)
+    _git_commit_all(dest, "initial render")
+
+    result = _run(
+        [
+            "copier",
+            "update",
+            "--trust",
+            "--defaults",
+            "--skip-tasks",
+            "-a",
+            ".config/copier-answers.yml",
+        ],
+        cwd=dest,
+    )
+    output = result.stdout + result.stderr
+    assert result.returncode == 0, f"copier update failed:\n{output}"  # noqa: S101
+
+    answers_file = (dest / ".config/copier-answers.yml").read_text(encoding="utf-8")
+    assert f"\n_commit: {RELEASE_TAG}\n" in answers_file, answers_file  # noqa: S101
+    changesets = [
+        path.read_text(encoding="utf-8")
+        for path in (dest / ".changeset").glob("template-update-*.md")
+    ]
+    assert len(changesets) == 1, output  # noqa: S101
+    assert "change after the prerelease" in changesets[0], changesets  # noqa: S101
 
 
 def _files(root: Path, skip: tuple[str, ...] = ()) -> dict[str, bytes]:

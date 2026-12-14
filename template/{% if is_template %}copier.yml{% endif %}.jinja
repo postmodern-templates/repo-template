@@ -280,6 +280,17 @@ _migrations:
             for tag in tags:
                 if tag != version_from:
                     run("git", "tag", "-d", tag, cwd=scratch, check=False)
+            # Knope collects a stable release's changes from the last stable tag, so
+            # from a prerelease it would repeat every change since the release before
+            # it, which this project already has. The prerelease's stable base version
+            # (v1.0.1 for v1.0.1-beta.0) on the same commit makes it the baseline.
+            prerelease = re.fullmatch(r"(v?\d+\.\d+\.\d+)-.+", version_from)
+            if prerelease:
+                run(
+                    "git", "tag", prerelease.group(1), version_from + "^{commit}",
+                    cwd=scratch,
+                )
+                run("git", "tag", "-d", version_from, cwd=scratch)
 
             # Emptied first: compute-upstream-bump works from tags and commits, not the
             # changelog, so nothing is lost, and the new entry is then the only one in
