@@ -951,6 +951,13 @@ def check_copier_update_check(
         detected_available == expect_update_available,
         f"'Notify if Update is Available' step conclusion was {notify_step!r}",
     )
+    if expect_update_available:
+        check(
+            failures,
+            f"Notify if Update is Available sends its notification{on}",
+            notify_step == "success",
+            f"its conclusion was {notify_step!r}",
+        )
 
 
 def check_noop_update(dest: str, vcs_ref: str, failures: list[str]) -> None:
