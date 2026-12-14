@@ -10,6 +10,7 @@
   ],
   "prConcurrentLimit": 0,
   "prHourlyLimit": 0,
+  "rebaseWhen": "conflicted",
   "commitBody": "Dependency-Update: {{{replace '^[^:]*: ' '' commitMessage}}}",
   "prFooter": "Dependency-Update: {{{replace '^[^:]*: ' '' prTitle}}}",
   "azure-pipelines": {
@@ -181,6 +182,18 @@
       "description": "Use standard major version numbers for Azure Pipelines",
       "matchDatasources": ["azure-pipelines-tasks"],
       "extractVersion": "^(?<version>\\d+)"
+    },
+    {
+      "description": "Skip each Python minor's first release (x.y.0) for the mise tool pin, since packages with compiled extensions often lack wheels for it",
+      "matchFileNames": [
+        "mise.toml",
+        "template/mise.toml.jinja"
+      ],
+      "matchPackageNames": [
+        "python",
+        "python/cpython"
+      ],
+      "allowedVersions": "!/^\\d+\\.\\d+\\.0$/"
     }
   ],
   "customManagers": [
