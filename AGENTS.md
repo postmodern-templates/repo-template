@@ -55,6 +55,14 @@ for each answer combination, and relies on that match. `actionlint` needs
 `template/`, workflows included, into every Template project, so an Azure DevOps Template
 project still runs actionlint.
 
+## Content for the first copy only
+
+Copier sets `_copier_operation` for tasks and `_exclude` only, not when it renders file
+contents. To write something into a file on the first `copier copy` only, gate it on
+`not project_initialized`: the answers file records `project_initialized: true`, so it's unset
+on a first copy and set on both sides of every `copier update`. Existing projects then never
+receive the content, and an update has no diff to conflict with.
+
 ## Setup checklist
 
 `setup_checklist` in `copier.yml.jinja` lists what a new project's owner has to finish by hand;
