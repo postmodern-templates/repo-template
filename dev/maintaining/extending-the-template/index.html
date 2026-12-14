@@ -744,6 +744,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#linting-your-projects-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Linting your projects' Python
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#adding-a-new-copier-question" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1480,6 +1491,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#linting-your-projects-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Linting your projects' Python
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#adding-a-new-copier-question" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1733,6 +1755,13 @@ as a new tool that also needs a secret and a CI check, works through several in 
 <code>renovate:</code> comments that pins under <code>template/</code> need, how to check that Renovate detects
 them, and listing them in the <code>renovate_parent_dependencies</code> rule, so your own projects leave
 them to your template's updates.</p>
+<h3 id="linting-your-projects-python">Linting your projects' Python<a class="headerlink" href="#linting-your-projects-python" title="Permanent link">&para;</a></h3>
+<p>This template lints and formats Python with Ruff only in Template projects, for their scripts
+and tests. If your projects are Python code, change the default of <code>using_ruff</code> in your
+<code>copier.yml</code> to <code>true</code>. Every project then gets the Ruff pin in <code>mise.toml</code>, the <code>ruff check</code>
+and <code>ruff format</code> prek hooks, <code>.config/ruff.toml</code>, and the VS Code extension. The hooks pass
+<code>--config .config/ruff.toml</code>, so Ruff ignores a <code>[tool.ruff]</code> table in a project's
+<code>pyproject.toml</code>; set the rules your projects get in your <code>template/</code> copy of that file.</p>
 <h3 id="adding-a-new-copier-question">Adding a new Copier question<a class="headerlink" href="#adding-a-new-copier-question" title="Permanent link">&para;</a></h3>
 <ol>
 <li>Add the question to <code>copier.yml</code>, with a <code>when:</code> or <code>validator:</code> if it's conditional or
