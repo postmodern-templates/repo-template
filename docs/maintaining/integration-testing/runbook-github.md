@@ -63,9 +63,11 @@ its homepage, `https://<owner>.github.io/<repo>/`.
 
 ### Maint (Auto): Monthly Maintenance
 
-*Automated: the run starts each of the workflow's two jobs alone, through its **Job to run**
+*Automated: the run starts each of the workflow's three jobs alone, through its **Job to run**
 input. The Copier Update Check job completes and reports no update available, and the Repo
-Health Check job completes clean.*
+Health Check job completes clean. The Abandoned Dependencies job completes and opens an issue for
+`pytest-dev/pytest-runner`, whose `pytest-runner==6.0.1` Repo A's setup merge pinned in
+`requirements.txt`; its repository is archived.*
 
 - [ ] Run the Repo Health Check job on a branch with a broken link:
 
@@ -92,6 +94,8 @@ this repo's CI, so there's nothing to dispatch.
   integration test`, lifted its Renovate schedule and pinned typos to an old release.
 - [ ] Renovate opens a PR fixing jinja2 whose title ends in `[security]`. The setup merge pinned
   `jinja2==2.11.2`, which has known vulnerabilities, in `requirements.txt`.
+- [ ] The Dependency Dashboard lists `pytest-runner`, which the setup merge also pinned, under
+  **Abandoned Dependencies**.
 
 ### Maint (Auto): All Contributors
 

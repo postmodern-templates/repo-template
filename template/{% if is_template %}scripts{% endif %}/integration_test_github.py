@@ -42,6 +42,7 @@ from console import (
 )
 from docs_links import docs_page_url
 from repo_edits import (
+    ABANDONED_REPO,
     local_clone_dir,
     local_clones,
     prepare_repo_a,
@@ -1044,6 +1045,33 @@ def check_repo_health_check(repo: str, failures: list[str]) -> None:
     )
 
 
+def check_abandoned_dependencies(repo: str, failures: list[str]) -> None:
+    """Run Monthly Maintenance's Abandoned Dependencies job and check its issue.
+
+    Repo A's setup PR pinned a package whose GitHub repository is archived, so the
+    job opens an issue naming that repository.
+    """
+    step("Checking Maint (Auto): Monthly Maintenance's Abandoned Dependencies")
+    run_id = monthly_maintenance_run(repo, "abandoned_dependencies")
+    conclusion = wait_for_run(repo, run_id)
+    check(
+        failures,
+        "Abandoned Dependencies job succeeds",
+        conclusion == "success",
+        conclusion,
+    )
+    titles = gh_value(
+        "issue", "list", "--repo", repo, "--state", "open",
+        "--author", "app/github-actions", "--json", "title", "--jq", ".[].title",
+    )  # fmt: skip
+    check(
+        failures,
+        f"Abandoned Dependencies opens an issue for {ABANDONED_REPO}",
+        any(ABANDONED_REPO in title for title in titles.splitlines()),
+        f"open issues: {titles.splitlines()}",
+    )
+
+
 def assert_pr_blocked(repo: str, pr_url: str, reason: str, failures: list[str]) -> str:
     """Poll a PR's checks to completion, then assert they failed and merge is blocked.
 
@@ -1727,6 +1755,7 @@ def main() -> None:
     # Run last: a GitHub Pages repo's homepage link in README.md returns 404 until the
     # first Pages deployment propagates, which it has by this point.
     check_repo_health_check(repo_a, failures_a)
+    check_abandoned_dependencies(repo_a, failures_a)
     check_prerelease_flow(repo_a, dest_a, failures_a)
 
     old_ref = latest_stable_tag(args.source)

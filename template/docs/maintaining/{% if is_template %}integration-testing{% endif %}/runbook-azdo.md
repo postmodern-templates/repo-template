@@ -69,8 +69,10 @@ Project Administrators can bypass the policy.*
 parameter, and each succeeds. The Copier Update Check job's **Check for Template Updates** step
 reports no update available, since this repo is at `HEAD`. The Repo Health Check job completes
 clean. The Renovate job, with Repo A's Renovate schedule lifted, typos pinned to an old release,
-`jinja2==2.11.2` pinned in `requirements.txt`, and your GitHub token set as `GITHUB_COM_TOKEN`,
-opens a PR bumping typos and a `[security]` PR fixing jinja2 from Renovate's OSV alerts.*
+`jinja2==2.11.2` and `pytest-runner==6.0.1` pinned in `requirements.txt`, and your GitHub token
+set as `GITHUB_COM_TOKEN`, opens a PR bumping typos and a `[security]` PR fixing jinja2 from
+Renovate's OSV alerts, and its **Notify of Abandoned Dependencies** step names `pytest-runner`,
+whose repository is archived.*
 
 - [ ] Push a branch with a broken link:
 

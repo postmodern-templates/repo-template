@@ -96,6 +96,31 @@ Then:
 1. **Explain any gap.** If a dependency has no trackable version source at all, say why in a
    comment next to where it's installed.
 
+### Abandoned Dependencies
+
+Renovate proposes new versions, but an abandoned dependency never has one. On the 1st of each
+month, Monthly Maintenance looks up every dependency with Renovate and flags each one that looks
+abandoned:
+
+| Finding | Source |
+| --- | --- |
+| Its GitHub repository is archived | The GitHub API, for the repository Renovate names as its source |
+| It's deprecated | The registry's deprecation notice, such as npm's |
+| It has had no release for a year | Renovate's `abandonmentThreshold`, set by the `abandonments:recommended` preset in `renovate.json` |
+
+A dependency gets one finding, the first in the table that applies, listing the files that use
+it.
+
+On GitHub, Monthly Maintenance's Abandoned Dependencies job opens an issue for each
+finding, and closes it once the finding no longer holds or the dependency is gone. Close an issue
+yourself to keep a dependency as it is; the job won't open another for the same finding. The job's
+summary lists what it checked, and the job fails when it can't check a repository or look up a
+dependency, leaving those dependencies' issues open. The Dependency Dashboard lists abandoned
+dependencies too.
+
+On Azure DevOps, Monthly Maintenance's Renovate job sends the findings through Apprise,
+every month while they hold, and fails when it can't check a repository or look up a dependency.
+
 ## Documentation
 
 Docs live in `docs/` and are built with [Zensical](https://zensical.org/). Add every new page to
