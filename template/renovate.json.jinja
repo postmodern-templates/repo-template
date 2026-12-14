@@ -303,9 +303,11 @@
     },
     {%- endif %}
     {#- Scoped to the mise files, so a project's own Python pin (such as .python-version)
-        still gets every release. #}
+        still gets every release. The group gives the tool pin its own branch: without
+        it, the pin and .python-version share Renovate's default branch for python and
+        land in one PR, though the two move independently. #}
     {
-      "description": "Skip each Python minor's first release (x.y.0) for the mise tool pin, since packages with compiled extensions often lack wheels for it",
+      "description": "Skip each Python minor's first release (x.y.0) for the mise tool pin, since packages with compiled extensions often lack wheels for it, and keep that pin in its own PR",
       "matchFileNames": [
         "mise.toml"{% if is_template %},
         "template/mise.toml.jinja"{% endif %}
@@ -314,7 +316,9 @@
         "python",
         "python/cpython"
       ],
-      "allowedVersions": "!/^\\d+\\.\\d+\\.0$/"
+      "allowedVersions": "!/^\\d+\\.\\d+\\.0$/",
+      "groupName": "Python (mise tool pin)",
+      "groupSlug": "mise-python"
     }
   ],
   "customManagers": [
