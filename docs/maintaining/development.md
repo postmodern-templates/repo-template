@@ -100,6 +100,9 @@ Then:
    `test_renovate_parent_dependencies_listed` fails until you do.
 1. **Group duplicates.** If one dependency is pinned under two names (for example, as a mise tool
    and as a CI step), a `packageRules` entry with a shared `groupName` bumps both in one PR.
+1. **Join a shared group.** Add a new linter to the `linters` rule in `renovate.json`, so its
+   minor and patch updates share one PR with the other linters'. Add a new
+   render-test dependency to the `test dependencies` rule the same way.
 1. **Explain any gap.** If a dependency has no trackable version source at all, say why in a
    comment next to where it's installed.
 
