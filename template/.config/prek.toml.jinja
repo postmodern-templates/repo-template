@@ -187,3 +187,12 @@ stage_fixed = true
 
 [[repos.hooks]]
 id = "check-case-conflict"
+
+# Both read the mode from Git's index, so they catch a script committed without its
+# executable bit even where core.fileMode is false (Windows, WSL, devcontainers). Fix one
+# with `git add --chmod=+x <file>`.
+[[repos.hooks]]
+id = "check-executables-have-shebangs"
+
+[[repos.hooks]]
+id = "check-shebang-scripts-are-executable"
