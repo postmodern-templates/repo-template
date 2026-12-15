@@ -57,7 +57,7 @@ PR Validation checks that the PR title is a Conventional Commit, except on Renov
 titles can run past the length limit. It also runs the prek hooks against every file the PR
 changes, or against every file when the PR changes a mise config or anything under `.config/`,
 since a new tool version or setting can fail files the PR doesn't touch.
-{%- if is_template or using_github %} {% if is_template %}On GitHub, PRs{% else %}PRs{% endif %} are squash-merged, so the PR title becomes the
+{%- if covers_github %} {% if is_template %}On GitHub, PRs{% else %}PRs{% endif %} are squash-merged, so the PR title becomes the
 commit message on `main`.
 {%- endif %}
 
@@ -78,7 +78,7 @@ Run any of these with `mise run <task>`.
 | `provision-secrets` | Sets the secrets CI needs, via masked prompts; see [Platform Secrets](../secret-management/platform-secrets.md){% if is_template %} (not with Azure Key Vault){% endif %} |
 {%- endif %}
 | `renovate-lookup` | Runs Renovate locally in dry-run mode to show what it detects, without pushing anything; see [Adding a Dependency or Tool](#adding-a-dependency-or-tool) |
-{%- if is_template or using_azdo %}
+{%- if covers_azdo %}
 | `migrate-azdo-pipeline-names` | {% if is_template %}(Azure DevOps only) {% endif %}Brings existing pipeline registrations in line after a template update renames or merges their files |
 {%- endif %}
 {%- if is_template %}
@@ -149,7 +149,7 @@ abandoned:
 
 A dependency gets one finding, the first in the table that applies, listing the files that use
 it.
-{%- if is_template or using_github %}
+{%- if covers_github %}
 
 {% if is_template %}On GitHub, Monthly Maintenance's{% else %}Monthly Maintenance's{% endif %} Abandoned Dependencies job opens an issue for each
 finding, and closes it once the finding no longer holds or the dependency is gone. Close an issue
@@ -158,7 +158,7 @@ summary lists what it checked, and the job fails when it can't check a repositor
 dependency, leaving those dependencies' issues open. The Dependency Dashboard lists abandoned
 dependencies too.
 {%- endif %}
-{%- if is_template or using_azdo %}
+{%- if covers_azdo %}
 
 {% if is_template %}On Azure DevOps, Monthly Maintenance's{% else %}Monthly Maintenance's{% endif %} Renovate job sends the findings through Apprise,
 every month while they hold, and fails when it can't check a repository or look up a dependency.

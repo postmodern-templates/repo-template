@@ -8,10 +8,10 @@ how to get its value.
 | Secret | Read by |
 | --- | --- |
 | `APPRISE_URL` | {% if is_template %}Monthly Maintenance, to notify when a template update is available; on Azure DevOps, also its Renovate job and the docs pipeline{% elif using_github %}Monthly Maintenance, to notify when a template update is available{% else %}Monthly Maintenance (its Copier update check and Renovate job){% if zensical_repo %} and the docs pipeline{% endif %}, to send notifications{% endif %} |
-{%- if is_template or using_azdo %}
+{%- if covers_azdo %}
 | `GITHUB_COM_TOKEN` | {% if is_template %}(Azure DevOps only) {% endif %}Every pipeline, for github.com downloads and lookups |
 {%- endif %}
-{%- if is_template or (using_github and code_coverage) %}
+{%- if covers_github and (is_template or code_coverage) %}
 | `CODECOV_TOKEN` | {% if is_template %}(GitHub with `code_coverage` only) {% endif %}PR Validation, to upload coverage |
 {%- endif %}
 

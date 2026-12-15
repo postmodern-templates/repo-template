@@ -4,9 +4,10 @@ A leaf template's projects are always Standard, so in its template/ sources
 `is_template` and `is_extensible` are always false and `is_standard` always true.
 This rewrites every `{% if %}`/`{% elif %}` that tests them: a branch that can't
 render goes, a branch that always renders loses its tags, and a mixed condition
-keeps only the part that still varies (`is_template or using_github` becomes
-`using_github`). Path names fold the same way. Rendering a folded file gives
-the same output as rendering the original, whitespace control included.
+keeps only the part that still varies: `covers_github and (is_template or
+is_public)` becomes `covers_github and is_public`. Path names fold the same way.
+Rendering a folded file gives the same output as rendering the original,
+whitespace control included.
 
 Usage: python fold_leaf_gates.py <template directory>
 """

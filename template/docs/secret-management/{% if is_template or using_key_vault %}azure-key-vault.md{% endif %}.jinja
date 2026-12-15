@@ -20,7 +20,7 @@ name defaults to its CI name with hyphens for underscores (`APPRISE_URL` reads
     and **Contributor** or **Key Vault Contributor** on an access-policy vault.
 
 ## Give CI Access
-{%- if is_template or using_github %}
+{%- if covers_github %}
 
 === "GitHub"
 
@@ -64,7 +64,7 @@ name defaults to its CI name with hyphens for underscores (`APPRISE_URL` reads
     `tenant-id` outputs to the IDs from the first step. Neither is a secret: the federated
     credentials, not the IDs, decide which workflows can sign in.
 {%- endif %}
-{%- if is_template or using_azdo %}
+{%- if covers_azdo %}
 
 === "Azure DevOps"
 
