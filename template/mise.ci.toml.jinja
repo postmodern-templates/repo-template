@@ -21,10 +21,3 @@ trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"]
 
 [tools."pipx:apprise"]
 version = "2.4.0"
-uvx_args = "--python-preference only-system"
-{%- if using_github and zensical_ghpages %}
-
-[tools."pipx:git+https://github.com/squidfunk/mike.git"]
-version = "2.2.0+zensical-0.1.0"
-uvx_args = "--python-preference only-system --with zensical==0.1.5"
-{%- endif %}
