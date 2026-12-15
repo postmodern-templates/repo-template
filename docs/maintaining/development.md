@@ -10,7 +10,8 @@
     mise install
     ```
 
-`mise install` installs every tool this project uses at its pinned version, then installs
+`mise install` installs every tool this project uses at its pinned version, from the download
+and checksum `mise.lock` records for your platform, then installs
 [prek](https://prek.j178.dev/)'s Git hooks: linters and formatters run on each commit, and
 [committed](https://github.com/crate-ci/committed) checks each commit message. To run every
 hook against the whole repo:
@@ -74,7 +75,10 @@ script, so every contributor and CI run gets the same one and Renovate can propo
 Where it goes depends on what it is:
 
 - **Command-line tools** (linters, formatters, build and release tools): add them to `mise.toml`,
-  or `mise.ci.toml` if only CI needs them. A pin in a `.jinja` file under
+  or `mise.ci.toml` if only CI needs them, then run `mise run lock` and commit `mise.lock`,
+  `mise.ci.lock`, and `.mise/locks/` with the pin: CI installs with `--locked`, which fails on a
+  pin they lack. Give a Python tool its extra packages with `with`, not `uvx_args`, which mise
+  can't lock. A pin in a `.jinja` file under
   `template/` also needs a `{#- renovate: datasource=... depName=... #}` comment above it, which
   this repo's custom managers match.
 - **Libraries and packages**: declare them in the language's own manifest or lockfile. Renovate

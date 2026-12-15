@@ -1,6 +1,19 @@
 {#- The oldest mise this config runs on, not the latest release: raise it only when the
     config starts using a newer mise feature. -#}
-min_version = "2026.10.4"
+min_version = "2026.11.15"
+
+[settings]
+# mise.lock records each tool's version and, per platform, its download URL and
+# checksum, so every install gets the same files; mise.ci.lock does the same for
+# mise.ci.toml, and .mise/locks/ holds Python and npm tools' dependency graphs. CI
+# installs from them with --locked, which fails on a pin they lack. `mise install`
+# relocks mise.toml's tools after a pin changes; `mise run lock` relocks everything.
+# mise writes lockfile format 5 from 2026.11.15, min_version above; an older mise
+# ignores it.
+lockfile = true
+# CI runs linux-x64; the rest cover workstations. linux-arm64 is left out, since
+# committed publishes no build for it. `mise lock` also adds the platform it runs on.
+lockfile_platforms = ["linux-x64", "macos-arm64", "windows-x64"]
 
 [hooks]
 {% raw %}postinstall = [
@@ -26,6 +39,12 @@ RUFF_CACHE_DIR = ".cache/ruff"
 # need a newer extension. `@latest` and --refresh make uvx resolve both afresh instead
 # of reusing a cached environment.
 run = "uvx --python-preference only-system --refresh --from copier@latest --with jinja2-shell-extension copier update --answers-file .config/copier-answers.yml --skip-answered --trust"
+
+[tasks.lock]
+# Relocks mise.lock and mise.ci.lock after a pin changes. MISE_ENV=ci loads
+# mise.ci.toml on top of mise.toml, so one `mise lock` covers both files.
+env = { MISE_ENV = "ci" }
+run = "mise lock"
 
 {%- if releases %}
 
