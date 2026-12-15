@@ -1112,9 +1112,10 @@ def check_abandoned_dependencies(repo: str, failures: list[str]) -> None:
         conclusion == "success",
         conclusion,
     )
+    # Issues take the bot's login as author; the app/ form matches only PRs.
     titles = gh_value(
         "issue", "list", "--repo", repo, "--state", "open",
-        "--author", "app/github-actions", "--json", "title", "--jq", ".[].title",
+        "--author", "github-actions[bot]", "--json", "title", "--jq", ".[].title",
     )  # fmt: skip
     check(
         failures,
