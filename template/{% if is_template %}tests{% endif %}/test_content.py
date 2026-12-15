@@ -332,9 +332,14 @@ _PARENT_PINNED_FILE = re.compile(
     r"|\.azurepipelines/.+\.ya?ml)(\.jinja)?$"
 )
 _RENOVATE_MARKER = re.compile(r"renovate: datasource=\S+ depName=(\S+)")
-_PIP_WITH = re.compile(r"--with ([A-Za-z0-9_.-]+)(?:\[[^\]]*\])?==")
-# The [:] keeps lychee from reading the pattern as a URL.
-_GIT_WITH = re.compile(r"--with git\+https[:]//github\.com/([^/\s]+/[^@\s\"]+?)\.git@")
+# A pipx tool's with or expose list, then each pinned package in it.
+_PIP_EXTRAS = re.compile(r'(?:with|expose) = \[((?:[^\]"]|"[^"]*")*)\]')
+_PIP_EXTRA = re.compile(r'"([A-Za-z0-9_.-]+)(?:\[[^\]]*\])?==')
+# A git-sourced pipx tool, which its custom manager names by repo. The [:] keeps
+# lychee from reading the pattern as a URL.
+_GIT_TOOL = re.compile(
+    r'\[tools\."pipx:git\+https[:]//github\.com/([^/\s]+/[^"]+?)\.git"\]'
+)
 _ACTION_USES = re.compile(r"^\s*-?\s*uses:\s*([^./\s][^@\s]*)@", re.MULTILINE)
 _PIPELINE_TASK = re.compile(r"^\s*-?\s*task:\s*([A-Za-z0-9_.-]+)@", re.MULTILINE)
 _MISE_TABLE = re.compile(r'^(?:tools|tasks\.[\w-]+\.tools)\."?([^"\]]+)"?$')
@@ -390,12 +395,13 @@ def _pinned_dependencies(root: Path) -> set[str]:
         text = path.read_text(encoding="utf-8")
         for pattern in (
             _RENOVATE_MARKER,
-            _PIP_WITH,
-            _GIT_WITH,
+            _GIT_TOOL,
             _ACTION_USES,
             _PIPELINE_TASK,
         ):
             names.update(pattern.findall(text))
+        for extras in _PIP_EXTRAS.findall(text):
+            names.update(_PIP_EXTRA.findall(extras))
         if re.search(r"(^|/)mise[^/]*\.toml(\.jinja)?$", relative):
             names.update(_mise_tool_names(text))
     # An action's subdirectory (owner/repo/path) shares its repo's package name.
