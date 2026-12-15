@@ -81,7 +81,12 @@ def _check_jactionlint(root: Path) -> list[str]:
 
 
 def _check_tombi(root: Path) -> list[str]:
-    toml_files = list(root.rglob("*.toml"))
+    # mise writes .mise/locks/, which the render's prek.toml excludes from its hooks.
+    toml_files = [
+        p
+        for p in root.rglob("*.toml")
+        if not p.relative_to(root).as_posix().startswith(".mise/locks/")
+    ]
     if not toml_files:
         return []
     files = [str(p) for p in toml_files]
