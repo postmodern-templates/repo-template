@@ -41,6 +41,12 @@ BROKEN_LINK_URL = "https://httpbin.org/status/404"
 DOCS_CHANGE_BRANCH = "integration-test/docs-change"
 DOCS_CHANGE_TEXT = "Integration test docs change."
 
+# What PR Validation's Run Prek Tests step logs when a PR changes a mise config or a
+# .config/ file, such as Renovate's typos bump, before running prek on every file.
+PREK_ALL_FILES_MESSAGE = (
+    "A mise config or .config/ file changed; running prek on every file."
+)
+
 
 def local_clone_dir(repo_name: str) -> str:
     """Create the empty directory for a test repo's local clone, named after the repo.

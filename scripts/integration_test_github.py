@@ -44,10 +44,13 @@ from console import (
 )
 from docs_links import docs_page_url
 from repo_edits import (
+    ABANDONED_PACKAGE,
     ABANDONED_REPO,
     BROKEN_LINK_URL,
     DOCS_CHANGE_BRANCH,
     DOCS_CHANGE_TEXT,
+    PREK_ALL_FILES_MESSAGE,
+    VULNERABLE_PACKAGE,
     add_docs_change,
     local_clone_dir,
     local_clones,
@@ -1121,6 +1124,192 @@ def check_abandoned_dependencies(repo: str, failures: list[str]) -> None:
     )
 
 
+def poll(fetch: Callable[[], object], done: Callable[[object], bool], *, timeout: int):
+    """Call `fetch` every 20 seconds until `done` accepts its result or time runs out.
+
+    For what an app outside the repo's CI, such as Renovate, does on its own cadence.
+
+    Returns:
+        The last result `fetch` returned.
+
+    """
+    deadline = time.time() + timeout
+    result = fetch()
+    while not done(result) and time.time() < deadline:
+        time.sleep(20)
+        result = fetch()
+    return result
+
+
+def app_prs(repo: str, app: str) -> list[dict]:
+    """Return the open PRs a GitHub App opened in `repo`.
+
+    Returns:
+        Each PR's number, title, and head branch.
+
+    """
+    return json.loads(
+        gh_value(
+            "pr", "list", "--repo", repo, "--author", f"app/{app}", "--state", "open",
+            "--json", "number,title,headRefName",
+            echo=False,
+        )
+        or "[]"
+    )  # fmt: skip
+
+
+def check_renovate_app(repo: str, failures: list[str]) -> None:
+    """Check what the Renovate GitHub App does once Repo A's setup lifts its schedule.
+
+    Renovate runs outside the repo's CI, on its own cadence; it usually answers within a
+    few minutes. Repo A's setup merge pinned an old typos, a vulnerable jinja2, and an
+    abandoned pytest-runner.
+    """
+    step("Checking the Renovate GitHub App")
+
+    def dashboard() -> str:
+        return gh_value(
+            "issue", "list", "--repo", repo, "--author", "app/renovate",
+            "--search", "Dependency Dashboard in:title", "--json", "body",
+            "--jq", ".[0].body // \"\"",
+            echo=False,
+        )  # fmt: skip
+
+    def abandoned(body: str) -> str:
+        section = body.partition("## Abandoned Dependencies")[2]
+        return section.partition("\n## ")[0]
+
+    body = poll(dashboard, lambda b: ABANDONED_PACKAGE in abandoned(b), timeout=1200)
+    check(failures, "Renovate opens a Dependency Dashboard issue", bool(body))
+    check(
+        failures,
+        f"the Dependency Dashboard lists {ABANDONED_PACKAGE} as abandoned",
+        ABANDONED_PACKAGE in abandoned(body),
+        "its Abandoned Dependencies section doesn't name it",
+    )
+
+    def wanted(prs: list[dict]) -> tuple[dict | None, dict | None]:
+        typos = next((p for p in prs if "typos" in p["title"].lower()), None)
+        security = next(
+            (
+                p
+                for p in prs
+                if VULNERABLE_PACKAGE in p["title"].lower()
+                and p["title"].endswith("[security]")
+            ),
+            None,
+        )
+        return typos, security
+
+    prs = poll(
+        lambda: app_prs(repo, "renovate"), lambda p: all(wanted(p)), timeout=1200
+    )
+    typos, security = wanted(prs)
+    titles = [p["title"] for p in prs]
+    check(failures, "Renovate opens a PR bumping typos", bool(typos), f"PRs: {titles}")
+    check(
+        failures,
+        f"Renovate opens a [security] PR fixing {VULNERABLE_PACKAGE}",
+        bool(security),
+        f"PRs: {titles}",
+    )
+    if not typos:
+        return
+
+    def validation_run() -> str:
+        return gh_value(
+            "run", "list", "--repo", repo, "--workflow", "test-auto-prvalidation.yml",
+            "--branch", typos["headRefName"], "--event", "pull_request",
+            "--limit", "1", "--json", "databaseId", "--jq", ".[0].databaseId // \"\"",
+            echo=False,
+        )  # fmt: skip
+
+    run_id = poll(validation_run, bool, timeout=300)
+    if not run_id:
+        check(failures, "PR Validation runs on Renovate's typos PR", False, "no run")
+        return
+    conclusion = wait_for_run(repo, int(run_id))
+    check(
+        failures,
+        "PR Validation passes on Renovate's typos PR",
+        conclusion == "success",
+        conclusion,
+    )
+    check(
+        failures,
+        "Renovate's typos PR runs prek on every file",
+        PREK_ALL_FILES_MESSAGE in step_log(repo, int(run_id), "Run Prek Tests"),
+        f"run {run_id}'s Run Prek Tests log doesn't say so",
+    )
+    title_check = step_conclusion(
+        repo, int(run_id), "Check PR Title is a Conventional Commit"
+    )
+    check(
+        failures,
+        "Renovate's typos PR skips the PR title check",
+        title_check == "skipped",
+        f"its conclusion was {title_check!r}",
+    )
+
+
+# The contributions the template credits the author for on first copy.
+AUTHOR_CONTRIBUTIONS = {"code", "maintenance", "doc", "infra", "test"}
+
+
+def check_all_contributors(
+    repo: str, dest: str, login: str, failures: list[str]
+) -> None:
+    """Check the author's All Contributors credit, then that the bot answers a comment.
+
+    Asks the bot, on the Template Setup Checklist issue, to add a contribution the
+    template doesn't credit, so its PR has something to add.
+    """
+    step("Checking All Contributors")
+    run("git", "checkout", "main", cwd=dest)
+    run("git", "pull", cwd=dest)
+    rc = json.loads(Path(dest, ".all-contributorsrc").read_text(encoding="utf-8"))
+    credited = next(
+        (c for c in rc.get("contributors") or [] if c.get("login") == login), {}
+    )
+    check(
+        failures,
+        "All Contributors credits the author for code, maintenance, docs, infra, tests",
+        set(credited.get("contributions") or []) == AUTHOR_CONTRIBUTIONS,
+        f"{login}'s contributions: {credited.get('contributions')}",
+    )
+    readme = Path(dest, "README.md").read_text(encoding="utf-8")
+    contributors = readme.partition("ALL-CONTRIBUTORS-LIST:START")[2]
+    check(
+        failures,
+        "README.md's Contributors section credits the author",
+        f"https://github.com/{login}" in contributors,
+        "the Contributors section doesn't link the author",
+    )
+    issue = gh_value(
+        "issue", "list", "--repo", repo,
+        "--search", "Template Setup Checklist in:title",
+        "--json", "number", "--jq", ".[0].number // \"\"",
+    )  # fmt: skip
+    if not issue:
+        check(failures, "the Template Setup Checklist issue exists", False)
+        return
+    run(
+        "gh", "issue", "comment", issue, "--repo", repo,
+        "--body", f"@all-contributors please add @{login} for ideas",
+    )  # fmt: skip
+
+    def ideas_pr(prs: list[dict]) -> bool:
+        return any("ideas" in p["title"].lower() for p in prs)
+
+    prs = poll(lambda: app_prs(repo, "allcontributors"), ideas_pr, timeout=600)
+    check(
+        failures,
+        "the All Contributors bot opens a PR for a comment",
+        ideas_pr(prs),
+        f"its open PRs: {[p['title'] for p in prs]}",
+    )
+
+
 def assert_pr_blocked(repo: str, pr_url: str, reason: str, failures: list[str]) -> str:
     """Poll a PR's checks to completion, then assert they failed and merge is blocked.
 
@@ -1903,6 +2092,8 @@ def main() -> None:
     check_abandoned_dependencies(repo_a, failures_a)
     check_broken_link_fails(repo_a, dest_a, failures_a)
     check_prerelease_flow(repo_a, dest_a, failures_a)
+    check_renovate_app(repo_a, failures_a)
+    check_all_contributors(repo_a, dest_a, login, failures_a)
 
     old_ref = latest_stable_tag(args.source)
     heading(
