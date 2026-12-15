@@ -11,7 +11,9 @@ on:
         default: all
         options:
           - all
+{%- if template_update_alerts %}
           - copier_update_check
+{%- endif %}
           - repo_health_check
           - abandoned_dependencies
 
@@ -21,6 +23,7 @@ env:
 # Independent jobs, so one failing doesn't skip the others. A scheduled run has no
 # inputs, so it runs every job.
 jobs:
+{%- if template_update_alerts %}
   copier-update-check:
     if: github.event_name == 'schedule' || contains(fromJSON('["all", "copier_update_check"]'), inputs.job)
     name: Copier Update Check
@@ -72,6 +75,7 @@ jobs:
             -t "$GITHUB_REPOSITORY Template Update Available" \
             -b "Repository $GITHUB_REPOSITORY has a new template update available.<br><br>Current version is $CURRENT_VERSION, latest version is $LATEST_VERSION." \
             "$APPRISE_URL"
+{%- endif %}
   repo-health-check:
     if: github.event_name == 'schedule' || contains(fromJSON('["all", "repo_health_check"]'), inputs.job)
     name: Repo Health Check

@@ -739,6 +739,14 @@ code_coverage:
   help: Publish code coverage through Codecov (GitHub) or Azure Pipelines (Azure DevOps). This publishes a Cobertura coverage.xml from the repo root; your test command produces it.
   default: false
 
+template_update_alerts:
+  type: bool
+  help: |-
+    Send a notification through Apprise when the parent template publishes a new release? No leaves out Monthly Maintenance's Copier Update Check job, for a project that doesn't keep up with the template; you can still run `mise run copier-update` whenever you choose.
+  default: true
+
+# A GitHub project with neither update alerts nor code coverage reads no secrets, so it
+# isn't asked, and keeps the default.
 secrets_store:
   type: str
   help: |-
@@ -747,6 +755,7 @@ secrets_store:
     - Platform Secrets
     - Azure Key Vault
   default: Platform Secrets
+  when: "{{ developer_platform == 'Azure DevOps' or template_update_alerts or code_coverage }}"
 
 # Defaults to no on a new copy and to yes for an existing project, which got these PRs
 # before this question existed, so every existing project answers it once on its next
@@ -951,16 +960,16 @@ using_key_vault:
     {%- endif %}
   when: false
 
-# The secrets CI reads from Key Vault, by the names the workflows and pipelines expect.
+# The secrets CI reads, by the names the workflows and pipelines expect, whether from
+# Key Vault or the platform's own secrets. Azure DevOps always needs both: its Renovate
+# job notifies through Apprise too.
 key_vault_secrets:
   type: yaml
   default: |-
     {%- if developer_platform == 'Azure DevOps' -%}
       [APPRISE_URL, GITHUB_COM_TOKEN]
-    {%- elif code_coverage -%}
-      [APPRISE_URL, CODECOV_TOKEN]
     {%- else -%}
-      [APPRISE_URL]
+      [{{ ((['APPRISE_URL'] if template_update_alerts else []) + (['CODECOV_TOKEN'] if code_coverage else [])) | join(', ') }}]
     {%- endif %}
   when: false
 
@@ -1025,7 +1034,7 @@ setup_checklist:
     {%- if using_key_vault %}
     - [ ] Give CI access to your Azure Key Vault{% if using_github %} through an Entra app with federated credentials{% else %} through a workload identity service connection{% endif %}, and fill in {{ '.github/actions/key-vault-settings/action.yml' if using_github else '.azurepipelines/templates/key-vault-settings.yml' }}: see {{ parent_template_docs_url }}secret-management/azure-key-vault{{ parent_template_docs_suffix }}.
     - [ ] Add the secrets to the vault: {{ key_vault_secrets | join(', ') }}, each under its name in {{ '.github/actions/key-vault-settings/action.yml' if using_github else '.azurepipelines/templates/key-vault-settings.yml' }}. See {{ parent_template_docs_url }}reference/token-permissions{{ parent_template_docs_suffix }} for each value.
-    {%- else %}
+    {%- elif key_vault_secrets %}
     - [ ] Set the required secrets: run `mise run provision-secrets`, or see {{ parent_template_docs_url }}secret-management/platform-secrets{{ parent_template_docs_suffix }}.
     {%- endif %}
     {%- if using_github %}
@@ -1495,12 +1504,11 @@ _message_after_copy: |-
     - {{ name }}
   {%- endfor %}
   See {{ parent_template_docs_url }}secret-management/azure-key-vault{{ parent_template_docs_suffix }}.
-  {%- elif using_github -%}
+  {%- elif using_github and key_vault_secrets -%}
   Before CI works, add these GitHub Actions secrets (Settings > Secrets and variables > Actions):
-    - APPRISE_URL
-  {%- if code_coverage %}
-    - CODECOV_TOKEN
-  {%- endif %}
+  {%- for name in key_vault_secrets %}
+    - {{ name }}
+  {%- endfor %}
   Run `mise run provision-secrets`, or see {{ parent_template_docs_url }}secret-management/platform-secrets{{ parent_template_docs_suffix }} to set them by hand.
   {%- elif using_azdo -%}
   Before CI works, set these as secret variables on the pipelines that use them:
