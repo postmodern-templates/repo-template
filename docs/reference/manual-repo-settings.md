@@ -11,11 +11,13 @@
     in the GitHub UI as described here. `.github/settings.yml` holds the exact values; where this
     page and the file differ, the file is right.
 
-    ### Description and Homepage
+    ### Description, Homepage, and Topics
 
     On the repo's main page, edit **About** (the gear icon) and set the description to your
     `project_description` answer. For a public repo publishing docs to GitHub Pages, also set the
-    website to the docs site (`https://<owner>.github.io/<repo>/`).
+    website to the docs site (`https://<owner>.github.io/<repo>/`). For a Template project, add the
+    topics `ci-cd`, `copier-template`, and `template`, which mark it as a Copier template in
+    GitHub's topic search.
 
     ### Labels
 
