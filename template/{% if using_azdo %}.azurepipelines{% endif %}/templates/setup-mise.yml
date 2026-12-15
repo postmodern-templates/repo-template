@@ -23,7 +23,14 @@ steps:
       # share by IP; when it isn't defined, Azure Pipelines passes the literal
       # macro text, so that's treated as unset.
       case "$GITHUB_TOKEN" in ''|'$('*) unset GITHUB_TOKEN ;; esac
-      mise install
+      # As jdx/mise-action does on GitHub: with a lockfile, install exactly what it
+      # records, and fail on a pin it lacks instead of relocking.
+      args=()
+      if [ -f mise.lock ]; then
+        args+=(--locked)
+      fi
+      echo "mise install ${args[*]}"
+      mise install "${args[@]}"
     displayName: Run 'mise install'
     env:
       GITHUB_TOKEN: $(GITHUB_COM_TOKEN)

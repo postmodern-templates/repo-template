@@ -91,7 +91,9 @@ the build validation policy starts this pipeline. The run for Repo A's setup PR 
 coverage from the `coverage.xml` that PR commits. The run for Renovate's typos PR passes, runs
 prek on every file, and skips its **Check PR Title is a Conventional Commit** step.*
 
-Nothing left to check for Repo A.
+- [ ] In any PR Validation run, the **Run 'mise install'** step's log shows
+  `mise install --locked`: Repo A's first commit includes `mise.lock` and `mise.ci.lock`, so
+  mise installs exactly the versions and checksums they record.
 
 ### Release (Auto) - Prepare & Publish Release
 
@@ -137,7 +139,14 @@ Nothing left to check before updating.
     `copier-update` task: Repo B starts at a 0.x release, whose task runs a Copier older than
     this template's `_min_copier_version`.
 
-- [ ] The update finishes without an error. Then commit it and open its PR:
+- [ ] The update finishes without an error or the warning "mise couldn't update its
+  lockfiles", and its lockfiles match the pins it wrote:
+
+    ```sh title="In Repo B's clone"
+    MISE_ENV=ci mise lock --check
+    ```
+
+- [ ] Commit the update and open its PR:
 
     ```sh title="In Repo B's clone"
     git add -A

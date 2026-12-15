@@ -1094,6 +1094,28 @@ _tasks:
 {%- endif %}
 {%- raw %}
 
+  # Locks every mise tool on copy and on each update, so mise.lock and mise.ci.lock
+  # match the pins this run wrote; CI installs from them with --locked. It runs
+  # `mise lock` as mise.toml's lock task does, not through `mise run`, which would
+  # install every tool first. MISE_TRUSTED_CONFIG_PATHS trusts the project's config
+  # for this one call, since mise refuses an untrusted one outside a terminal. A
+  # failure doesn't stop Copier: a conflict in mise.toml or a missing mise leaves the
+  # lockfiles for `mise run lock` to update.
+  - command:
+      - "{{ _copier_python }}"
+      - -c
+      - |
+        import os, shutil, subprocess, sys
+
+        hint = "then run `mise run lock` and commit mise.lock, mise.ci.lock, and .mise/locks/."
+        mise = shutil.which("mise")
+        if not mise:
+            print("mise isn't installed, so its lockfiles weren't updated. Install mise, " + hint)
+            sys.exit(0)
+        env = {**os.environ, "MISE_ENV": "ci", "MISE_TRUSTED_CONFIG_PATHS": os.getcwd()}
+        if subprocess.run([mise, "lock"], env=env).returncode:
+            print("mise couldn't update its lockfiles. Resolve any conflict in mise.toml, " + hint)
+
   # Creates GitHub Repo
   - command: >-
       gh repo create

@@ -43,7 +43,16 @@ doesn't, Renovate can't see it; see
 [Adding a Dependency or Tool](development.md#adding-a-dependency-or-tool). If it does, on GitHub check
 that the Renovate app has access to this repo.
 
+**CI fails with `<tool>@<version> is not in the lockfile`.** A pin in `mise.toml` or
+`mise.ci.toml` changed without its lockfile, and CI installs with `--locked`. Run
+`mise run lock`, then commit `mise.lock`, `mise.ci.lock`, and `.mise/locks/`.
+
 ## Template updates
 
 **`copier update` fails while rendering your project's old version.** See
 [Updating from the Parent Template](updating-from-template.md#troubleshooting).
+
+**`copier update` says mise couldn't update its lockfiles.** The update locks every mise tool
+after it merges, which fails while `mise.toml` or `mise.ci.toml` has a conflict, or without
+mise installed. Resolve any conflict, then run `mise run lock` and commit the lockfiles with
+the update.
