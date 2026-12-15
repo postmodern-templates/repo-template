@@ -299,3 +299,9 @@ jobs:
             displayName: Check for Broken Links
             env:
               GITHUB_TOKEN: $(GITHUB_COM_TOKEN)
+          # Fails on any OSV.dev advisory against a tool version mise.toml or mise.ci.toml
+          # pins, including tools Renovate's vulnerability alerts don't cover, and on an
+          # advisory with no fixed release yet. Runs even when the link check fails.
+          - bash: mise audit
+            displayName: Check Tools for Vulnerabilities
+            condition: succeededOrFailed()

@@ -90,6 +90,13 @@ jobs:
         env:
           GITHUB_TOKEN: {% raw %}${{ secrets.GITHUB_TOKEN }}{% endraw %}
         run: mise x -- lychee --no-progress -c .config/lychee.toml .
+      # Fails on any OSV.dev advisory against a tool version mise.toml or mise.ci.toml
+      # pins, including tools Renovate's vulnerability alerts don't cover, and on an
+      # advisory with no fixed release yet. Runs even when the link check fails.
+      - name: Check Tools for Vulnerabilities
+        if: {% raw %}${{ !cancelled() }}{% endraw %}
+        shell: bash
+        run: mise audit
   {#- The archived-repository check (gh api in "Open and Close Issues") stands in for
       one Renovate lacks; drop it once Renovate's report carries that state:
       https://github.com/postmodern-templates/repo-template/issues/1436 #}
