@@ -124,7 +124,7 @@ def _check_hook_tools_available(prek_toml: Path, mise_toml: Path) -> list[str]:
 
     prek.toml.jinja gates each hook on the same condition as its tool's entry in
     mise.toml.jinja (ruff-check and ruff-format on `is_template`, jactionlint on
-    `is_template or using_github`), so every hook present in a render must have its
+    `covers_github`), so every hook present in a render must have its
     tool, without guessing whether the hook would match a file. This catches a tool
     missing from mise.toml for one answer combination, such as jactionlint for an Azure
     DevOps Template project. Each hook names its tool as mise.toml does, so `mise x`

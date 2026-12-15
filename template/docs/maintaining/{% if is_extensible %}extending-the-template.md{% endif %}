@@ -57,7 +57,9 @@ applies to all combinations or is gated to the ones it belongs to:
 
 - **`developer_platform`** (`GitHub` / `Azure DevOps`): most capabilities exist on both
   platforms. A GitHub Actions workflow has an Azure Pipelines counterpart, a GitHub secret has
-  a pipeline variable, and so on. `using_github` and `using_azdo` gate the differences.
+  a pipeline variable, and so on. `covers_github` and `covers_azdo` gate the differences.
+  Each is true for a project on that platform and for every template, since a template
+  carries both platforms' files for its projects to choose from.
 - **`project_type`** (`Template` / `Standard`): `is_template` gates what only a Copier template
   needs (the `template/` subtree, the integration test scripts, this page), and `is_standard`
   is its complement. Whether your template keeps this axis is the decision above.

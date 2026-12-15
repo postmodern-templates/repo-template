@@ -4,11 +4,11 @@
     "astral-sh.ty",{% endif %}
 {%- if using_ruff %}
     "charliermarsh.ruff",{% endif %}
-{%- if is_template or (is_standard and using_github) %}
+{%- if covers_github %}
     "github.vscode-github-actions",{% endif %}
     "hverlin.mise-vscode",
     "maptz.regionfolder",
-{%- if is_template or (is_standard and using_azdo) %}
+{%- if covers_azdo %}
     "ms-azure-devops.azure-pipelines",{% endif %}
 {%- if is_template %}
     "ms-python.debugpy",

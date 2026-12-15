@@ -2,6 +2,8 @@
 # See https://prek.j178.dev for more information.
 #:schema https://www.schemastore.org/prek.json
 
+# stage_fixed, on the hooks that only reformat, needs prek 0.6.0.
+minimum_prek_version = "0.6.0"
 default_install_hook_types = ["pre-commit", "commit-msg"]
 # mise writes its lockfiles and .mise/locks/; formatting or linting them would only fight it.
 exclude = '(\.copier\-answers\.yml|CHANGELOG\.md|docs-site/.*|mise(\.[\w-]+)*\.lock|\.mise/locks/.*)'
@@ -12,7 +14,7 @@ exclude = '(\.copier\-answers\.yml|CHANGELOG\.md|docs-site/.*|mise(\.[\w-]+)*\.l
 # mise.lock, which stops the commit.
 [[repos]]
 repo = "local"
-{%- if is_template or using_github %}
+{%- if covers_github %}
 
 [[repos.hooks]]
 id = "jactionlint"
@@ -100,6 +102,7 @@ entry = "mise x ruff -- ruff format --force-exclude"
 args = ["--config", ".config/ruff.toml"]
 types_or = ["python", "pyi", "jupyter"]
 require_serial = true
+stage_fixed = true
 {%- endif %}
 
 [[repos.hooks]]
@@ -136,6 +139,7 @@ language = "system"
 entry = "mise x aqua:tombi-toml/tombi -- tombi format"
 types = ["toml"]
 require_serial = true
+stage_fixed = true
 
 [[repos.hooks]]
 id = "tombi-lint"
@@ -155,6 +159,9 @@ args = ["-c", ".config/typos.toml", "--write-changes", "--force-exclude"]
 types = ["text"]
 stages = ["pre-commit", "commit-msg"]
 
+# stage_fixed adds a hook's fixes to the commit that triggered them, so a commit needs no
+# second `git add`. Only hooks that change formatting, never content, set it; the linters'
+# and typos' fixes stay unstaged for review. A manual `prek run` never stages fixes.
 [[repos]]
 repo = "builtin"
 
@@ -163,16 +170,20 @@ id = "check-merge-conflict"
 
 [[repos.hooks]]
 id = "end-of-file-fixer"
+stage_fixed = true
 
 [[repos.hooks]]
 id = "fix-byte-order-marker"
+stage_fixed = true
 
 [[repos.hooks]]
 id = "mixed-line-ending"
 args = ["--fix=lf"]
+stage_fixed = true
 
 [[repos.hooks]]
 id = "trailing-whitespace"
+stage_fixed = true
 
 [[repos.hooks]]
 id = "check-case-conflict"
