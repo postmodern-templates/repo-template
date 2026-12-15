@@ -25,8 +25,6 @@ import re
 import shutil
 import sys
 import time
-import urllib.error
-import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
@@ -61,7 +59,9 @@ from repo_edits import (
     remove_clones,
     repo_b_clone,
     source_head,
+    template_docs_root,
 )
+from web_checks import broken_images, broken_links, fetch_text, fetch_until, links
 
 # Default `gh auth login` scopes cover both; see the Secrets and Tokens docs page.
 REQUIRED_SCOPES = ("repo", "workflow")
@@ -866,6 +866,20 @@ def check_coverage_upload(repo: str, run_id: str, failures: list[str]) -> None:
         f"run {run_id}'s log has no 'Upload queued for processing complete'",
     )
 
+    # Codecov processes an accepted upload on its own schedule. Its API answers for a
+    # public repo without a token.
+    report_url = (
+        f"https://api.codecov.io/api/v2/github/{repo.split('/')[0]}/repos/"
+        f"{repo.split('/')[1]}/report/?branch=integration-test/setup"
+    )
+    report = fetch_until(report_url, '"name":"README.md"', timeout=600)
+    check(
+        failures,
+        "Codecov shows a report for the setup branch",
+        '"name":"README.md"' in report,
+        f"{report_url} doesn't list README.md",
+    )
+
 
 def provision_test_secrets(repo: str) -> None:
     """Set placeholder secrets so pipelines gated on their presence can run.
@@ -1614,37 +1628,37 @@ def check_release_flow(repo: str, dest: str, failures: list[str]) -> None:
         )
 
 
-def fetch_text(url: str) -> str:
-    """Fetch a page's text, bypassing caches; "" if the request fails.
+def check_setup_links_and_images(
+    repo: str, dest: str, source: str, failures: list[str]
+) -> None:
+    """Check the setup checklist issue's links open and README.md's images load.
 
-    Returns:
-        The response body, decoded as UTF-8.
-
+    Whether each checklist item applies, and how the badges look, stay in the runbook.
     """
-    request = urllib.request.Request(  # noqa: S310 - always an https:// Pages URL
-        f"{url}?nocache={time.time_ns()}", headers={"Cache-Control": "no-cache"}
+    step("Checking the setup checklist's links and README.md's images")
+    body = gh_value(
+        "issue", "list", "--repo", repo,
+        "--search", "Template Setup Checklist in:title",
+        "--json", "body", "--jq", ".[0].body // \"\"",
+        echo=False,
+    )  # fmt: skip
+    urls = links(body)
+    problems = broken_links(urls, template_docs_root(source))
+    check(
+        failures,
+        "every link in the setup checklist opens",
+        bool(urls) and not problems,
+        f"links: {urls}; broken: {problems}",
     )
-    try:
-        with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
-            return response.read().decode("utf-8", errors="replace")
-    except (urllib.error.URLError, TimeoutError):
-        return ""
-
-
-def fetch_until(url: str, expected: str, *, timeout: int = 600) -> str:
-    """Poll a page until it contains `expected`, as a Pages deployment propagates.
-
-    Returns:
-        The page's last text, whether or not it contains `expected`.
-
-    """
-    print(f"Waiting for {url} to show {expected!r}...")
-    deadline = time.time() + timeout
-    text = fetch_text(url)
-    while expected not in text and time.time() < deadline:
-        time.sleep(15)
-        text = fetch_text(url)
-    return text
+    run("git", "checkout", "main", cwd=dest)
+    run("git", "pull", cwd=dest)
+    problems = broken_images(Path(dest, "README.md"))
+    check(
+        failures,
+        "every image in README.md loads",
+        not problems,
+        f"broken: {problems}",
+    )
 
 
 def check_docs_publish(repo: str, dest: str, failures: list[str]) -> None:
@@ -2081,6 +2095,7 @@ def main() -> None:
         edit=prepare_repo_a(args.source),
     )
     check_coverage_upload(repo_a, setup_run, failures_a)
+    check_setup_links_and_images(repo_a, dest_a, args.source, failures_a)
     check_copier_update_check(repo_a, failures_a, expect_update_available=False)
     check_noop_update(dest_a, commit, failures_a)
     check_bad_title_blocks_merge(repo_a, dest_a, failures_a)

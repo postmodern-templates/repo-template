@@ -55,13 +55,11 @@ A copy at `HEAD`, with `code_coverage` on.
 ### After First Setup
 
 *Automated: a bad PR title fails PR Validation, the branch policy blocks completing it, and
-Project Administrators can bypass the policy.*
+Project Administrators can bypass the policy. Each link in the setup checklist opens, and each
+image README.md embeds loads, badges included.*
 
 - [ ] Each item in the setup checklist (repeated under Repo A in the run's summary) applies to
-  an Azure DevOps project, and each link in it opens.
-- [ ] The badges at the top of README.md render, with no broken images.
-- [ ] README.md shows `docs/assets/images/readme-logo.png` and
-  `docs/assets/images/readme-screenshot.png`.
+  an Azure DevOps project.
 
 ### Maint (Auto) - Monthly Maintenance
 

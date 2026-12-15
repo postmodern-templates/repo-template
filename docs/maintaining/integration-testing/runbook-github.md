@@ -53,13 +53,11 @@ its homepage, `https://<owner>.github.io/<repo>/`.
 
 ### After First Setup
 
-*Automated: a bad PR title fails PR Validation, and branch protection blocks merging it.*
+*Automated: a bad PR title fails PR Validation, and branch protection blocks merging it. Each
+link in the **Template Setup Checklist** issue opens, and each image README.md embeds loads,
+badges included.*
 
-- [ ] Each item in the **Template Setup Checklist** issue applies to a GitHub project, and each
-  link in it opens.
-- [ ] The badges at the top of README.md render, with no broken images.
-- [ ] README.md shows `docs/assets/images/readme-logo.png` and
-  `docs/assets/images/readme-screenshot.png`.
+- [ ] Each item in the **Template Setup Checklist** issue applies to a GitHub project.
 
 ### Maint (Auto): Monthly Maintenance
 
@@ -105,13 +103,11 @@ Nothing left to check for Repo A.
 
 *Automated: a bad PR title fails, a failing test suite fails and blocks the merge, and the
 **Upload Coverage to Codecov** step uploads the `coverage.xml` that Repo A's setup PR commits,
-which Codecov accepts. The PR Validation run for Renovate's typos PR passes, runs prek on every
-file, and skips its **Check PR Title is a Conventional Commit** step.*
+which Codecov accepts and processes into a report for the `integration-test/setup` branch. The
+PR Validation run for Renovate's typos PR passes, runs prek on every file, and skips its **Check
+PR Title is a Conventional Commit** step.*
 
-- [ ] Repo A's page on Codecov, `https://app.codecov.io/gh/` followed by Repo A's **Name** from
-  the summary, shows a report for `README.md` on the `integration-test/setup` branch: Codecov
-  processed the upload it accepted. PR Validation uploads only from PRs, so `main`, the page's
-  default branch, has no report.
+Nothing left to check for Repo A.
 
 ### Release (Auto): Prepare/Publish Release
 
