@@ -59,6 +59,8 @@ update.
   each prompt to accept the default:
 
     ```sh title="In Repo B's clone"
+    git switch main
+    git pull
     git switch -C integration-test/copier-update
     mise x -- uvx --refresh --from copier@latest --with jinja2-shell-extension copier update --answers-file .config/copier-answers.yml --skip-answered --trust --vcs-ref=HEAD
     ```
@@ -74,12 +76,19 @@ update.
     MISE_ENV=ci mise lock --check
     ```
 
-- [ ] Commit the update and open its PR:
+- [ ] Install the updated tools, so their installs update the lockfiles now, not in the commit
+  hooks, which would stop the commit:
 
     ```sh title="In Repo B's clone"
-    git add -A
-    git commit -m "chore: copier update"
-    git push -u origin integration-test/copier-update
+    mise install
+    ```
+
+- [ ] Commit the update and open its PR. Each command runs only if the one before it succeeded:
+
+    ```sh title="In Repo B's clone"
+    git add -A &&
+    git commit -m "chore: copier update" &&
+    git push -u origin integration-test/copier-update &&
     az repos pr create --source-branch integration-test/copier-update --target-branch main --title "chore: copier update" --merge-commit-message "chore: copier update" --auto-complete true --squash true --delete-source-branch true
     ```
 
