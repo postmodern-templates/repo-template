@@ -978,6 +978,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#maint-auto-relock-mise-on-renovate-branches" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Maint (Auto): Relock mise on Renovate Branches
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#maint-auto-all-contributors" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1565,6 +1576,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#maint-auto-relock-mise-on-renovate-branches" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Maint (Auto): Relock mise on Renovate Branches
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#maint-auto-all-contributors" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1877,13 +1899,21 @@ Links</strong> step names that link.</em></p>
 <h3 id="maint-auto-renovate">Maint (Auto): Renovate<a class="headerlink" href="#maint-auto-renovate" title="Permanent link">&para;</a></h3>
 <p>On GitHub, Renovate runs as the <a href="https://github.com/apps/renovate">Renovate GitHub App</a>, outside
 this repo's CI, so there's nothing to dispatch.</p>
-<p><em>Automated: Repo A's setup merge lifted its Renovate schedule and pinned an old typos, a
-vulnerable <code>jinja2==2.11.2</code>, and an abandoned <code>pytest-runner</code>. Renovate then opens a
-<strong>Dependency Dashboard</strong> issue that lists <code>pytest-runner</code> under <strong>Abandoned Dependencies</strong>, a
-PR bumping typos, and a PR fixing jinja2 whose title ends in <code>[security]</code>.</em></p>
+<p><em>Automated: Repo A's setup merge lifted its Renovate schedule and pinned an old typos, an old
+<code>jinja2-shell-extension</code> in copier's <code>with</code> list, a vulnerable <code>jinja2==2.11.2</code>, and an
+abandoned <code>pytest-runner</code>. Renovate then opens a <strong>Dependency Dashboard</strong> issue that lists
+<code>pytest-runner</code> under <strong>Abandoned Dependencies</strong>, a PR bumping typos, a PR bumping
+<code>jinja2-shell-extension</code>, and a PR fixing jinja2 whose title ends in <code>[security]</code>.</em></p>
 <ul class="task-list">
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Repo A's <strong>Settings &gt; GitHub Apps</strong> lists Renovate.</li>
 </ul>
+<h3 id="maint-auto-relock-mise-on-renovate-branches">Maint (Auto): Relock mise on Renovate Branches<a class="headerlink" href="#maint-auto-relock-mise-on-renovate-branches" title="Permanent link">&para;</a></h3>
+<p><em>Automated: the workflow runs and succeeds on Renovate's typos and <code>jinja2-shell-extension</code> PRs.
+Only a custom regex manager tracks <code>jinja2-shell-extension</code>, so Renovate leaves mise.lock
+stale there, and the workflow commits <code>chore(deps): relock mise tools</code> to its branch. On each
+PR, the PR Validation run on the head commit, started by workflow_dispatch after a relock,
+passes and reports the <code>tests</code> check the merge requires.</em></p>
+<p>Nothing left to check for Repo A.</p>
 <h3 id="maint-auto-all-contributors">Maint (Auto): All Contributors<a class="headerlink" href="#maint-auto-all-contributors" title="Permanent link">&para;</a></h3>
 <p><em>Automated: README.md's Contributors section credits you for code, maintenance,
 documentation, infrastructure, and tests. The run comments <code>@all-contributors please add @&lt;you&gt;
@@ -1899,12 +1929,9 @@ run published, and the site root serves it.</em></p>
 <strong>Upload Coverage to Codecov</strong> step uploads the <code>coverage.xml</code> that Repo A's setup PR commits,
 which Codecov accepts and processes into a report for the <code>integration-test/setup</code> branch. The
 PR Validation run for Renovate's typos PR passes, runs prek on every file, and skips its <strong>Check
-PR Title is a Conventional Commit</strong> step.</em></p>
-<ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> In any PR Validation run, the <strong>Run jdx/mise-action</strong> step's log shows
-  <code>mise install --locked</code>: Repo A's first commit includes <code>mise.lock</code> and <code>mise.ci.lock</code>, so
-  mise installs exactly the versions and checksums they record.</li>
-</ul>
+PR Title is a Conventional Commit</strong> step. The runs on Renovate's PRs install mise with
+<code>--locked</code>.</em></p>
+<p>Nothing left to check for Repo A.</p>
 <h3 id="release-auto-preparepublish-release">Release (Auto): Prepare/Publish Release<a class="headerlink" href="#release-auto-preparepublish-release" title="Permanent link">&para;</a></h3>
 <p><em>Automated: a docs-only commit releases nothing, a <code>feat:</code> commit opens a release PR with the
 bumped version in its title, and merging that PR creates a tag and a GitHub Release.</em></p>

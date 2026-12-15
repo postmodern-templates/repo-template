@@ -1826,13 +1826,16 @@ image README.md embeds loads, badges included.</em></p>
 <p><em>Automated: the run starts each of the pipeline's three jobs alone, through its <strong>Job to run</strong>
 parameter, and each succeeds. The Copier Update Check job's <strong>Check for Template Updates</strong> step
 reports no update available, since this repo is at <code>HEAD</code>. The Repo Health Check job completes
-clean. The Renovate job, with Repo A's Renovate schedule lifted, typos pinned to an old release,
-<code>jinja2==2.11.2</code> and <code>pytest-runner==6.0.1</code> pinned in <code>requirements.txt</code>, and your GitHub token
-set as <code>GITHUB_COM_TOKEN</code>, opens a PR bumping typos and a <code>[security]</code> PR fixing jinja2 from
-Renovate's OSV alerts, and its <strong>Notify of Abandoned Dependencies</strong> step names <code>pytest-runner</code>,
-whose repository is archived. On a branch whose README.md adds a link to
-<code>https://httpbin.org/status/404</code>, the Repo Health Check job fails, and its <strong>Check for Broken
-Links</strong> step names that link.</em></p>
+clean. The Renovate job, with Repo A's Renovate schedule lifted, typos and copier's
+<code>jinja2-shell-extension</code> extra pinned to old releases, <code>jinja2==2.11.2</code> and
+<code>pytest-runner==6.0.1</code> pinned in <code>requirements.txt</code>, and your GitHub token set as
+<code>GITHUB_COM_TOKEN</code>, opens a PR bumping typos, a PR bumping <code>jinja2-shell-extension</code>, and a
+<code>[security]</code> PR fixing jinja2 from Renovate's OSV alerts, and its <strong>Notify of Abandoned
+Dependencies</strong> step names <code>pytest-runner</code>, whose repository is archived. Only a custom regex
+manager tracks <code>jinja2-shell-extension</code>, so PR Validation passes on its PR only because
+<code>renovate.json</code>'s <code>postUpgradeTasks</code> relocked mise in Renovate's commit. On a branch whose
+README.md adds a link to <code>https://httpbin.org/status/404</code>, the Repo Health Check job fails, and
+its <strong>Check for Broken Links</strong> step names that link.</em></p>
 <p>Nothing left to check for Repo A.</p>
 <h3 id="docs-auto-zensical-build-commit">Docs (Auto) - Zensical Build &amp; Commit<a class="headerlink" href="#docs-auto-zensical-build-commit" title="Permanent link">&para;</a></h3>
 <p><em>Automated: a docs change merged through a PR starts this pipeline, which opens a PR from
@@ -1843,12 +1846,10 @@ Links</strong> step names that link.</em></p>
 A push to an open PR starts a second PR Validation run: Azure Repos has no PR trigger, so only
 the build validation policy starts this pipeline. The run for Repo A's setup PR publishes code
 coverage from the <code>coverage.xml</code> that PR commits. The run for Renovate's typos PR passes, runs
-prek on every file, and skips its <strong>Check PR Title is a Conventional Commit</strong> step.</em></p>
-<ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> In any PR Validation run, the <strong>Run 'mise install'</strong> step's log shows
-  <code>mise install --locked</code>: Repo A's first commit includes <code>mise.lock</code> and <code>mise.ci.lock</code>, so
-  mise installs exactly the versions and checksums they record.</li>
-</ul>
+prek on every file, and skips its <strong>Check PR Title is a Conventional Commit</strong> step. The run for
+Renovate's <code>jinja2-shell-extension</code> PR passes, and its <strong>Run 'mise install'</strong> step installs with
+<code>--locked</code>.</em></p>
+<p>Nothing left to check for Repo A.</p>
 <h3 id="release-auto-prepare-publish-release">Release (Auto) - Prepare &amp; Publish Release<a class="headerlink" href="#release-auto-prepare-publish-release" title="Permanent link">&para;</a></h3>
 <p><em>Automated: a docs-only commit releases nothing, a <code>feat:</code> commit opens a release PR with the
 bumped version in its title, and merging that PR creates a tag. A <code>fix:</code> merge right after that
