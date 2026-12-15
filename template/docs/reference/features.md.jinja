@@ -86,7 +86,7 @@ Build your own template from this one; it can keep receiving this template's upd
 {%- endif %}
 - `mise run renovate-lookup`, a local Renovate dry run that shows which dependencies it detects before you push
 - Locked tool installs: `mise.lock` records each mise tool's download and checksum, CI installs with `--locked`, and each Renovate PR is relocked before it's validated{% if is_template %} (by a workflow on GitHub, by Renovate's own run on Azure DevOps){% endif %}
-- A monthly repo health check that link-checks the whole repo
+- A monthly repo health check that link-checks the whole repo and checks each pinned tool version against [OSV.dev](https://osv.dev/) with `mise audit`
 {%- if covers_github %}
 - {% if is_template %}On GitHub, each{% else %}Each{% endif %} scheduled workflow re-enables itself on each scheduled run, so GitHub doesn't disable it after 60 days without repo activity
 {%- endif %}

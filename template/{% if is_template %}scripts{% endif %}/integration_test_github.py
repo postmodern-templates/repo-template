@@ -1108,8 +1108,8 @@ def check_repo_health_check(repo: str, failures: list[str]) -> None:
     """Run Monthly Maintenance's Repo Health Check job and confirm it completes clean.
 
     workflow-keepalive is gated `if: github.event_name == 'schedule'`, so a manual
-    dispatch here only exercises the link check; that's covered by the overall
-    run conclusion.
+    dispatch here only exercises the link check and the tool vulnerability audit;
+    the overall run conclusion covers both.
     """
     step("Checking Maint (Auto): Monthly Maintenance's Repo Health Check")
     run_id = monthly_maintenance_run(repo, "repo_health_check")
