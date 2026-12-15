@@ -5,7 +5,7 @@ Personal Access Token: CI runs as each platform's built-in identity (`GITHUB_TOK
 `$(System.AccessToken)`), and repo setup uses your own CLI session.
 
 ## CLI Session
-{%- if is_template or using_github %}
+{%- if covers_github %}
 
 === "GitHub"
 
@@ -13,7 +13,7 @@ Personal Access Token: CI runs as each platform's built-in identity (`GITHUB_TOK
     logged in via `gh auth login`. That session needs the `repo` and `workflow` scopes, which
     `gh auth login` grants by default. Check with `gh auth status`.
 {%- endif %}
-{%- if is_template or using_azdo %}
+{%- if covers_azdo %}
 
 === "Azure DevOps"
 
@@ -36,7 +36,7 @@ notifies when that succeeds or PR validation fails{% endif %}.
 It's an [Apprise](https://github.com/caronc/apprise) URL for wherever the notifications should go:
 email, Slack, Discord, ntfy, Pushover, or one of 80+ other services. Apprise's docs give each
 service's URL format.
-{%- if is_template or using_azdo %}
+{%- if covers_azdo %}
 
 ### GITHUB_COM_TOKEN
 
@@ -49,7 +49,7 @@ unauthenticated rate limit by IP, so a run without a token can fail on a 403. Cr
 account, then store it.{% if is_template or using_key_vault %} {% if is_template %}With Azure Key
 Vault, it's required{% else %}It's required{% endif %}: every pipeline reads it from the vault, and fails without it.{% endif %}
 {%- endif %}
-{%- if is_template or (using_github and code_coverage) %}
+{%- if covers_github and (is_template or code_coverage) %}
 
 ### CODECOV_TOKEN
 

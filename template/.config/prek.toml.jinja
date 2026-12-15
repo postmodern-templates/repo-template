@@ -10,7 +10,7 @@ exclude = '(\.copier\-answers\.yml|CHANGELOG\.md|docs-site/.*|mise(\.[\w-]+)*\.l
 
 [[repos]]
 repo = "local"
-{%- if is_template or using_github %}
+{%- if covers_github %}
 
 [[repos.hooks]]
 id = "jactionlint"

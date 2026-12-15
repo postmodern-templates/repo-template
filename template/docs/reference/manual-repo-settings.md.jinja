@@ -1,5 +1,5 @@
 # Manual Repo Settings
-{%- if is_template or using_github %}
+{%- if covers_github %}
 
 === "GitHub"
 
@@ -94,7 +94,7 @@
     sets them by hand. In **Settings > Advanced Security > Dependabot**, turn on **Malware
     alerts**, so GitHub warns when a dependency is a known malicious package.
 {%- endif %}
-{%- if is_template or using_azdo %}
+{%- if covers_azdo %}
 
 === "Azure DevOps"
 
