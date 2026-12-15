@@ -76,7 +76,7 @@ Run any of these with `mise run <task>`.
 {%- if using_zensical %}
 | `docs-server` | Serves these docs locally with live reload |
 {%- endif %}
-{%- if is_template or not using_key_vault %}
+{%- if is_template or (not using_key_vault and key_vault_secrets) %}
 | `provision-secrets` | Sets the secrets CI needs, via masked prompts; see [Platform Secrets](../secret-management/platform-secrets.md){% if is_template %} (not with Azure Key Vault){% endif %} |
 {%- endif %}
 | `renovate-lookup` | Runs Renovate locally in dry-run mode to show what it detects, without pushing anything; see [Adding a Dependency or Tool](#adding-a-dependency-or-tool) |

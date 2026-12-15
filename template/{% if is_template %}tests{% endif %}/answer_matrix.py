@@ -85,6 +85,9 @@ ANSWER_MATRIX = [
         # The only entry that keeps Renovate on the parent's dependencies; every other
         # entry is a new copy, which defaults to no.
         "renovate_parent_dependencies": True,
+        # Without code_coverage, this leaves GitHub CI no secrets to read, so
+        # secrets_store isn't asked.
+        "template_update_alerts": False,
     },
     {
         # The Azure DevOps entry that reads secrets from Azure Key Vault; see the GitHub
@@ -122,8 +125,10 @@ ANSWER_MATRIX = [
         "license": "None",
         "zensical_target": "None",
         "releases": False,
-        # The Standard entry that reads Key Vault.
+        # The Standard entry that reads Key Vault, and the Azure DevOps entry without
+        # the Copier Update Check job; APPRISE_URL stays for the Renovate job.
         "secrets_store": "Azure Key Vault",
+        "template_update_alerts": False,
         "_old_tag_overrides": {
             "lifecycle": "Alpha",
             "releases": False,

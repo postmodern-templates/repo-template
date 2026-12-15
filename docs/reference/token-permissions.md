@@ -25,9 +25,9 @@ describes.
 
 ### APPRISE_URL
 
-The Copier update check on both platforms needs a secret or variable named **APPRISE_URL**.
-On Azure DevOps, that check is a job in the Monthly Maintenance pipeline, whose Renovate job
-also notifies when it opens PRs; the docs pipeline needs it too, since it merges its own PR and
+With `template_update_alerts`, the Copier update check on both platforms needs a secret or
+variable named **APPRISE_URL**. On Azure DevOps, the Monthly Maintenance pipeline's Renovate job
+needs it either way, to notify when it opens PRs; the docs pipeline needs it too, since it merges its own PR and
 notifies when that succeeds or PR validation fails.
 It's an [Apprise](https://github.com/caronc/apprise) URL for wherever the notifications should go:
 email, Slack, Discord, ntfy, Pushover, or one of 80+ other services. Apprise's docs give each
