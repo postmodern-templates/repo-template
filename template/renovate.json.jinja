@@ -6,7 +6,7 @@
   "extends": [
     "config:recommended",
     "abandonments:recommended"
-    {%- if is_template or using_github %},
+    {%- if covers_github %},
     "helpers:pinGitHubActionDigests"
     {%- endif %}
   ],
@@ -77,7 +77,7 @@
   "commitBody": "{{ dependency_footer | replace('SUBJECT', 'commitMessage') }}",
   "prFooter": "{{ dependency_footer | replace('SUBJECT', 'prTitle') }}",
   {%- endif %}
-  {%- if is_template or (is_standard and using_azdo) %}
+  {%- if covers_azdo %}
   "azure-pipelines": {
     "enabled": true,
     "managerFilePatterns": [
@@ -345,7 +345,7 @@
     {#- Bundle updates that one passing PR Validation run covers. Each comes after the
         per-tool groups above, so it overrides them for minor and patch updates; a major
         update keeps its own PR. #}
-    {%- if is_template or using_github %}
+    {%- if covers_github %}
     {
       "description": "Group GitHub Actions' minor, patch, and digest updates into one PR. The action depType leaves out mise-action's version input, which Renovate reads as jdx/mise and updates with mise's other pins",
       "matchManagers": ["github-actions"],
@@ -405,7 +405,7 @@
       "groupName": "test dependencies"
     },
     {%- endif %}
-    {%- if is_template or using_azdo %}
+    {%- if covers_azdo %}
     {
       "description": "Use standard major version numbers for Azure Pipelines",
       "matchDatasources": ["azure-pipelines-tasks"],
@@ -503,7 +503,7 @@
       "datasourceTemplate": "github-tags",
       "versioningTemplate": "loose"
     },
-    {%- if is_template or using_azdo %}
+    {%- if covers_azdo %}
     {
       "description": "Manager for the mise version pin in Azure Pipelines' install step, plus mise-action's in .jinja workflows (which the github-actions manager can't parse as YAML)",
       "customType": "regex",
