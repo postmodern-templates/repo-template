@@ -49,7 +49,7 @@ In `scripts/integration_test_github.py`.
 | Abandoned Dependencies opens an issue for `pytest-runner`'s archived repository | `check_abandoned_dependencies()` |
 | On a branch with a broken link, Repo Health Check fails and names the link | `check_broken_link_fails()` |
 | Prerelease runs tag `alpha` and `beta`, and the same label twice at one commit is blocked | `check_prerelease_flow()` |
-| Renovate opens a Dependency Dashboard listing `pytest-runner` as abandoned, PRs bumping typos and `jinja2-shell-extension`, and a `[security]` PR for jinja2 | `check_renovate_app()` |
+| Renovate opens a pinned Dependency Dashboard listing `pytest-runner` as abandoned, PRs bumping typos and `jinja2-shell-extension`, and a `[security]` PR for jinja2 | `check_renovate_app()` |
 | On Renovate's typos PR, PR Validation passes, runs prek on every file, and skips the PR title check | `check_renovate_app()` |
 | On Renovate's PRs, the relock workflow runs and commits a relock where Renovate left mise.lock stale, and PR Validation passes, installs mise `--locked`, and reports the required `tests` check | `check_renovate_pr()` |
 | The author is credited in `.all-contributorsrc` and README.md, and the All Contributors bot opens a PR for a comment | `check_all_contributors()` |
