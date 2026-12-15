@@ -1802,7 +1802,9 @@ applies to all combinations or is gated to the ones it belongs to:</p>
 <ul>
 <li><strong><code>developer_platform</code></strong> (<code>GitHub</code> / <code>Azure DevOps</code>): most capabilities exist on both
   platforms. A GitHub Actions workflow has an Azure Pipelines counterpart, a GitHub secret has
-  a pipeline variable, and so on. <code>using_github</code> and <code>using_azdo</code> gate the differences.</li>
+  a pipeline variable, and so on. <code>covers_github</code> and <code>covers_azdo</code> gate the differences.
+  Each is true for a project on that platform and for every template, since a template
+  carries both platforms' files for its projects to choose from.</li>
 <li><strong><code>project_type</code></strong> (<code>Template</code> / <code>Standard</code>): <code>is_template</code> gates what only a Copier template
   needs (the <code>template/</code> subtree, the integration test scripts, this page), and <code>is_standard</code>
   is its complement. Whether your template keeps this axis is the decision above.</li>
