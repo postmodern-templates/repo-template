@@ -55,7 +55,9 @@ from repo_edits import (
     BROKEN_LINK_URL,
     DOCS_CHANGE_BRANCH,
     DOCS_CHANGE_TEXT,
+    OLD_EXTRA_PACKAGE,
     PREK_ALL_FILES_MESSAGE,
+    SETUP_MISE_LOCKED_MESSAGE,
     VULNERABLE_PACKAGE,
     add_docs_change,
     local_clone_dir,
@@ -1156,10 +1158,12 @@ def check_renovate(
 ) -> None:
     """Run Monthly Maintenance's Renovate job and confirm the PRs it should open.
 
-    Repo A's setup PR already lifted its Renovate schedule, pinned an old typos, and
-    pinned a vulnerable and an abandoned package, so Renovate has a bump and an OSV
-    vulnerability fix to open whenever this runs, and the job's abandoned dependencies
-    step has a finding to report. GitHub's counterpart for the PRs is a manual check:
+    Repo A's setup PR already lifted its Renovate schedule, pinned an old typos and an
+    old extra in copier's `with` list, and pinned a vulnerable and an abandoned package,
+    so Renovate has two bumps and an OSV vulnerability fix to open whenever this runs,
+    and the job's abandoned dependencies step has a finding to report. Only a custom
+    regex manager tracks the extra, so its PR passes only if renovate.json's
+    postUpgradeTasks relocked mise. GitHub's counterpart for the PRs is a manual check:
     Renovate there runs as an external GitHub App on its own cadence, not a
     dispatchable workflow.
     """
@@ -1213,6 +1217,23 @@ def check_renovate(
         ),
         f"active PRs: {[pr['title'] for pr in prs]}",
     )
+    extra = next(
+        (
+            pr
+            for pr in prs
+            if pr["branch"].startswith("refs/heads/renovate/")
+            and OLD_EXTRA_PACKAGE in pr["title"].lower()
+        ),
+        None,
+    )
+    check(
+        failures,
+        f"Renovate opens a PR bumping {OLD_EXTRA_PACKAGE}",
+        bool(extra),
+        f"active PRs: {[pr['title'] for pr in prs]}",
+    )
+    if extra:
+        check_renovate_pr_relocked(org_url, project, str(extra["id"]), failures)
     typos = next(
         (
             pr
@@ -1224,6 +1245,32 @@ def check_renovate(
     )
     if typos:
         check_renovate_pr_validation(org_url, project, str(typos["id"]), failures)
+
+
+def check_renovate_pr_relocked(
+    org_url: str, project: str, pr_id: str, failures: list[str]
+) -> None:
+    """Check that PR Validation passes on Renovate's bump of copier's extra.
+
+    PR Validation installs mise --locked, which fails on a pin mise.lock lacks, so a
+    pass shows that postUpgradeTasks relocked mise in Renovate's own commit.
+    """
+    step(f"Checking PR Validation on Renovate's {OLD_EXTRA_PACKAGE} PR")
+    status = wait_for_pr_policy(org_url, project, pr_id)
+    build_id = pr_validation_build_id(org_url, pr_id)
+    check(
+        failures,
+        f"PR Validation passes on Renovate's {OLD_EXTRA_PACKAGE} PR",
+        status == "approved",
+        f"policy status={status!r}",
+    )
+    log = step_log(org_url, project, build_id, "Run 'mise install'") or ""
+    check(
+        failures,
+        f"PR Validation installs mise --locked on Renovate's {OLD_EXTRA_PACKAGE} PR",
+        SETUP_MISE_LOCKED_MESSAGE in log,
+        f"run {build_id}'s Run 'mise install' log doesn't say so",
+    )
 
 
 def check_renovate_pr_validation(

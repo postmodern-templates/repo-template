@@ -148,6 +148,15 @@ jobs:
               RENOVATE_AUTODISCOVER: "false"
               RENOVATE_REPORT_TYPE: file
               RENOVATE_REPORT_PATH: $(Build.SourcesDirectory)/renovate-report.json
+              # renovate.json's postUpgradeTasks relock mise on each branch. Renovate runs
+              # only the commands allowed here, in an environment with only the variables
+              # listed here: MISE_ENV=ci for mise.ci.toml, CI so mise.toml's postinstall
+              # hook skips installing Git hooks, trust in the clones under
+              # RENOVATE_BASE_DIR (mise refuses an untrusted config outside a terminal),
+              # and a token for mise's github.com downloads.
+              RENOVATE_BASE_DIR: $(Agent.TempDirectory)/renovate
+              RENOVATE_ALLOWED_COMMANDS: '["^mise install python uv$", "^mise lock$"]'
+              RENOVATE_CUSTOM_ENV_VARIABLES: '{"MISE_ENV": "ci", "CI": "true", "MISE_TRUSTED_CONFIG_PATHS": "$(Agent.TempDirectory)/renovate", "GITHUB_TOKEN": "$(GITHUB_COM_TOKEN)"}'
             displayName: Run Renovate
           - pwsh: |
               $Report = Get-Content -Raw -Path $env:REPORT_PATH | ConvertFrom-Json

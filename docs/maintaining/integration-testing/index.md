@@ -34,10 +34,11 @@ and confirm they're blocked or pass, push commits and confirm the release flow r
 a release and a prerelease. A failure doesn't stop the run, so one run reports everything.
 
 Two setup steps keep the checks independent of timing. Repo A first merges a setup PR that
-pins an old dependency and lifts Renovate's schedule for it alone, so Renovate has one PR to
-open on any day; commits a minimal `coverage.xml`, so PR Validation's coverage step has a report
-to publish; and has its link check skip this template's published docs, whose new pages exist
-only once this release publishes them. Repo B merges a setup PR with the same link check skip,
+pins two old dependencies and lifts Renovate's schedule for them alone, so Renovate has PRs to
+open on any day, one of them for a pin only a custom regex manager tracks, whose PR passes only
+once mise is relocked; relocks mise after its edits; commits a minimal `coverage.xml`, so PR
+Validation's coverage step has a report to publish; and has its link check skip this template's
+published docs, whose new pages exist only once this release publishes them. Repo B merges a setup PR with the same link check skip,
 since the update brings in links to those pages. At the newest release, it records the commit
 just before that release on a branch, so the update check finds a newer release there without
 rendering any other version.
