@@ -1859,13 +1859,11 @@ list in one sitting.</p>
 <p>A copy at <code>HEAD</code>, with <code>zensical_target: GitHub Pages</code> and <code>code_coverage</code> on. Its docs site is
 its homepage, <code>https://&lt;owner&gt;.github.io/&lt;repo&gt;/</code>.</p>
 <h3 id="after-first-setup">After First Setup<a class="headerlink" href="#after-first-setup" title="Permanent link">&para;</a></h3>
-<p><em>Automated: a bad PR title fails PR Validation, and branch protection blocks merging it.</em></p>
+<p><em>Automated: a bad PR title fails PR Validation, and branch protection blocks merging it. Each
+link in the <strong>Template Setup Checklist</strong> issue opens, and each image README.md embeds loads,
+badges included.</em></p>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Each item in the <strong>Template Setup Checklist</strong> issue applies to a GitHub project, and each
-  link in it opens.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> The badges at the top of README.md render, with no broken images.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> README.md shows <code>docs/assets/images/readme-logo.png</code> and
-  <code>docs/assets/images/readme-screenshot.png</code>.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Each item in the <strong>Template Setup Checklist</strong> issue applies to a GitHub project.</li>
 </ul>
 <h3 id="maint-auto-monthly-maintenance">Maint (Auto): Monthly Maintenance<a class="headerlink" href="#maint-auto-monthly-maintenance" title="Permanent link">&para;</a></h3>
 <p><em>Automated: the run starts each of the workflow's three jobs alone, through its <strong>Job to run</strong>
@@ -1899,14 +1897,10 @@ run published, and the site root serves it.</em></p>
 <h3 id="test-auto-pr-validation">Test (Auto): PR Validation<a class="headerlink" href="#test-auto-pr-validation" title="Permanent link">&para;</a></h3>
 <p><em>Automated: a bad PR title fails, a failing test suite fails and blocks the merge, and the
 <strong>Upload Coverage to Codecov</strong> step uploads the <code>coverage.xml</code> that Repo A's setup PR commits,
-which Codecov accepts. The PR Validation run for Renovate's typos PR passes, runs prek on every
-file, and skips its <strong>Check PR Title is a Conventional Commit</strong> step.</em></p>
-<ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Repo A's page on Codecov, <code>https://app.codecov.io/gh/</code> followed by Repo A's <strong>Name</strong> from
-  the summary, shows a report for <code>README.md</code> on the <code>integration-test/setup</code> branch: Codecov
-  processed the upload it accepted. PR Validation uploads only from PRs, so <code>main</code>, the page's
-  default branch, has no report.</li>
-</ul>
+which Codecov accepts and processes into a report for the <code>integration-test/setup</code> branch. The
+PR Validation run for Renovate's typos PR passes, runs prek on every file, and skips its <strong>Check
+PR Title is a Conventional Commit</strong> step.</em></p>
+<p>Nothing left to check for Repo A.</p>
 <h3 id="release-auto-preparepublish-release">Release (Auto): Prepare/Publish Release<a class="headerlink" href="#release-auto-preparepublish-release" title="Permanent link">&para;</a></h3>
 <p><em>Automated: a docs-only commit releases nothing, a <code>feat:</code> commit opens a release PR with the
 bumped version in its title, and merging that PR creates a tag and a GitHub Release.</em></p>
