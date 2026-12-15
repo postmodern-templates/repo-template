@@ -23,6 +23,7 @@ nav = [
   { "Maintaining This Template" = [
     { "Extending This Template" = "maintaining/extending-the-template.md" },
     { "Development" = "maintaining/development.md" },
+    { "Render Tests" = "maintaining/render-tests.md" },
     { "Updating from the Parent Template" = "maintaining/updating-from-template.md" },
     { "Upgrading from 0.x" = "maintaining/upgrading-from-0x.md" },
     { "Releasing" = "maintaining/releasing.md" },
@@ -31,6 +32,7 @@ nav = [
       { "Runbook: GitHub" = "maintaining/integration-testing/runbook-github.md" },
       { "Runbook: Azure DevOps" = "maintaining/integration-testing/runbook-azdo.md" },
       { "Runbook: Azure Key Vault" = "maintaining/integration-testing/runbook-key-vault.md" },
+      { "Automated Checks" = "maintaining/integration-testing/automated-checks.md" },
     ] },
     { "Troubleshooting" = "maintaining/troubleshooting.md" },
   ] },

@@ -28,6 +28,9 @@ mise x -- pytest "template/{% if is_template %}tests{% endif %}/"
   `INVALID_ANSWER_MATRIX` entry.
 - `test_answer_matrix_coverage.py`: audits `answer_matrix.py` against the real question set.
 
+`docs/maintaining/render-tests.md` lists each test and what it checks. **Update it whenever you
+add, remove, or change a test.**
+
 Keep `answer_matrix.py` in step with `copier.yml.jinja` in the same change:
 
 - **New question or new choice value:** use every value in at least one
@@ -71,12 +74,14 @@ the user to configure, replace, or complete something after copying.**
 
 ## Integration test runbooks
 
-The `runbook-*.md` pages in `docs/maintaining/integration-testing/` hold every step of an
-integration test run, including what a `copier copy` can't verify: whether a workflow or
-pipeline authenticates, triggers, and does its job. Each is static and unconditional, since a
-template author tests every feature on both platforms, and each step is exact, the same on
-every run. **Add to the relevant one whenever a new or changed workflow or pipeline needs its
-behavior checked by hand.**
+The `runbook-*.md` pages in `docs/maintaining/integration-testing/` list only what a person
+does in an integration test run: setup, starting the run, the checks that need judgment,
+updating Repo B, and cleanup. Each is static and unconditional, since a template author tests
+every feature on both platforms, and each step is exact, the same on every run.
+`automated-checks.md` beside them lists every check the scripts run, one line each, with the
+function that runs it. **When a script gains, drops, or changes a check, update
+`automated-checks.md` in the same change. Add a runbook step only for what a script can't
+check.**
 
 `runbook-key-vault.md` tests an external secret store on demand, not every release, and records
 each run. **When a change touches the Key Vault wiring (the `key-vault-*` actions and pipeline

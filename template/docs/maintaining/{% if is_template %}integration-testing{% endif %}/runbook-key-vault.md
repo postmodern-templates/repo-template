@@ -1,9 +1,10 @@
 # Integration Test Runbook (Azure Key Vault)
 
-Every step of a run that tests `secrets_store: Azure Key Vault` against real Azure, and a
+What you do in a run that tests `secrets_store: Azure Key Vault` against real Azure, and a
 record of each run. It's not part of the per-release runbooks: run it when [When to Run
-It](#when-to-run-it) applies, and add the run to [Test Records](#test-records). See
-[Integration Testing](index.md) for the other runs.
+It](#when-to-run-it) applies, and add the run to [Test Records](#test-records). Each run creates
+one Standard repo per platform that reads its CI secrets from a vault; see [Automated
+Checks](automated-checks.md#azure-key-vault) for what it checks.
 
 !!! bug "Checkbox state isn't saved"
     You can tick the boxes as you go, but reloading or leaving the page clears them. Finish the
@@ -15,19 +16,6 @@ It](#when-to-run-it) applies, and add the run to [Test Records](#test-records). 
   and pipeline templates, or the Key Vault steps of the workflows and pipelines that read
   secrets.
 - A major-version bump of `azure/login` or the `AzureKeyVault` pipeline task.
-
-## What a Run Checks
-
-Each run creates one Standard repo with `secrets_store: Azure Key Vault`, stores its secrets in
-a vault under names that start with the repo's, and fills in the repo's Key Vault settings file
-in its setup PR, which maps each secret to that name. Each platform needs its own runs:
-
-- **GitHub:** the setup PR's PR Validation reads `CODECOV_TOKEN` from the vault through a
-  federated credential for pull requests, and uploads coverage. Monthly Maintenance's Copier
-  Update Check reads `APPRISE_URL` through one for `main`.
-- **Azure DevOps:** the setup PR's PR Validation, then Monthly Maintenance's Copier Update
-  Check, Renovate, and Repo Health Check jobs, each read their secrets from the vault through
-  a workload identity service connection.
 
 ## Before You Start
 
