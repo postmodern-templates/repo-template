@@ -1,12 +1,13 @@
 # Integration Test Runbook (Azure DevOps)
 
-Every step of an Azure DevOps integration test run, from setup to cleanup, as the last step
-before a release. See [Integration Testing](index.md) for what the run does and why.
+What you do in an Azure DevOps integration test run, from setup to cleanup, as the last step
+before a release. The run checks everything else on its own; see
+[Automated Checks](automated-checks.md).
 
 Each command block's title says where to run it: this template's clone, or Repo A's or Repo B's
 clone, at the **Local clone** path in that repo's entry in the run's summary. Each entry's
-**Web** link opens that repo in Azure DevOps. The steps use Repo A's **Name** for `<repo-a>`,
-and `<org>` and `<project>` are the Azure DevOps organization and project the test repos go in.
+**Web** link opens that repo in Azure DevOps. `<org>` and `<project>` are the Azure DevOps
+organization and project the test repos go in.
 
 !!! bug "Checkbox state isn't saved"
     You can tick the boxes as you go, but reloading or leaving the page clears them. Finish the
@@ -42,93 +43,17 @@ and `<org>` and `<project>` are the Azure DevOps organization and project the te
     ```
 
 - [ ] When it finishes, its summary says "all checks passed" for both repos. If a check failed,
-  find out why in the run's log directory, which the run prints at its start and end:
-  `.cache/integration-test/<timestamp>-azdo/` in this template's clone. Its `run.log` holds
-  everything the run printed and every command's output, and each pipeline run the script waited
-  on has its own log beside it. Fix the cause, clean up (see [Cleaning Up](#cleaning-up)), and
-  start again.
+  see [When a Check Fails](index.md#when-a-check-fails).
 
-## Repo A
+## Checking by Hand
 
-A copy at `HEAD`, with `code_coverage` on.
+- [ ] Each item in Repo A's setup checklist, repeated under Repo A in the run's summary, applies
+  to an Azure DevOps project.
 
-### After First Setup
+## Updating Repo B
 
-*Automated: a bad PR title fails PR Validation, the branch policy blocks completing it, and
-Project Administrators can bypass the policy. Each link in the setup checklist opens, and each
-image README.md embeds loads, badges included.*
-
-- [ ] Each item in the setup checklist (repeated under Repo A in the run's summary) applies to
-  an Azure DevOps project.
-
-### Maint (Auto) - Monthly Maintenance
-
-*Automated: the run starts each of the pipeline's three jobs alone, through its **Job to run**
-parameter, and each succeeds. The Copier Update Check job's **Check for Template Updates** step
-reports no update available, since this repo is at `HEAD`. The Repo Health Check job completes
-clean. The Renovate job, with Repo A's Renovate schedule lifted, typos and copier's
-`jinja2-shell-extension` extra pinned to old releases, `jinja2==2.11.2` and
-`pytest-runner==6.0.1` pinned in `requirements.txt`, and your GitHub token set as
-`GITHUB_COM_TOKEN`, opens a PR bumping typos, a PR bumping `jinja2-shell-extension`, and a
-`[security]` PR fixing jinja2 from Renovate's OSV alerts, and its **Notify of Abandoned
-Dependencies** step names `pytest-runner`, whose repository is archived. Only a custom regex
-manager tracks `jinja2-shell-extension`, so PR Validation passes on its PR only because
-`renovate.json`'s `postUpgradeTasks` relocked mise in Renovate's commit. On a branch whose
-README.md adds a link to `https://httpbin.org/status/404`, the Repo Health Check job fails, and
-its **Check for Broken Links** step names that link.*
-
-Nothing left to check for Repo A.
-
-### Docs (Auto) - Zensical Build & Commit
-
-*Automated: a docs change merged through a PR starts this pipeline, which opens a PR from
-`zensical-build` and completes it; `docs-site/index.html` on `main` then shows the change.*
-
-Nothing left to check for Repo A.
-
-### Test (Auto) - PR Validation
-
-*Automated: a bad PR title fails, and a failing test suite fails and blocks completing the PR.
-A push to an open PR starts a second PR Validation run: Azure Repos has no PR trigger, so only
-the build validation policy starts this pipeline. The run for Repo A's setup PR publishes code
-coverage from the `coverage.xml` that PR commits. The run for Renovate's typos PR passes, runs
-prek on every file, and skips its **Check PR Title is a Conventional Commit** step. The run for
-Renovate's `jinja2-shell-extension` PR passes, and its **Run 'mise install'** step installs with
-`--locked`.*
-
-Nothing left to check for Repo A.
-
-### Release (Auto) - Prepare & Publish Release
-
-*Automated: a docs-only commit releases nothing, a `feat:` commit opens a release PR with the
-bumped version in its title, and merging that PR creates a tag. A `fix:` merge right after that
-release publishes nothing, so Repo A keeps one tag without a prerelease suffix: the pipeline
-tells that merge apart from the release PR's own through an API check, not a native trigger.*
-
-Nothing left to check for Repo A.
-
-### Release (Auto) - Prepare & Publish Release: Prereleases
-
-*Automated: a manual run with each prerelease label produces a matching tag, the same label at
-the same commit is blocked, and a different label at the same commit is allowed.*
-
-Nothing left to check for Repo A.
-
-## Repo B
-
-A copy at the last stable release tag, with `code_coverage` off. It stays at that tag until you
-update it.
-
-### Before Updating
-
-*Automated, before you update anything: Maint (Auto) - Monthly Maintenance's Copier Update
-Check job reports no update available on `main`, since Repo B is at the newest release. On the
-`integration-test/older-recorded-version` branch, whose answers record the commit just before
-that release, it reports the release and sends the notification without an error.*
-
-Nothing left to check before updating.
-
-### Running the Update
+Repo B is a copy at the last stable release. Update it the way a user would, then verify the
+update.
 
 - [ ] Update on a branch to this template's `HEAD`, the release candidate, pressing Enter at
   each prompt to accept the default:
@@ -161,8 +86,6 @@ Nothing left to check before updating.
     Without `--merge-commit-message`, Azure DevOps squash-merges with a generic "Merge pull
     request N" message instead of the PR title.
 
-### After Updating
-
 - [ ] Once the update's PR completes, repoint or delete any pipeline registrations it renamed
   or merged:
 
@@ -178,11 +101,9 @@ Nothing left to check before updating.
     mise run integration-test-verify-update-azdo
     ```
 
-    It finds the newest run's Repo B, with its org and project, from its local clone. It checks
-    that the update brought in current content, left no conflict markers, registered
-    each pipeline only under its current name, removed the merged pipelines' old registrations,
-    and that `Test (Auto) - PR Validation` triggers and passes on a new PR. Every check prints
-    `[PASS]`.
+    It finds the newest run's Repo B, with its org and project, from its local clone, and every
+    check prints `[PASS]`. See [Automated Checks](automated-checks.md#azure-devops) for what it
+    checks.
 
 ## Cleaning Up
 
