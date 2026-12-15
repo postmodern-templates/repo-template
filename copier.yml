@@ -803,6 +803,25 @@ is_extensible:
     {%- endif %}
   when: false
 
+# Whether this project's files cover a platform: the one it runs on, or, in a template,
+# every platform its projects can choose. Gate platform content on these, not on
+# using_github or using_azdo alone, so a template carries both platforms' files and docs.
+covers_github:
+  type: bool
+  default: |-
+    {%- if using_github or is_template -%}
+      true
+    {%- endif %}
+  when: false
+
+covers_azdo:
+  type: bool
+  default: |-
+    {%- if using_azdo or is_template -%}
+      true
+    {%- endif %}
+  when: false
+
 # Lints and formats this project's Python with Ruff. A template whose projects are
 # Python code changes the default to true.
 using_ruff:

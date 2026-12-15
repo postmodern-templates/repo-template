@@ -62,14 +62,14 @@ Build your own template from this one; it can keep receiving this template's upd
 {% if is_template -%}
 - Creation of new repos and branches
 {% endif -%}
-- Repo settings and branch protection{% if is_template or using_github %} (on GitHub, applied from `.github/settings.yml` by [gh-settings](https://github.com/noirbizarre/gh-settings)){% endif %}; see [Manual Repo Settings](manual-repo-settings.md)
-{%- if is_template or using_azdo %}
+- Repo settings and branch protection{% if covers_github %} (on GitHub, applied from `.github/settings.yml` by [gh-settings](https://github.com/noirbizarre/gh-settings)){% endif %}; see [Manual Repo Settings](manual-repo-settings.md)
+{%- if covers_azdo %}
 - {% if is_template %}On Azure DevOps, a{% else %}A{% endif %} build validation policy requiring PR Validation to pass before a PR completes, with a Project Administrator override
 {%- endif %}
-{%- if is_template or using_github %}
+{%- if covers_github %}
 - Creation of useful non-default issue labels: `awaiting pr` and `blocked`
 {%- endif %}
-{%- if is_template or (using_github and is_public) %}
+{%- if covers_github and (is_template or is_public) %}
 - {% if is_template %}On public GitHub repos, [CodeQL](https://codeql.github.com/){% else %}[CodeQL](https://codeql.github.com/){% endif %} code scanning and private vulnerability reporting are enabled
 {%- endif %}
 {%- if is_template or is_public %}
@@ -87,10 +87,10 @@ Build your own template from this one; it can keep receiving this template's upd
 - `mise run renovate-lookup`, a local Renovate dry run that shows which dependencies it detects before you push
 - Locked tool installs: `mise.lock` records each mise tool's download and checksum, CI installs with `--locked`, and each Renovate PR is relocked before it's validated{% if is_template %} (by a workflow on GitHub, by Renovate's own run on Azure DevOps){% endif %}
 - A monthly repo health check that link-checks the whole repo
-{%- if is_template or using_github %}
+{%- if covers_github %}
 - {% if is_template %}On GitHub, each{% else %}Each{% endif %} scheduled workflow re-enables itself on each scheduled run, so GitHub doesn't disable it after 60 days without repo activity
 {%- endif %}
-- Notifications via [Apprise](https://github.com/caronc/apprise) (Slack, Teams, email, and many more) when a template update is available{% if is_template or using_azdo %}{% if is_template %}, plus on Azure DevOps{% else %}, plus{% endif %} when Renovate opens PRs{% if is_template or zensical_repo %} and when a docs PR merges or needs attention{% endif %}{% endif %}; {% if using_key_vault and not is_template %}they read the secrets they need from Key Vault{% else %}`mise run provision-secrets` sets the secrets these need{% endif %} (see [Secrets and Tokens](token-permissions.md))
+- Notifications via [Apprise](https://github.com/caronc/apprise) (Slack, Teams, email, and many more) when a template update is available{% if covers_azdo %}{% if is_template %}, plus on Azure DevOps{% else %}, plus{% endif %} when Renovate opens PRs{% if is_template or zensical_repo %} and when a docs PR merges or needs attention{% endif %}{% endif %}; {% if using_key_vault and not is_template %}they read the secrets they need from Key Vault{% else %}`mise run provision-secrets` sets the secrets these need{% endif %} (see [Secrets and Tokens](token-permissions.md))
 
 ## Documentation
 {%- if using_zensical %}
@@ -123,7 +123,7 @@ Documentation is set up with [Zensical](https://zensical.org/), the successor to
 - Repo-local dev tool installation via [mise](https://github.com/jdx/mise), with tool caches kept under `.cache/`; see [Development](../maintaining/development.md)
 - Linting and formatting on every commit via [prek](https://prek.j178.dev/):
     - Commit message linting via [committed](https://github.com/crate-ci/committed)
-{%- if is_template or using_github %}
+{%- if covers_github %}
     - GitHub Actions linting and security checks via [jactionlint](https://github.com/jdx/jactionlint)
     - `.github/settings.yml` validation via [gh-settings](https://github.com/noirbizarre/gh-settings){% if is_template %} (GitHub only){% endif %}; PR Validation also reminds you to apply a changed file after merging
 {%- endif %}
@@ -146,7 +146,7 @@ Documentation is set up with [Zensical](https://zensical.org/), the successor to
   [Knope](https://knope.tech/): each push to `main` updates a release PR, and merging it publishes the release; see [Releasing](../maintaining/releasing.md)
 - A manually triggered prerelease (alpha, beta, or rc) {% if is_template %}workflow/pipeline{% elif using_github %}workflow{% else %}pipeline{% endif %}
 {%- endif %}
-{%- if is_template or using_github %}
+{%- if covers_github %}
 - {% if is_template %}On GitHub, third-party{% else %}Third-party{% endif %} actions are pinned to commit SHAs, and Renovate keeps those pins current
 {%- endif %}
 

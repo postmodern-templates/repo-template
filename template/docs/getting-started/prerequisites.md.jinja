@@ -1,7 +1,7 @@
 # Prerequisites
 
 ## Platform-Level Prerequisites
-{%- if is_template or using_github %}
+{%- if covers_github %}
 
 === "GitHub"
 
@@ -29,7 +29,7 @@
     GitHub sends a scheduled workflow's notifications to whoever created the workflow or last
     changed its cron schedule, not to everyone with access to the repo.
 {%- endif %}
-{%- if is_template or using_azdo %}
+{%- if covers_azdo %}
 
 === "Azure DevOps"
 
@@ -68,7 +68,7 @@ up the store and its secrets before the first run: see
 1. [Activate mise in your shell](https://mise.jdx.dev/getting-started.html#activate-mise).
 
 ### Platform-Specific
-{%- if is_template or using_github %}
+{%- if covers_github %}
 
 === "GitHub"
 
@@ -86,7 +86,7 @@ up the store and its secrets before the first run: see
           also handles Azure DevOps. Git for Windows includes it; on macOS and Linux, install it
           separately.
 {%- endif %}
-{%- if is_template or using_azdo %}
+{%- if covers_azdo %}
 
 === "Azure DevOps"
 

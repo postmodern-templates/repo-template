@@ -1352,6 +1352,13 @@ def check_renovate_app(repo: str, failures: list[str]) -> None:
         ABANDONED_PACKAGE in abandoned(body),
         "its Abandoned Dependencies section doesn't name it",
     )
+    pinned = gh_value(
+        "issue", "list", "--repo", repo, "--author", "app/renovate",
+        "--search", "Dependency Dashboard in:title", "--json", "isPinned",
+        "--jq", ".[0].isPinned // false",
+        echo=False,
+    )  # fmt: skip
+    check(failures, "Renovate pins the Dependency Dashboard issue", pinned == "true")
 
     def wanted(prs: list[dict]) -> tuple[dict | None, dict | None, dict | None]:
         typos = next((p for p in prs if "typos" in p["title"].lower()), None)

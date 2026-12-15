@@ -108,17 +108,15 @@ def test_nav_completeness(rendered, answers):
 
 
 def _entry_tool(entry: str) -> str | None:
-    """Extract the tool name from a `mise x -- <tool> ...` prek hook entry.
+    """Extract the mise tool from a `mise x <tool> -- <command>` prek hook entry.
 
     Returns:
-        The tool name, or None if the entry doesn't follow that pattern (e.g. a hook
-        that isn't backed by a mise-managed CLI at all).
+        The tool, as mise.toml's [tools] names it, or None if the entry doesn't follow
+        that pattern (e.g. a hook that isn't backed by a mise-managed CLI at all).
 
     """
-    prefix = "mise x -- "
-    if not entry.startswith(prefix):
-        return None
-    return entry[len(prefix) :].split()[0]
+    match = re.match(r"mise x (\S+) -- ", entry)
+    return match[1] if match else None
 
 
 def _check_hook_tools_available(prek_toml: Path, mise_toml: Path) -> list[str]:
@@ -126,10 +124,11 @@ def _check_hook_tools_available(prek_toml: Path, mise_toml: Path) -> list[str]:
 
     prek.toml.jinja gates each hook on the same condition as its tool's entry in
     mise.toml.jinja (ruff-check and ruff-format on `is_template`, jactionlint on
-    `is_template or using_github`), so every hook present in a render must have its
+    `covers_github`), so every hook present in a render must have its
     tool, without guessing whether the hook would match a file. This catches a tool
     missing from mise.toml for one answer combination, such as jactionlint for an Azure
-    DevOps Template project.
+    DevOps Template project. Each hook names its tool as mise.toml does, so `mise x`
+    installs only that tool.
 
     Returns:
         One error string per hook whose tool isn't installed.
@@ -138,13 +137,7 @@ def _check_hook_tools_available(prek_toml: Path, mise_toml: Path) -> list[str]:
     if not prek_toml.is_file() or not mise_toml.is_file():
         return []
     prek_config = tomllib.load(prek_toml.open("rb"))
-    mise_config = tomllib.load(mise_toml.open("rb"))
-
-    # "aqua:owner/repo" / "pipx:name" / a plain tool name -> the leaf tool identifier,
-    # matching what `mise x -- <tool>` invokes.
-    installed_tools = {
-        re.split(r"[:/]", name)[-1] for name in mise_config.get("tools", {})
-    }
+    installed_tools = set(tomllib.load(mise_toml.open("rb")).get("tools", {}))
 
     errors = []
     checked = 0
@@ -164,7 +157,9 @@ def _check_hook_tools_available(prek_toml: Path, mise_toml: Path) -> list[str]:
     # A render with no matching entries means _entry_tool's pattern drifted from the
     # hook entry format, which would otherwise make this check silently pass.
     if not checked:
-        errors.append("no local prek hook entry matched the `mise x -- <tool>` pattern")
+        errors.append(
+            "no local prek hook entry matched the `mise x <tool> -- <command>` pattern"
+        )
     return errors
 
 
