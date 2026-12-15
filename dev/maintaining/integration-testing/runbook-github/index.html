@@ -1879,24 +1879,18 @@ Links</strong> step names that link.</em></p>
 <h3 id="maint-auto-renovate">Maint (Auto): Renovate<a class="headerlink" href="#maint-auto-renovate" title="Permanent link">&para;</a></h3>
 <p>On GitHub, Renovate runs as the <a href="https://github.com/apps/renovate">Renovate GitHub App</a>, outside
 this repo's CI, so there's nothing to dispatch.</p>
+<p><em>Automated: Repo A's setup merge lifted its Renovate schedule and pinned an old typos, a
+vulnerable <code>jinja2==2.11.2</code>, and an abandoned <code>pytest-runner</code>. Renovate then opens a
+<strong>Dependency Dashboard</strong> issue that lists <code>pytest-runner</code> under <strong>Abandoned Dependencies</strong>, a
+PR bumping typos, and a PR fixing jinja2 whose title ends in <code>[security]</code>.</em></p>
 <ul class="task-list">
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Repo A's <strong>Settings &gt; GitHub Apps</strong> lists Renovate.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Renovate opens a <strong>Dependency Dashboard</strong> issue in Repo A.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Renovate opens a PR bumping typos. Repo A's setup merge, <code>chore: set up Repo A for the
-  integration test</code>, lifted its Renovate schedule and pinned typos to an old release.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Renovate opens a PR fixing jinja2 whose title ends in <code>[security]</code>. The setup merge pinned
-  <code>jinja2==2.11.2</code>, which has known vulnerabilities, in <code>requirements.txt</code>.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> The Dependency Dashboard lists <code>pytest-runner</code>, which the setup merge also pinned, under
-  <strong>Abandoned Dependencies</strong>.</li>
 </ul>
 <h3 id="maint-auto-all-contributors">Maint (Auto): All Contributors<a class="headerlink" href="#maint-auto-all-contributors" title="Permanent link">&para;</a></h3>
-<ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> README.md's Contributors section credits you for code, maintenance, documentation,
-  infrastructure, and tests.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Comment <code>@all-contributors please add @&lt;your GitHub username&gt; for ideas</code> on the
-  <strong>Template Setup Checklist</strong> issue. The bot opens a PR adding ideas to your entry in
-  README.md's Contributors section.</li>
-</ul>
+<p><em>Automated: README.md's Contributors section credits you for code, maintenance,
+documentation, infrastructure, and tests. The run comments <code>@all-contributors please add @&lt;you&gt;
+for ideas</code> on the <strong>Template Setup Checklist</strong> issue, and the bot opens a PR adding ideas.</em></p>
+<p>Nothing left to check for Repo A.</p>
 <h3 id="docs-auto-zensical-publish-to-github-pages">Docs (Auto): Zensical Publish to GitHub Pages<a class="headerlink" href="#docs-auto-zensical-publish-to-github-pages" title="Permanent link">&para;</a></h3>
 <p><em>Automated: after the release, a docs change merged through a PR deploys the site, and the site's
 <code>dev</code> version (<code>.../dev/</code>) shows it. The version selector's <code>latest</code> points at the release the
@@ -1905,12 +1899,9 @@ run published, and the site root serves it.</em></p>
 <h3 id="test-auto-pr-validation">Test (Auto): PR Validation<a class="headerlink" href="#test-auto-pr-validation" title="Permanent link">&para;</a></h3>
 <p><em>Automated: a bad PR title fails, a failing test suite fails and blocks the merge, and the
 <strong>Upload Coverage to Codecov</strong> step uploads the <code>coverage.xml</code> that Repo A's setup PR commits,
-which Codecov accepts.</em></p>
+which Codecov accepts. The PR Validation run for Renovate's typos PR passes, runs prek on every
+file, and skips its <strong>Check PR Title is a Conventional Commit</strong> step.</em></p>
 <ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> The PR Validation run for Renovate's typos PR logs <code>A mise config or .config/ file changed;
-  running prek on every file.</code> in its <strong>Run Prek Tests</strong> step.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> The PR Validation run for Renovate's typos PR skips its <strong>Check PR Title is a Conventional
-  Commit</strong> step.</li>
 <li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Repo A's page on Codecov, <code>https://app.codecov.io/gh/</code> followed by Repo A's <strong>Name</strong> from
   the summary, shows a report for <code>README.md</code> on the <code>integration-test/setup</code> branch: Codecov
   processed the upload it accepted. PR Validation uploads only from PRs, so <code>main</code>, the page's

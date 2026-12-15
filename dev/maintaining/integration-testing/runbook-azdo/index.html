@@ -1844,13 +1844,9 @@ Links</strong> step names that link.</em></p>
 <p><em>Automated: a bad PR title fails, and a failing test suite fails and blocks completing the PR.
 A push to an open PR starts a second PR Validation run: Azure Repos has no PR trigger, so only
 the build validation policy starts this pipeline. The run for Repo A's setup PR publishes code
-coverage from the <code>coverage.xml</code> that PR commits.</em></p>
-<ul class="task-list">
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> The PR Validation run for Renovate's typos PR logs <code>A mise config or .config/ file changed;
-  running prek on every file.</code> in its <strong>Run Prek Tests</strong> step.</li>
-<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> The PR Validation run for Renovate's typos PR skips its <strong>Check PR Title is a Conventional
-  Commit</strong> step.</li>
-</ul>
+coverage from the <code>coverage.xml</code> that PR commits. The run for Renovate's typos PR passes, runs
+prek on every file, and skips its <strong>Check PR Title is a Conventional Commit</strong> step.</em></p>
+<p>Nothing left to check for Repo A.</p>
 <h3 id="release-auto-prepare-publish-release">Release (Auto) - Prepare &amp; Publish Release<a class="headerlink" href="#release-auto-prepare-publish-release" title="Permanent link">&para;</a></h3>
 <p><em>Automated: a docs-only commit releases nothing, a <code>feat:</code> commit opens a release PR with the
 bumped version in its title, and merging that PR creates a tag. A <code>fix:</code> merge right after that
