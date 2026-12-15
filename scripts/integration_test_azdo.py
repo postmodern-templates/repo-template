@@ -67,7 +67,9 @@ from repo_edits import (
     remove_clones,
     repo_b_clone,
     source_head,
+    template_docs_root,
 )
+from web_checks import broken_images, broken_links, links
 
 PROJECT_DESCRIPTION = "Integration Test - NOT FOR PUBLIC USE, safe to delete"
 
@@ -1329,6 +1331,32 @@ def pr_validation_build_id(org_url: str, pr_id: str) -> str:
     return str(max(build_ids)) if build_ids else ""
 
 
+def check_setup_links_and_images(
+    dest: str, checklist: list[str], source: str, failures: list[str]
+) -> None:
+    """Check the setup checklist's links open and README.md's images load.
+
+    copy prints the checklist on Azure DevOps, which has no issue to open it in.
+    Whether each item applies, and how the badges look, stay in the runbook.
+    """
+    step("Checking the setup checklist's links and README.md's images")
+    urls = links("\n".join(checklist))
+    problems = broken_links(urls, template_docs_root(source))
+    check(
+        failures,
+        "every link in the setup checklist opens",
+        bool(urls) and not problems,
+        f"links: {urls}; broken: {problems}",
+    )
+    problems = broken_images(Path(dest, "README.md"))
+    check(
+        failures,
+        "every image in README.md loads",
+        not problems,
+        f"broken: {problems}",
+    )
+
+
 def check_code_coverage(
     org_url: str, project: str, build_id: str, failures: list[str]
 ) -> None:
@@ -2298,6 +2326,7 @@ def main() -> None:
         edit=prepare_repo_a(args.source),
     )
     check_code_coverage(org_url, args.project, setup_build, failures_a)
+    check_setup_links_and_images(dest_a, checklist_a, args.source, failures_a)
     check_copier_update_check(
         org_url, args.project, repo_a_name, failures_a, expect_update_available=False
     )

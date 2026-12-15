@@ -49,9 +49,8 @@ command and its output, timestamped, and the log of every workflow or pipeline r
 on.
 
 The runbooks' manual steps cover the rest, as fixed steps that are the same on every run:
-anything that needs human judgment, such as whether a badge renders or whether each setup
-checklist item applies, and the pages of other services the scripts don't sign in to, such as
-Codecov's report and the GitHub Apps installed on the repo.
+anything that needs human judgment, such as whether each setup checklist item applies, and the
+GitHub Apps installed on the repo, which the scripts can't list.
 
 The scripts find test repos by name, so their cleanup also removes what a run that stopped
 partway left behind. Each repo's local clone is named after it too, so cleanup deletes those,
