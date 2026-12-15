@@ -1882,7 +1882,7 @@
   Azure DevOps</li>
 <li><code>mise run renovate-lookup</code>, a local Renovate dry run that shows which dependencies it detects before you push</li>
 <li>Locked tool installs: <code>mise.lock</code> records each mise tool's download and checksum, CI installs with <code>--locked</code>, and each Renovate PR is relocked before it's validated (by a workflow on GitHub, by Renovate's own run on Azure DevOps)</li>
-<li>A monthly repo health check that link-checks the whole repo</li>
+<li>A monthly repo health check that link-checks the whole repo and checks each pinned tool version against <a href="https://osv.dev/">OSV.dev</a> with <code>mise audit</code></li>
 <li>On GitHub, each scheduled workflow re-enables itself on each scheduled run, so GitHub doesn't disable it after 60 days without repo activity</li>
 <li>Notifications via <a href="https://github.com/caronc/apprise">Apprise</a> (Slack, Teams, email, and many more) when a template update is available, plus on Azure DevOps when Renovate opens PRs and when a docs PR merges or needs attention; <code>mise run provision-secrets</code> sets the secrets these need (see <a href="../token-permissions/">Secrets and Tokens</a>)</li>
 </ul>
