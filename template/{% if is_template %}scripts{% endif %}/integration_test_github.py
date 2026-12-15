@@ -580,13 +580,14 @@ def report_settings_checks(
     *,
     zensical_ghpages: bool,
     dependabot_alerts: bool,
+    topics: list[str],
 ) -> None:
     """Report each part of .github/settings.yml the copy should have applied.
 
-    Covers the `repository`, `actions`, `labels`, `rulesets`, and `environments`
-    blocks; every top-level key that file sets, not just a sample of them. verify()
-    checks `pages`. The `github-pages` environment only exists when `zensical_ghpages`
-    is true: settings.yml.jinja only declares it in that case. With
+    Covers the `repository`, `topics`, `actions`, `labels`, `rulesets`, and
+    `environments` blocks; every top-level key that file sets, not just a sample of
+    them. verify() checks `pages`. The `github-pages` environment only exists when
+    `zensical_ghpages` is true: settings.yml.jinja only declares it in that case. With
     `dependabot_alerts`, also checks the Dependabot alerts that creating the repo, or
     the update that adds them, turns on alongside the file.
     """
@@ -608,6 +609,13 @@ def report_settings_checks(
         failures,
         "delete_branch_on_merge is set",
         repo_data.get("delete_branch_on_merge") is True,
+    )
+    # The list form only adds topics, so the repo may have more.
+    check(
+        failures,
+        "settings.yml's topics are set",
+        set(topics) <= set(repo_data.get("topics") or []),
+        f"got {repo_data.get('topics')!r}, expected {topics!r}",
     )
 
     labels = run(
@@ -752,6 +760,7 @@ def verify(
         failures,
         zensical_ghpages=zensical_ghpages,
         dependabot_alerts=turns_on_dependabot_alerts(dest),
+        topics=settings_topics(dest),
     )
 
 
@@ -807,6 +816,21 @@ def settings_homepage(dest: str) -> str:
     text = Path(dest, ".github", "settings.yml").read_text(encoding="utf-8")
     match = re.search(r'(?m)^\s+homepage:\s*"?([^"\n]*?)"?\s*$', text)
     return match[1] if match else ""
+
+
+def settings_topics(dest: str) -> list[str]:
+    """Read the topics a repo's own .github/settings.yml sets.
+
+    Reading them, as settings_homepage() reads the homepage, keeps verify() right for
+    a repo copied at a release before settings.yml set any.
+
+    Returns:
+        The top-level `topics:` list, or [] if settings.yml sets none.
+
+    """
+    text = Path(dest, ".github", "settings.yml").read_text(encoding="utf-8")
+    match = re.search(r"(?m)^topics:\n((?:  - .*\n?)+)", text)
+    return re.findall(r"(?m)^  - (\S+)", match[1]) if match else []
 
 
 def codecov_token() -> str:
@@ -1981,6 +2005,7 @@ def check_post_update(repo: str, dest: str, failures: list[str]) -> None:
         failures,
         zensical_ghpages=publishes_to_ghpages(dest),
         dependabot_alerts=turns_on_dependabot_alerts(dest),
+        topics=settings_topics(dest),
     )
     branch = "integration-test/post-update-check"
     run("git", "switch", "-c", branch, cwd=dest)
