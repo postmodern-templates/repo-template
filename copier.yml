@@ -1,6 +1,14 @@
 # region Copier Settings
 _answers_file: .config/copier-answers.yml
 
+# mise's lockfiles resolve dependencies when they're written, so the copy an update
+# replays never matches a project's, and merging them conflicts. Copier leaves them out
+# of an update's merge instead, and the Relock mise migration rewrites them afterwards.
+_skip_if_exists:
+  - mise.lock
+  - mise.ci.lock
+  - .mise/locks/**
+
 _jinja_extensions:
   - jinja2_shell_extension.ShellExtension
 
@@ -408,6 +416,32 @@ _migrations:
       - "{{ _src_path }}"
     when: "{{ _stage == 'after' and releases }}"
   # endregion Upstream Change to Changeset Generator (all versions)
+
+  # region Relock mise (all versions)
+  # Rewrites mise.lock, mise.ci.lock, and .mise/locks/ from the merged mise.toml, so
+  # they match the pins the update wrote; CI installs from them with --locked.
+  # _skip_if_exists keeps them out of the update's merge. It runs `mise lock` as
+  # mise.toml's lock task does, not through `mise run`, which would install every tool
+  # first. MISE_TRUSTED_CONFIG_PATHS trusts the project's config for this one call,
+  # since mise refuses an untrusted one outside a terminal. A failure doesn't stop
+  # Copier: a conflict in mise.toml or a missing mise leaves the lockfiles for `mise run
+  # lock` to update. The copy-time task in _tasks reuses this command.
+  - command: &mise_lock_command
+      - "{{ _copier_python }}"
+      - -c
+      - |
+        import os, shutil, subprocess, sys
+
+        hint = "then run `mise run lock` and commit mise.lock, mise.ci.lock, and .mise/locks/."
+        mise = shutil.which("mise")
+        if not mise:
+            print("mise isn't installed, so its lockfiles weren't updated. Install mise, " + hint)
+            sys.exit(0)
+        env = {**os.environ, "MISE_ENV": "ci", "MISE_TRUSTED_CONFIG_PATHS": os.getcwd()}
+        if subprocess.run([mise, "lock"], env=env).returncode:
+            print("mise couldn't update its lockfiles. Resolve any conflict in mise.toml, " + hint)
+    when: "{{ _stage == 'after' }}"
+  # endregion Relock mise (all versions)
 # endregion Migrations
 
 # region Pre-Question Computed Values
@@ -1035,27 +1069,11 @@ _tasks:
         true
       {%- endif %}
 
-  # Locks every mise tool on copy and on each update, so mise.lock and mise.ci.lock
-  # match the pins this run wrote; CI installs from them with --locked. It runs
-  # `mise lock` as mise.toml's lock task does, not through `mise run`, which would
-  # install every tool first. MISE_TRUSTED_CONFIG_PATHS trusts the project's config
-  # for this one call, since mise refuses an untrusted one outside a terminal. A
-  # failure doesn't stop Copier: a conflict in mise.toml or a missing mise leaves the
-  # lockfiles for `mise run lock` to update.
-  - command:
-      - "{{ _copier_python }}"
-      - -c
-      - |
-        import os, shutil, subprocess, sys
-
-        hint = "then run `mise run lock` and commit mise.lock, mise.ci.lock, and .mise/locks/."
-        mise = shutil.which("mise")
-        if not mise:
-            print("mise isn't installed, so its lockfiles weren't updated. Install mise, " + hint)
-            sys.exit(0)
-        env = {**os.environ, "MISE_ENV": "ci", "MISE_TRUSTED_CONFIG_PATHS": os.getcwd()}
-        if subprocess.run([mise, "lock"], env=env).returncode:
-            print("mise couldn't update its lockfiles. Resolve any conflict in mise.toml, " + hint)
+  # Locks every mise tool on copy, as the Relock mise migration does on each update.
+  # Only on copy: during an update, Copier runs these tasks in the copies it replays
+  # too, and the lockfiles they wrote there would only feed its merge.
+  - command: *mise_lock_command
+    when: "{{ _copier_operation == 'copy' }}"
 
   # Creates GitHub Repo
   - command: >-
