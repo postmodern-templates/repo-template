@@ -171,14 +171,6 @@
       "groupName": "uv"
     },
     {
-      "description": "Group zensical",
-      "matchPackageNames": [
-        "zensical",
-        "pipx:zensical"
-      ],
-      "groupName": "zensical"
-    },
-    {
       "description": "Leave git-sourced pipx tools to their custom manager, whose loose versioning can compare fork tags",
       "matchManagers": ["mise"],
       "matchDepNames": ["/^pipx:git\\+/"],
@@ -315,14 +307,13 @@
       "versioningTemplate": "pep440"
     },
     {
-      "description": "Manager for git-sourced pipx tools, as a mise tool or in another tool's uvx_args; loose versioning, since a fork tag like 2.2.0+zensical-0.1.0 keeps its real version in build metadata, which semver ignores",
+      "description": "Manager for git-sourced pipx tools; loose versioning, since a fork tag like 2.2.0+zensical-0.1.0 keeps its real version in build metadata, which semver ignores",
       "customType": "regex",
       "managerFilePatterns": [
         "/(^|/)(?:{%.*%})?mise(\\.\\w+)*\\.toml(?:{%.*%})?(\\.jinja)?$/"
       ],
       "matchStrings": [
-        "\\[tools\\.\"pipx:git\\+https://github\\.com/(?<packageName>[^/]+/[^\"]+)\\.git\"\\]\\s+version = \"(?<currentValue>[^\"]+)\"",
-        "--with git\\+https://github\\.com/(?<packageName>[^/]+/[^@\\s\"]+?)\\.git@(?<currentValue>[^\\s\"]+)"
+        "\\[tools\\.\"pipx:git\\+https://github\\.com/(?<packageName>[^/]+/[^\"]+)\\.git\"\\]\\s+version = \"(?<currentValue>[^\"]+)\""
       ],
       "datasourceTemplate": "github-tags",
       "versioningTemplate": "loose"
@@ -344,14 +335,16 @@
       "versioningTemplate": "semver"
     },
     {
-      "description": "Manager for pipx tool dependencies",
+      "description": "Manager for pipx tools' extra packages, pinned in their with and expose lists: the first pattern finds each list, the second each name==version in it",
       "customType": "regex",
       "datasourceTemplate": "pypi",
       "managerFilePatterns": [
         "/mise\\..*toml(?:\\.jinja)?/"
       ],
+      "matchStringsStrategy": "recursive",
       "matchStrings": [
-        ".*?(--with\\s(?<depName>.+?)(\\[\\S+])*==(?<currentValue>[^\"\\s{]*))"
+        "(?:with|expose) = \\[(?:[^\\]\"]|\"[^\"]*\")*\\]",
+        "\"(?<depName>[A-Za-z0-9_.-]+)(?:\\[[^\\]]*\\])?==(?<currentValue>[^\"\\s{]+)\""
       ],
       "versioningTemplate": "pep440"
     },
