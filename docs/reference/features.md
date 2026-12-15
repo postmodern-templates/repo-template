@@ -67,6 +67,7 @@ Documentation is set up with [Zensical](https://zensical.org/), the successor to
     - A `docs-site` folder in the repo: rendered HTML for offline use, rebuilt from the latest `main`
     - None (Standard projects only): no site; `docs/` stays as Markdown in the repo
 - Local preview via `mise run docs-server`
+- Fonts served from the docs site itself, so readers' browsers never contact Google
 - Starter pages for prerequisites, releasing, updating from the parent template, secrets, and manual repo settings
 
 ## Code Management and Formatting
