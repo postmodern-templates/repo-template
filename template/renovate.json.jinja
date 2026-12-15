@@ -19,6 +19,33 @@
       default ("auto") would rebase every open PR after each merge and rerun all their
       checks; instead, update just the PR about to merge. #}
   "rebaseWhen": "conflicted",
+  {%- if using_github %}
+  {#- Maint (Auto): Relock mise on Renovate Branches commits as github-actions[bot] to
+      Renovate's branches. Renovate stops updating a branch anyone else commits to,
+      unless their address is listed here. #}
+  "gitIgnoredAuthors": [
+    "41898282+github-actions[bot]@users.noreply.github.com"
+  ],
+  {%- endif %}
+  {%- if using_azdo %}
+  {#- Relocks mise after Renovate updates a branch, since its custom regex managers never
+      update a lockfile, and commits the result with the update. mise lock records a
+      Python tool's dependency graph with uv, so both are installed first. The Renovate
+      job's RENOVATE_ALLOWED_COMMANDS allows these commands, and its
+      RENOVATE_CUSTOM_ENV_VARIABLES gives them MISE_ENV=ci and trust in the clone. #}
+  "postUpgradeTasks": {
+    "commands": [
+      "mise install python uv",
+      "mise lock"
+    ],
+    "fileFilters": [
+      "mise.lock",
+      "mise.ci.lock",
+      ".mise/locks/**"
+    ],
+    "executionMode": "branch"
+  },
+  {%- endif %}
   {#- Hold each release back a week, so a compromised or broken one is likely yanked
       before Renovate proposes it. Too-new releases are skipped in favor of the newest
       one old enough; vulnerability fixes skip the wait. #}

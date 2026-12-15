@@ -66,13 +66,16 @@ image README.md embeds loads, badges included.*
 *Automated: the run starts each of the pipeline's three jobs alone, through its **Job to run**
 parameter, and each succeeds. The Copier Update Check job's **Check for Template Updates** step
 reports no update available, since this repo is at `HEAD`. The Repo Health Check job completes
-clean. The Renovate job, with Repo A's Renovate schedule lifted, typos pinned to an old release,
-`jinja2==2.11.2` and `pytest-runner==6.0.1` pinned in `requirements.txt`, and your GitHub token
-set as `GITHUB_COM_TOKEN`, opens a PR bumping typos and a `[security]` PR fixing jinja2 from
-Renovate's OSV alerts, and its **Notify of Abandoned Dependencies** step names `pytest-runner`,
-whose repository is archived. On a branch whose README.md adds a link to
-`https://httpbin.org/status/404`, the Repo Health Check job fails, and its **Check for Broken
-Links** step names that link.*
+clean. The Renovate job, with Repo A's Renovate schedule lifted, typos and copier's
+`jinja2-shell-extension` extra pinned to old releases, `jinja2==2.11.2` and
+`pytest-runner==6.0.1` pinned in `requirements.txt`, and your GitHub token set as
+`GITHUB_COM_TOKEN`, opens a PR bumping typos, a PR bumping `jinja2-shell-extension`, and a
+`[security]` PR fixing jinja2 from Renovate's OSV alerts, and its **Notify of Abandoned
+Dependencies** step names `pytest-runner`, whose repository is archived. Only a custom regex
+manager tracks `jinja2-shell-extension`, so PR Validation passes on its PR only because
+`renovate.json`'s `postUpgradeTasks` relocked mise in Renovate's commit. On a branch whose
+README.md adds a link to `https://httpbin.org/status/404`, the Repo Health Check job fails, and
+its **Check for Broken Links** step names that link.*
 
 Nothing left to check for Repo A.
 
@@ -89,11 +92,11 @@ Nothing left to check for Repo A.
 A push to an open PR starts a second PR Validation run: Azure Repos has no PR trigger, so only
 the build validation policy starts this pipeline. The run for Repo A's setup PR publishes code
 coverage from the `coverage.xml` that PR commits. The run for Renovate's typos PR passes, runs
-prek on every file, and skips its **Check PR Title is a Conventional Commit** step.*
+prek on every file, and skips its **Check PR Title is a Conventional Commit** step. The run for
+Renovate's `jinja2-shell-extension` PR passes, and its **Run 'mise install'** step installs with
+`--locked`.*
 
-- [ ] In any PR Validation run, the **Run 'mise install'** step's log shows
-  `mise install --locked`: Repo A's first commit includes `mise.lock` and `mise.ci.lock`, so
-  mise installs exactly the versions and checksums they record.
+Nothing left to check for Repo A.
 
 ### Release (Auto) - Prepare & Publish Release
 

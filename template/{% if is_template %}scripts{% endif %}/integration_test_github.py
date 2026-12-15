@@ -47,7 +47,10 @@ from repo_edits import (
     BROKEN_LINK_URL,
     DOCS_CHANGE_BRANCH,
     DOCS_CHANGE_TEXT,
+    MISE_ACTION_LOCKED_MESSAGE,
+    OLD_EXTRA_PACKAGE,
     PREK_ALL_FILES_MESSAGE,
+    RELOCK_COMMIT,
     VULNERABLE_PACKAGE,
     add_docs_change,
     local_clone_dir,
@@ -76,6 +79,9 @@ LEGACY_COPIER_UPDATE_CHECK = "maint-auto-copierupdatecheck.yml"
 # The status check settings.yml.jinja's ruleset requires before a PR can merge: PR
 # Validation's `tests` job.
 REQUIRED_CHECK = "tests"
+
+# The workflow that relocks mise on each Renovate push.
+RELOCK_WORKFLOW = "maint-auto-renovaterelock.yml"
 
 # Must match _tasks' project_description -d flag in create() below.
 PROJECT_DESCRIPTION = "Integration Test - NOT FOR PUBLIC USE, safe to delete"
@@ -1173,12 +1179,147 @@ def app_prs(repo: str, app: str) -> list[dict]:
     )  # fmt: skip
 
 
+def pr_head(repo: str, number: int) -> dict:
+    """Return a PR's head commit.
+
+    Returns:
+        The commit as `gh pr view --json commits` gives it: its oid, messageHeadline,
+        and authors.
+
+    """
+    commits = json.loads(
+        gh_value(
+            "pr", "view", str(number), "--repo", repo, "--json", "commits",
+            echo=False,
+        )
+        or "{}"
+    ).get("commits", [])  # fmt: skip
+    return commits[-1] if commits else {}
+
+
+def required_check(repo: str, number: int, run_id: int) -> dict:
+    """Return the PR's required check from one run, once it reports, or {}.
+
+    Returns:
+        The check as `gh pr view --json statusCheckRollup` gives it.
+
+    """
+
+    def fetch() -> dict:
+        rollup = json.loads(
+            gh_value(
+                "pr", "view", str(number), "--repo", repo,
+                "--json", "statusCheckRollup",
+                echo=False,
+            )
+            or "{}"
+        ).get("statusCheckRollup", [])  # fmt: skip
+        return next(
+            (
+                c
+                for c in rollup
+                if c.get("name") == REQUIRED_CHECK
+                and f"/runs/{run_id}/" in (c.get("detailsUrl") or "")
+                and c.get("status") == "COMPLETED"
+            ),
+            {},
+        )
+
+    return poll(fetch, bool, timeout=120)
+
+
+def check_renovate_pr(
+    repo: str, pr: dict, label: str, failures: list[str], *, relocks: bool
+) -> int | None:
+    """Check that a Renovate PR's head passes PR Validation, after any relock.
+
+    Maint (Auto): Relock mise on Renovate Branches runs on each Renovate push. When the
+    push leaves the lockfiles stale, it commits a relock and starts PR Validation on it
+    by workflow_dispatch, since a GITHUB_TOKEN push starts no pull_request run. Either
+    way, the run on the PR's head commit has to pass and report the check the merge
+    requires. `relocks` says whether Renovate's own commit is known to leave the
+    lockfiles stale, as a bump only a custom regex manager tracks does.
+
+    Returns:
+        The ID of PR Validation's run on the PR's head commit, or None.
+
+    """
+    branch = pr["headRefName"]
+
+    def relock_run() -> str:
+        return gh_value(
+            "run", "list", "--repo", repo, "--workflow", RELOCK_WORKFLOW,
+            "--branch", branch, "--limit", "1", "--json", "databaseId",
+            "--jq", ".[0].databaseId // \"\"",
+            echo=False,
+        )  # fmt: skip
+
+    relock_id = poll(relock_run, bool, timeout=300)
+    if not relock_id:
+        check(failures, f"the relock workflow runs on Renovate's {label} PR", False)
+        return None
+    conclusion = wait_for_run(repo, int(relock_id))
+    check(
+        failures,
+        f"the relock workflow succeeds on Renovate's {label} PR",
+        conclusion == "success",
+        conclusion,
+    )
+    head = pr_head(repo, pr["number"])
+    if relocks:
+        authors = [a.get("login") for a in head.get("authors", [])]
+        check(
+            failures,
+            f"the relock workflow commits relocked files to Renovate's {label} PR",
+            head.get("messageHeadline") == RELOCK_COMMIT,
+            f"head commit: {head.get('messageHeadline')!r} by {authors}",
+        )
+
+    def validation_run() -> str:
+        return gh_value(
+            "run", "list", "--repo", repo, "--workflow", "test-auto-prvalidation.yml",
+            "--branch", branch, "--commit", head.get("oid", ""), "--limit", "1",
+            "--json", "databaseId", "--jq", ".[0].databaseId // \"\"",
+            echo=False,
+        )  # fmt: skip
+
+    run_id = poll(validation_run, bool, timeout=300)
+    if not run_id:
+        check(failures, f"PR Validation runs on Renovate's {label} PR", False, "no run")
+        return None
+    conclusion = wait_for_run(repo, int(run_id))
+    check(
+        failures,
+        f"PR Validation passes on Renovate's {label} PR",
+        conclusion == "success",
+        conclusion,
+    )
+    status = required_check(repo, pr["number"], int(run_id))
+    check(
+        failures,
+        f"that run reports the {REQUIRED_CHECK!r} check on Renovate's {label} PR",
+        status.get("conclusion") == "SUCCESS",
+        f"the PR's {REQUIRED_CHECK!r} check from run {run_id}: {status!r}",
+    )
+    log = run(
+        "gh", "run", "view", str(run_id), "--repo", repo, "--log",
+        check=False, capture=True, echo=False,
+    ).stdout  # fmt: skip
+    check(
+        failures,
+        f"PR Validation installs mise --locked on Renovate's {label} PR",
+        MISE_ACTION_LOCKED_MESSAGE in log,
+        f"run {run_id}'s log doesn't say so",
+    )
+    return int(run_id)
+
+
 def check_renovate_app(repo: str, failures: list[str]) -> None:
     """Check what the Renovate GitHub App does once Repo A's setup lifts its schedule.
 
     Renovate runs outside the repo's CI, on its own cadence; it usually answers within a
-    few minutes. Repo A's setup merge pinned an old typos, a vulnerable jinja2, and an
-    abandoned pytest-runner.
+    few minutes. Repo A's setup merge pinned an old typos, an old extra in copier's
+    `with` list, a vulnerable jinja2, and an abandoned pytest-runner.
     """
     step("Checking the Renovate GitHub App")
 
@@ -1203,8 +1344,9 @@ def check_renovate_app(repo: str, failures: list[str]) -> None:
         "its Abandoned Dependencies section doesn't name it",
     )
 
-    def wanted(prs: list[dict]) -> tuple[dict | None, dict | None]:
+    def wanted(prs: list[dict]) -> tuple[dict | None, dict | None, dict | None]:
         typos = next((p for p in prs if "typos" in p["title"].lower()), None)
+        extra = next((p for p in prs if OLD_EXTRA_PACKAGE in p["title"].lower()), None)
         security = next(
             (
                 p
@@ -1214,50 +1356,41 @@ def check_renovate_app(repo: str, failures: list[str]) -> None:
             ),
             None,
         )
-        return typos, security
+        return typos, extra, security
 
     prs = poll(
         lambda: app_prs(repo, "renovate"), lambda p: all(wanted(p)), timeout=1200
     )
-    typos, security = wanted(prs)
+    typos, extra, security = wanted(prs)
     titles = [p["title"] for p in prs]
     check(failures, "Renovate opens a PR bumping typos", bool(typos), f"PRs: {titles}")
+    check(
+        failures,
+        f"Renovate opens a PR bumping {OLD_EXTRA_PACKAGE}",
+        bool(extra),
+        f"PRs: {titles}",
+    )
     check(
         failures,
         f"Renovate opens a [security] PR fixing {VULNERABLE_PACKAGE}",
         bool(security),
         f"PRs: {titles}",
     )
+    if extra:
+        check_renovate_pr(repo, extra, OLD_EXTRA_PACKAGE, failures, relocks=True)
     if not typos:
         return
-
-    def validation_run() -> str:
-        return gh_value(
-            "run", "list", "--repo", repo, "--workflow", "test-auto-prvalidation.yml",
-            "--branch", typos["headRefName"], "--event", "pull_request",
-            "--limit", "1", "--json", "databaseId", "--jq", ".[0].databaseId // \"\"",
-            echo=False,
-        )  # fmt: skip
-
-    run_id = poll(validation_run, bool, timeout=300)
+    run_id = check_renovate_pr(repo, typos, "typos", failures, relocks=False)
     if not run_id:
-        check(failures, "PR Validation runs on Renovate's typos PR", False, "no run")
         return
-    conclusion = wait_for_run(repo, int(run_id))
-    check(
-        failures,
-        "PR Validation passes on Renovate's typos PR",
-        conclusion == "success",
-        conclusion,
-    )
     check(
         failures,
         "Renovate's typos PR runs prek on every file",
-        PREK_ALL_FILES_MESSAGE in step_log(repo, int(run_id), "Run Prek Tests"),
+        PREK_ALL_FILES_MESSAGE in step_log(repo, run_id, "Run Prek Tests"),
         f"run {run_id}'s Run Prek Tests log doesn't say so",
     )
     title_check = step_conclusion(
-        repo, int(run_id), "Check PR Title is a Conventional Commit"
+        repo, run_id, "Check PR Title is a Conventional Commit"
     )
     check(
         failures,

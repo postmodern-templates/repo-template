@@ -15,6 +15,25 @@ from console import run, say
 # files a PR changes, so pinning it doesn't change what the pin's own PR runs.
 OLD_TYPOS = "1.50.3"
 
+# A pin in copier's `with` list in mise.toml, which only a custom regex manager tracks:
+# Renovate never relocks mise after such a bump, so its PR checks the relock that
+# follows, by Maint (Auto): Relock mise on Renovate Branches on GitHub and by
+# renovate.json's postUpgradeTasks on Azure DevOps.
+OLD_EXTRA_PACKAGE = "jinja2-shell-extension"
+OLD_EXTRA_PIN = f"{OLD_EXTRA_PACKAGE}==2.1.0"
+
+# The commit message Maint (Auto): Relock mise on Renovate Branches gives its relock.
+RELOCK_COMMIT = "chore(deps): relock mise tools"
+
+# What jdx/mise-action logs when it installs from mise.lock.
+MISE_ACTION_LOCKED_MESSAGE = (
+    "Detected a mise lock file, running `mise install --locked`"
+)
+
+# What templates/setup-mise.yml's Run 'mise install' step logs when it installs from
+# mise.lock.
+SETUP_MISE_LOCKED_MESSAGE = "mise install --locked"
+
 # A pinned package with published fixes for known vulnerabilities, so Renovate's OSV
 # alerts open a [security] PR for it. jinja2 2.11.2 has several, the first fixed in
 # 2.11.3 (CVE-2020-28493).
@@ -178,7 +197,7 @@ def remove_clones(clones: list[Path]) -> int:
 
 
 def let_renovate_bump_typos(repo: Path) -> None:
-    """Pin typos to an old release, and let Renovate bump it, and only it, at any time.
+    """Pin typos to an old release, and let Renovate bump it at any time.
 
     renovate.json otherwise lets Renovate open PRs only in its monthly window, so a run
     at any other time would have nothing to show. Lifting the window for every
@@ -210,6 +229,51 @@ def let_renovate_bump_typos(repo: Path) -> None:
     if count != 1:
         raise ValueError("mise.toml has no typos pin to change")
     tools.write_text(text, encoding="utf-8", newline="\n")
+
+
+def let_renovate_bump_extra(repo: Path) -> None:
+    """Pin copier's extra to an old release, and let Renovate bump it at any time.
+
+    Runs after let_renovate_bump_typos(), whose rules turn every other update off.
+
+    Raises:
+        ValueError: if mise.toml has no pin of the extra to change.
+
+    """
+    config_path = repo / "renovate.json"
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    config["packageRules"] = [
+        *config.get("packageRules", []),
+        {"matchDepNames": [OLD_EXTRA_PACKAGE], "enabled": True},
+    ]
+    config_path.write_text(
+        json.dumps(config, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
+
+    tools = repo / "mise.toml"
+    text, count = re.subn(
+        rf'"{re.escape(OLD_EXTRA_PACKAGE)}==[^"]+"',
+        f'"{OLD_EXTRA_PIN}"',
+        tools.read_text(encoding="utf-8"),
+    )
+    if count != 1:
+        raise ValueError(f"mise.toml has no {OLD_EXTRA_PACKAGE} pin to change")
+    tools.write_text(text, encoding="utf-8", newline="\n")
+
+
+def relock(repo: Path) -> None:
+    """Relock mise after the other edits change its pins.
+
+    PR Validation installs with --locked, which fails on a pin mise.lock lacks.
+    MISE_ENV=ci locks mise.ci.toml too, as the project's lock task does, and the clone
+    is trusted for this one call, since mise refuses an untrusted config outside a
+    terminal.
+    """
+    run(
+        "mise", "lock",
+        cwd=str(repo),
+        env={"MISE_ENV": "ci", "MISE_TRUSTED_CONFIG_PATHS": str(repo)},
+    )  # fmt: skip
 
 
 def add_flagged_dependencies(repo: Path) -> None:
@@ -356,19 +420,21 @@ def prepare_repo_a(source: str) -> Callable[[Path], None]:
     """Return the edit that sets Repo A up for the run's checks.
 
     Returns:
-        A function that applies let_renovate_bump_typos(),
+        A function that applies let_renovate_bump_typos(), let_renovate_bump_extra(),
         add_flagged_dependencies(), add_coverage_fixture(), and, for a template that
-        publishes its docs, skip_template_docs_links().
+        publishes its docs, skip_template_docs_links(), then relock().
 
     """
     docs_root = template_docs_root(source)
 
     def edit(repo: Path) -> None:
         let_renovate_bump_typos(repo)
+        let_renovate_bump_extra(repo)
         add_flagged_dependencies(repo)
         add_coverage_fixture(repo)
         if docs_root:
             skip_template_docs_links(repo, docs_root)
+        relock(repo)
 
     return edit
 

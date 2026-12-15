@@ -76,12 +76,23 @@ Nothing left to check for Repo A.
 On GitHub, Renovate runs as the [Renovate GitHub App](https://github.com/apps/renovate), outside
 this repo's CI, so there's nothing to dispatch.
 
-*Automated: Repo A's setup merge lifted its Renovate schedule and pinned an old typos, a
-vulnerable `jinja2==2.11.2`, and an abandoned `pytest-runner`. Renovate then opens a
-**Dependency Dashboard** issue that lists `pytest-runner` under **Abandoned Dependencies**, a
-PR bumping typos, and a PR fixing jinja2 whose title ends in `[security]`.*
+*Automated: Repo A's setup merge lifted its Renovate schedule and pinned an old typos, an old
+`jinja2-shell-extension` in copier's `with` list, a vulnerable `jinja2==2.11.2`, and an
+abandoned `pytest-runner`. Renovate then opens a **Dependency Dashboard** issue that lists
+`pytest-runner` under **Abandoned Dependencies**, a PR bumping typos, a PR bumping
+`jinja2-shell-extension`, and a PR fixing jinja2 whose title ends in `[security]`.*
 
 - [ ] Repo A's **Settings > GitHub Apps** lists Renovate.
+
+### Maint (Auto): Relock mise on Renovate Branches
+
+*Automated: the workflow runs and succeeds on Renovate's typos and `jinja2-shell-extension` PRs.
+Only a custom regex manager tracks `jinja2-shell-extension`, so Renovate leaves mise.lock
+stale there, and the workflow commits `chore(deps): relock mise tools` to its branch. On each
+PR, the PR Validation run on the head commit, started by workflow_dispatch after a relock,
+passes and reports the `tests` check the merge requires.*
+
+Nothing left to check for Repo A.
 
 ### Maint (Auto): All Contributors
 
@@ -105,11 +116,10 @@ Nothing left to check for Repo A.
 **Upload Coverage to Codecov** step uploads the `coverage.xml` that Repo A's setup PR commits,
 which Codecov accepts and processes into a report for the `integration-test/setup` branch. The
 PR Validation run for Renovate's typos PR passes, runs prek on every file, and skips its **Check
-PR Title is a Conventional Commit** step.*
+PR Title is a Conventional Commit** step. The runs on Renovate's PRs install mise with
+`--locked`.*
 
-- [ ] In any PR Validation run, the **Run jdx/mise-action** step's log shows
-  `mise install --locked`: Repo A's first commit includes `mise.lock` and `mise.ci.lock`, so
-  mise installs exactly the versions and checksums they record.
+Nothing left to check for Repo A.
 
 ### Release (Auto): Prepare/Publish Release
 
