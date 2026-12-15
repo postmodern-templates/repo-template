@@ -1110,6 +1110,11 @@ def check_noop_update(dest: str, vcs_ref: str, failures: list[str]) -> None:
         not status.stdout.strip(),
         status.stdout.strip(),
     )
+    if status.stdout.strip():
+        # Put the clone back as it was, conflicts included, so the checks after this one
+        # still run.
+        run("git", "reset", "--hard", "HEAD", cwd=dest)
+        run("git", "clean", "-fd", cwd=dest)
 
 
 def check_repo_health_check(
