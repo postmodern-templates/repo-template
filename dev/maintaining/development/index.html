@@ -1636,8 +1636,10 @@
 <p><code>mise install</code> installs every tool this project uses at its pinned version, from the download
 and checksum <code>mise.lock</code> records for your platform, then installs
 <a href="https://prek.j178.dev/">prek</a>'s Git hooks: linters and formatters run on each commit, and
-<a href="https://github.com/crate-ci/committed">committed</a> checks each commit message. To run every
-hook against the whole repo:</p>
+<a href="https://github.com/crate-ci/committed">committed</a> checks each commit message. Formatting
+fixes (whitespace, line endings, final newlines, and Ruff's and Tombi's formatting) join the
+commit that triggered them. Any other fix stops the commit, and then every fix stays unstaged
+for you to review and stage. To run every hook against the whole repo:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mise<span class="w"> </span>x<span class="w"> </span>--<span class="w"> </span>prek<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>.config/prek.toml<span class="w"> </span>--all-files
 </span></code></pre></div>
 <h2 id="branching">Branching<a class="headerlink" href="#branching" title="Permanent link">&para;</a></h2>
