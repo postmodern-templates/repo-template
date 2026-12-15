@@ -1239,9 +1239,9 @@ def check_renovate_pr(
     """Check that a Renovate PR's head passes PR Validation, after any relock.
 
     Maint (Auto): Relock mise on Renovate Branches runs on each Renovate push. When the
-    push leaves the lockfiles stale, it commits a relock and starts PR Validation on it
-    by workflow_dispatch, since a GITHUB_TOKEN push starts no pull_request run. Either
-    way, the run on the PR's head commit has to pass and report the check the merge
+    push leaves the lockfiles stale, it commits a relock and approves the pull_request
+    run of PR Validation that GitHub holds on a GITHUB_TOKEN push. Either way, the
+    pull_request run on the PR's head commit has to pass and report the check the merge
     requires. `relocks` says whether Renovate's own commit is known to leave the
     lockfiles stale, as a bump only a custom regex manager tracks does.
 
@@ -1280,11 +1280,15 @@ def check_renovate_pr(
             f"head commit: {head.get('messageHeadline')!r} by {authors}",
         )
 
+    # A run GitHub still holds at action_required hasn't been approved yet.
+    not_held = '[.[] | select(.conclusion != "action_required")][0].databaseId // ""'
+
     def validation_run() -> str:
         return gh_value(
             "run", "list", "--repo", repo, "--workflow", "test-auto-prvalidation.yml",
-            "--branch", branch, "--commit", head.get("oid", ""), "--limit", "1",
-            "--json", "databaseId", "--jq", ".[0].databaseId // \"\"",
+            "--branch", branch, "--commit", head.get("oid", ""), "--event",
+            "pull_request", "--limit", "10", "--json", "databaseId,conclusion",
+            "--jq", not_held,
             echo=False,
         )  # fmt: skip
 

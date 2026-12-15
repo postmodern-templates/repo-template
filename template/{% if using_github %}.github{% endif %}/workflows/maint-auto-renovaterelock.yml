@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write # Pushes the relocked files
-      actions: write # Starts PR Validation on them
+      actions: write # Approves PR Validation's run on them
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Configure Git Credentials
@@ -50,10 +50,12 @@ jobs:
         run: |
           mise install python uv
           mise lock
-      # A GITHUB_TOKEN push starts no workflow, so the pull_request run on Renovate's
-      # own commit stays the PR's only one. workflow_dispatch is exempt, so this
-      # starts PR Validation on the new commit, whose tests check the merge requires.
-      - name: Commit Lockfiles and Start PR Validation
+      # GitHub holds the pull_request run a GITHUB_TOKEN push starts, at action_required,
+      # until someone approves it. This approves PR Validation's held run on the new
+      # commit: only a pull_request run's tests check counts toward the merge, which a
+      # workflow_dispatch run's wouldn't. Before Renovate opens its PR, no run is held,
+      # and the PR's opening starts one on this commit.
+      - name: Commit Lockfiles and Approve PR Validation
         shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -75,8 +77,20 @@ jobs:
           git add --all -- "${paths[@]}"
           git commit -m "chore(deps): relock mise tools"
           git push
-          curl --fail-with-body --silent --show-error --request POST \
-            --header "Authorization: Bearer $GITHUB_TOKEN" \
-            --header "Accept: application/vnd.github+json" \
-            --data "{\"ref\": \"$GITHUB_REF_NAME\"}" \
-            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/test-auto-prvalidation.yml/dispatches"
+          sha=$(git rev-parse HEAD)
+          api() {
+            curl --fail-with-body --silent --show-error \
+              --header "Authorization: Bearer $GITHUB_TOKEN" \
+              --header "Accept: application/vnd.github+json" "$@"
+          }
+          for _ in $(seq 1 24); do
+            run_id=$(api "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/test-auto-prvalidation.yml/runs?event=pull_request&head_sha=$sha" |
+              mise x -- python -c 'import json, sys; print(next((r["id"] for r in json.load(sys.stdin)["workflow_runs"] if r["conclusion"] == "action_required"), ""))')
+            if [ -n "$run_id" ]; then
+              api --request POST "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$run_id/approve"
+              echo "Approved PR Validation's run $run_id on $sha."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "No PR Validation run is held on $sha; Renovate's PR, once open, starts one."
