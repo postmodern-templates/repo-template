@@ -1900,7 +1900,11 @@ run published, and the site root serves it.</em></p>
 which Codecov accepts and processes into a report for the <code>integration-test/setup</code> branch. The
 PR Validation run for Renovate's typos PR passes, runs prek on every file, and skips its <strong>Check
 PR Title is a Conventional Commit</strong> step.</em></p>
-<p>Nothing left to check for Repo A.</p>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> In any PR Validation run, the <strong>Run jdx/mise-action</strong> step's log shows
+  <code>mise install --locked</code>: Repo A's first commit includes <code>mise.lock</code> and <code>mise.ci.lock</code>, so
+  mise installs exactly the versions and checksums they record.</li>
+</ul>
 <h3 id="release-auto-preparepublish-release">Release (Auto): Prepare/Publish Release<a class="headerlink" href="#release-auto-preparepublish-release" title="Permanent link">&para;</a></h3>
 <p><em>Automated: a docs-only commit releases nothing, a <code>feat:</code> commit opens a release PR with the
 bumped version in its title, and merging that PR creates a tag and a GitHub Release.</em></p>
@@ -1932,12 +1936,18 @@ succeeds.</em></p>
 this template's <code>_min_copier_version</code>.</p>
 </li>
 <li class="task-list-item">
-<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> The update finishes without an error. Then commit it and open its PR:</p>
-<div class="language-sh highlight"><span class="filename">In Repo B&#x27;s clone</span><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>git<span class="w"> </span>add<span class="w"> </span>-A
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"chore: copier update"</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>git<span class="w"> </span>push<span class="w"> </span>-u<span class="w"> </span>origin<span class="w"> </span>integration-test/copier-update
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>gh<span class="w"> </span>pr<span class="w"> </span>create<span class="w"> </span>--title<span class="w"> </span><span class="s2">"chore: copier update"</span><span class="w"> </span>--body<span class="w"> </span><span class="s2">"Integration test."</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>gh<span class="w"> </span>pr<span class="w"> </span>merge<span class="w"> </span>--squash<span class="w"> </span>--auto<span class="w"> </span>--delete-branch
+<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> The update finishes without an error or the warning "mise couldn't update its
+  lockfiles", and its lockfiles match the pins it wrote:</p>
+<div class="language-sh highlight"><span class="filename">In Repo B&#x27;s clone</span><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nv">MISE_ENV</span><span class="o">=</span>ci<span class="w"> </span>mise<span class="w"> </span>lock<span class="w"> </span>--check
+</span></code></pre></div>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Commit the update and open its PR:</p>
+<div class="language-sh highlight"><span class="filename">In Repo B&#x27;s clone</span><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>git<span class="w"> </span>add<span class="w"> </span>-A
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"chore: copier update"</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>git<span class="w"> </span>push<span class="w"> </span>-u<span class="w"> </span>origin<span class="w"> </span>integration-test/copier-update
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>gh<span class="w"> </span>pr<span class="w"> </span>create<span class="w"> </span>--title<span class="w"> </span><span class="s2">"chore: copier update"</span><span class="w"> </span>--body<span class="w"> </span><span class="s2">"Integration test."</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>gh<span class="w"> </span>pr<span class="w"> </span>merge<span class="w"> </span>--squash<span class="w"> </span>--auto<span class="w"> </span>--delete-branch
 </span></code></pre></div>
 </li>
 </ul>
@@ -1946,16 +1956,16 @@ this template's <code>_min_copier_version</code>.</p>
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Once the update's PR merges, apply its <code>.github/settings.yml</code> with gh-settings, as the
   <a href="../../upgrading-from-0x/">upgrade guide</a> has a 0.x project do, and answer yes when it asks:</p>
-<div class="language-sh highlight"><span class="filename">In Repo B&#x27;s clone</span><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>git<span class="w"> </span>switch<span class="w"> </span>main
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>git<span class="w"> </span>pull
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>mise<span class="w"> </span>run<span class="w"> </span>sync-repo-settings
+<div class="language-sh highlight"><span class="filename">In Repo B&#x27;s clone</span><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>git<span class="w"> </span>switch<span class="w"> </span>main
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>git<span class="w"> </span>pull
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>mise<span class="w"> </span>run<span class="w"> </span>sync-repo-settings
 </span></code></pre></div>
 <p>A Repo B copied at a release before gh-settings has none of its settings applied until now,
 so the run shows its settings checks as <code>[SKIP]</code>.</p>
 </li>
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Verify the update:</p>
-<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-verify-update-gh
+<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-verify-update-gh
 </span></code></pre></div>
 <p>It finds the newest run's Repo B from its local clone. It checks that the update brought in
 current content, left no conflict markers, and applied <code>.github/settings.yml</code>, and that
@@ -1966,7 +1976,7 @@ current content, left no conflict markers, and applied <code>.github/settings.ym
 <ul class="task-list">
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Delete the test repos, and confirm when it asks:</p>
-<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-cleanup-gh
+<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-cleanup-gh
 </span></code></pre></div>
 <p>It deletes every integration-test repo under this repo's owner, and their local clones,
 including any left by a run that stopped partway. If the run used <code>--owner</code>, add the same

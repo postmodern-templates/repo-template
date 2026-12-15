@@ -1844,7 +1844,11 @@ A push to an open PR starts a second PR Validation run: Azure Repos has no PR tr
 the build validation policy starts this pipeline. The run for Repo A's setup PR publishes code
 coverage from the <code>coverage.xml</code> that PR commits. The run for Renovate's typos PR passes, runs
 prek on every file, and skips its <strong>Check PR Title is a Conventional Commit</strong> step.</em></p>
-<p>Nothing left to check for Repo A.</p>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> In any PR Validation run, the <strong>Run 'mise install'</strong> step's log shows
+  <code>mise install --locked</code>: Repo A's first commit includes <code>mise.lock</code> and <code>mise.ci.lock</code>, so
+  mise installs exactly the versions and checksums they record.</li>
+</ul>
 <h3 id="release-auto-prepare-publish-release">Release (Auto) - Prepare &amp; Publish Release<a class="headerlink" href="#release-auto-prepare-publish-release" title="Permanent link">&para;</a></h3>
 <p><em>Automated: a docs-only commit releases nothing, a <code>feat:</code> commit opens a release PR with the
 bumped version in its title, and merging that PR creates a tag. A <code>fix:</code> merge right after that
@@ -1877,11 +1881,17 @@ that release, it reports the release and sends the notification without an error
 this template's <code>_min_copier_version</code>.</p>
 </li>
 <li class="task-list-item">
-<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> The update finishes without an error. Then commit it and open its PR:</p>
-<div class="language-sh highlight"><span class="filename">In Repo B&#x27;s clone</span><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>git<span class="w"> </span>add<span class="w"> </span>-A
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"chore: copier update"</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>git<span class="w"> </span>push<span class="w"> </span>-u<span class="w"> </span>origin<span class="w"> </span>integration-test/copier-update
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>az<span class="w"> </span>repos<span class="w"> </span>pr<span class="w"> </span>create<span class="w"> </span>--source-branch<span class="w"> </span>integration-test/copier-update<span class="w"> </span>--target-branch<span class="w"> </span>main<span class="w"> </span>--title<span class="w"> </span><span class="s2">"chore: copier update"</span><span class="w"> </span>--merge-commit-message<span class="w"> </span><span class="s2">"chore: copier update"</span><span class="w"> </span>--auto-complete<span class="w"> </span><span class="nb">true</span><span class="w"> </span>--squash<span class="w"> </span><span class="nb">true</span><span class="w"> </span>--delete-source-branch<span class="w"> </span><span class="nb">true</span>
+<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> The update finishes without an error or the warning "mise couldn't update its
+  lockfiles", and its lockfiles match the pins it wrote:</p>
+<div class="language-sh highlight"><span class="filename">In Repo B&#x27;s clone</span><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nv">MISE_ENV</span><span class="o">=</span>ci<span class="w"> </span>mise<span class="w"> </span>lock<span class="w"> </span>--check
+</span></code></pre></div>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Commit the update and open its PR:</p>
+<div class="language-sh highlight"><span class="filename">In Repo B&#x27;s clone</span><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>git<span class="w"> </span>add<span class="w"> </span>-A
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"chore: copier update"</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>git<span class="w"> </span>push<span class="w"> </span>-u<span class="w"> </span>origin<span class="w"> </span>integration-test/copier-update
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>az<span class="w"> </span>repos<span class="w"> </span>pr<span class="w"> </span>create<span class="w"> </span>--source-branch<span class="w"> </span>integration-test/copier-update<span class="w"> </span>--target-branch<span class="w"> </span>main<span class="w"> </span>--title<span class="w"> </span><span class="s2">"chore: copier update"</span><span class="w"> </span>--merge-commit-message<span class="w"> </span><span class="s2">"chore: copier update"</span><span class="w"> </span>--auto-complete<span class="w"> </span><span class="nb">true</span><span class="w"> </span>--squash<span class="w"> </span><span class="nb">true</span><span class="w"> </span>--delete-source-branch<span class="w"> </span><span class="nb">true</span>
 </span></code></pre></div>
 <p>Without <code>--merge-commit-message</code>, Azure DevOps squash-merges with a generic "Merge pull
 request N" message instead of the PR title.</p>
@@ -1892,14 +1902,14 @@ request N" message instead of the PR title.</p>
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Once the update's PR completes, repoint or delete any pipeline registrations it renamed
   or merged:</p>
-<div class="language-sh highlight"><span class="filename">In Repo B&#x27;s clone</span><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>git<span class="w"> </span>switch<span class="w"> </span>main
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>git<span class="w"> </span>pull
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>mise<span class="w"> </span>run<span class="w"> </span>migrate-azdo-pipeline-names
+<div class="language-sh highlight"><span class="filename">In Repo B&#x27;s clone</span><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>git<span class="w"> </span>switch<span class="w"> </span>main
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>git<span class="w"> </span>pull
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>mise<span class="w"> </span>run<span class="w"> </span>migrate-azdo-pipeline-names
 </span></code></pre></div>
 </li>
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Verify the update:</p>
-<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-verify-update-azdo
+<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-verify-update-azdo
 </span></code></pre></div>
 <p>It finds the newest run's Repo B, with its org and project, from its local clone. It checks
 that the update brought in current content, left no conflict markers, registered
@@ -1912,7 +1922,7 @@ and that <code>Test (Auto) - PR Validation</code> triggers and passes on a new P
 <ul class="task-list">
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Delete the test repos and their pipelines, and confirm when it asks:</p>
-<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-cleanup-azdo
+<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-cleanup-azdo
 </span></code></pre></div>
 <p>It deletes every integration-test repo and pipeline in the project, and their local clones,
 including any left by a run that stopped partway.</p>

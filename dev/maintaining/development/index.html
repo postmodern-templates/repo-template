@@ -1573,7 +1573,8 @@
 </span></code></pre></div>
 </li>
 </ol>
-<p><code>mise install</code> installs every tool this project uses at its pinned version, then installs
+<p><code>mise install</code> installs every tool this project uses at its pinned version, from the download
+and checksum <code>mise.lock</code> records for your platform, then installs
 <a href="https://prek.j178.dev/">prek</a>'s Git hooks: linters and formatters run on each commit, and
 <a href="https://github.com/crate-ci/committed">committed</a> checks each commit message. To run every
 hook against the whole repo:</p>
@@ -1673,7 +1674,10 @@ script, so every contributor and CI run gets the same one and Renovate can propo
 Where it goes depends on what it is:</p>
 <ul>
 <li><strong>Command-line tools</strong> (linters, formatters, build and release tools): add them to <code>mise.toml</code>,
-  or <code>mise.ci.toml</code> if only CI needs them. A pin in a <code>.jinja</code> file under
+  or <code>mise.ci.toml</code> if only CI needs them, then run <code>mise run lock</code> and commit <code>mise.lock</code>,
+  <code>mise.ci.lock</code>, and <code>.mise/locks/</code> with the pin: CI installs with <code>--locked</code>, which fails on a
+  pin they lack. Give a Python tool its extra packages with <code>with</code>, not <code>uvx_args</code>, which mise
+  can't lock. A pin in a <code>.jinja</code> file under
   <code>template/</code> also needs a <code>{#- renovate: datasource=... depName=... #}</code> comment above it, which
   this repo's custom managers match.</li>
 <li><strong>Libraries and packages</strong>: declare them in the language's own manifest or lockfile. Renovate

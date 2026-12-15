@@ -1520,9 +1520,16 @@ dependency appears, with the right version, in the <code>packageFiles with updat
 doesn't, Renovate can't see it; see
 <a href="../development/#adding-a-dependency-or-tool">Adding a Dependency or Tool</a>. If it does, on GitHub check
 that the Renovate app has access to this repo.</p>
+<p><strong>CI fails with <code>&lt;tool&gt;@&lt;version&gt; is not in the lockfile</code>.</strong> A pin in <code>mise.toml</code> or
+<code>mise.ci.toml</code> changed without its lockfile, and CI installs with <code>--locked</code>. Run
+<code>mise run lock</code>, then commit <code>mise.lock</code>, <code>mise.ci.lock</code>, and <code>.mise/locks/</code>.</p>
 <h2 id="template-updates">Template updates<a class="headerlink" href="#template-updates" title="Permanent link">&para;</a></h2>
 <p><strong><code>copier update</code> fails while rendering your project's old version.</strong> See
 <a href="../updating-from-template/#troubleshooting">Updating from the Parent Template</a>.</p>
+<p><strong><code>copier update</code> says mise couldn't update its lockfiles.</strong> The update locks every mise tool
+after it merges, which fails while <code>mise.toml</code> or <code>mise.ci.toml</code> has a conflict, or without
+mise installed. Resolve any conflict, then run <code>mise run lock</code> and commit the lockfiles with
+the update.</p>
 
 
 
