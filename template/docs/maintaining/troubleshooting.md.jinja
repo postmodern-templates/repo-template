@@ -59,6 +59,10 @@ that the Renovate app has access to this repo.
 `mise.ci.toml` changed without its lockfile, and CI installs with `--locked`. Run
 `mise run lock`, then commit `mise.lock`, `mise.ci.lock`, and `.mise/locks/`.
 
+**`mise install` changes `mise.lock`.** Installing an npm tool, such as Renovate, adds a
+`provenance` table to its entry, which `mise lock` doesn't write. The change is expected; commit
+it.
+
 ## Template updates
 
 **`copier update` fails while rendering your project's old version.** See
