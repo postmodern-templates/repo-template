@@ -1543,9 +1543,33 @@ def open_pr_wait_and_merge(
         "--org",
         org_url,
     )
+    wait_for_pr_completed(org_url, pr_id)
     run("git", "checkout", "main", cwd=dest)
     run("git", "pull", cwd=dest)
     return build_id
+
+
+def wait_for_pr_completed(org_url: str, pr_id: str, *, timeout: int = 180) -> None:
+    """Poll a PR until Azure DevOps has merged it.
+
+    `az repos pr update --status completed` returns before the merge lands, so a pull
+    right after it can miss the merge commit.
+
+    Raises:
+        SystemExit: if the PR isn't completed within `timeout` seconds.
+
+    """
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        status = az_value(
+            "repos", "pr", "show", "--id", pr_id, "--org", org_url,
+            "--query", "status", "-o", "tsv",
+            echo=False,
+        )  # fmt: skip
+        if status == "completed":
+            return
+        time.sleep(5)
+    raise SystemExit(f"PR {pr_id} wasn't completed within {timeout} seconds")
 
 
 def check_broken_link_fails(
