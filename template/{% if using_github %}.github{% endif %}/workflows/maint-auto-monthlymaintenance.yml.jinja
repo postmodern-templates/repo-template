@@ -223,12 +223,13 @@ jobs:
             jq -r 'if .noRepo != [] then "", "### No GitHub Repository to Check", "", (.noRepo[] | "- \(.)") else empty end' <<<"$result"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
-          # This job's issues, by the key in their marker
+          # This job's issues, by the key in their marker. Issues take the bot's login as
+          # author; the app/ form matches only PRs.
           declare -A known=() open=()
           while IFS=$'\t' read -r key number state; do
             known[$key]=1
             if [ "$state" = OPEN ]; then open[$key]=$number; fi
-          done < <(gh issue list --state all --author app/github-actions --limit 1000 --json number,state,body \
+          done < <(gh issue list --state all --author 'github-actions[bot]' --limit 1000 --json number,state,body \
             --jq ".[] | (.body | capture(\"<!-- $marker: (?<k>[^ ]+) -->\").k // empty) as \$k | [\$k, .number, .state] | @tsv")
 
           while read -r finding; do
