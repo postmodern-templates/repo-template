@@ -21,7 +21,7 @@
         <link rel="prev" href="../runbook-azdo/">
       
       
-        <link rel="next" href="../../troubleshooting/">
+        <link rel="next" href="../automated-checks/">
       
       
         
@@ -593,6 +593,8 @@
       
         
       
+        
+      
     
     
     
@@ -679,6 +681,33 @@
     
   
   Development
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../render-tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Render Tests
 
     
   </span>
@@ -793,6 +822,8 @@
       
         
       
+        
+      
     
     
     
@@ -803,7 +834,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -824,15 +855,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_7" id="__nav_4_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="true">
-            <label class="md-nav__title" for="__nav_4_6">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4_7">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -976,17 +1007,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-a-run-checks" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        What a Run Checks
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#before-you-start" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1034,6 +1054,33 @@
   
 </nav>
       
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../automated-checks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Automated Checks
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1387,17 +1434,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-a-run-checks" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        What a Run Checks
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#before-you-start" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1499,6 +1535,8 @@
       
         
       
+        
+      
     
     
     
@@ -1525,6 +1563,8 @@
       
         
           
+        
+      
         
       
         
@@ -1565,10 +1605,11 @@
 
 
 <h1 id="integration-test-runbook-azure-key-vault">Integration Test Runbook (Azure Key Vault)<a class="headerlink" href="#integration-test-runbook-azure-key-vault" title="Permanent link">&para;</a></h1>
-<p>Every step of a run that tests <code>secrets_store: Azure Key Vault</code> against real Azure, and a
+<p>What you do in a run that tests <code>secrets_store: Azure Key Vault</code> against real Azure, and a
 record of each run. It's not part of the per-release runbooks: run it when <a href="#when-to-run-it">When to Run
-It</a> applies, and add the run to <a href="#test-records">Test Records</a>. See
-<a href="../">Integration Testing</a> for the other runs.</p>
+It</a> applies, and add the run to <a href="#test-records">Test Records</a>. Each run creates
+one Standard repo per platform that reads its CI secrets from a vault; see <a href="../automated-checks/#azure-key-vault">Automated
+Checks</a> for what it checks.</p>
 <div class="admonition bug">
 <p class="admonition-title">Checkbox state isn't saved</p>
 <p>You can tick the boxes as you go, but reloading or leaving the page clears them. Finish the
@@ -1580,18 +1621,6 @@ list in one sitting.</p>
   and pipeline templates, or the Key Vault steps of the workflows and pipelines that read
   secrets.</li>
 <li>A major-version bump of <code>azure/login</code> or the <code>AzureKeyVault</code> pipeline task.</li>
-</ul>
-<h2 id="what-a-run-checks">What a Run Checks<a class="headerlink" href="#what-a-run-checks" title="Permanent link">&para;</a></h2>
-<p>Each run creates one Standard repo with <code>secrets_store: Azure Key Vault</code>, stores its secrets in
-a vault under names that start with the repo's, and fills in the repo's Key Vault settings file
-in its setup PR, which maps each secret to that name. Each platform needs its own runs:</p>
-<ul>
-<li><strong>GitHub:</strong> the setup PR's PR Validation reads <code>CODECOV_TOKEN</code> from the vault through a
-  federated credential for pull requests, and uploads coverage. Monthly Maintenance's Copier
-  Update Check reads <code>APPRISE_URL</code> through one for <code>main</code>.</li>
-<li><strong>Azure DevOps:</strong> the setup PR's PR Validation, then Monthly Maintenance's Copier Update
-  Check, Renovate, and Repo Health Check jobs, each read their secrets from the vault through
-  a workload identity service connection.</li>
 </ul>
 <h2 id="before-you-start">Before You Start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
@@ -1789,13 +1818,13 @@ created, or the secrets and federated credentials they added to an existing vaul
         
         
           
-          <a href="../../troubleshooting/" class="md-footer__link md-footer__link--next" aria-label="Next: Troubleshooting">
+          <a href="../automated-checks/" class="md-footer__link md-footer__link--next" aria-label="Next: Automated Checks">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Troubleshooting
+                Automated Checks
               </div>
             </div>
             <div class="md-footer__button md-icon">

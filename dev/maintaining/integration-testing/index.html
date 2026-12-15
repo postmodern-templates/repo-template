@@ -593,6 +593,8 @@
       
         
       
+        
+      
     
     
     
@@ -679,6 +681,33 @@
     
   
   Development
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../render-tests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Render Tests
 
     
   </span>
@@ -793,6 +822,8 @@
       
         
       
+        
+      
     
     
     
@@ -803,7 +834,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_6" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -824,15 +855,15 @@
             </a>
             
               
-              <label class="md-nav__link md-nav__link--active" for="__nav_4_6" id="__nav_4_6_label" tabindex="0">
+              <label class="md-nav__link md-nav__link--active" for="__nav_4_7" id="__nav_4_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_6_label" aria-expanded="true">
-            <label class="md-nav__title" for="__nav_4_6">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4_7">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -912,6 +943,33 @@
     
   
   Runbook: Azure Key Vault
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./automated-checks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Automated Checks
 
     
   </span>
@@ -1261,54 +1319,32 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#repo-a-and-repo-b" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Repo A and Repo B
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#external-secret-stores" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        External Secret Stores
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#automated-and-manual-checks" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        Automated and Manual Checks
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#how-it-differs-from-pytest-tests" class="md-nav__link">
-    <span class="md-ellipsis">
-      <span class="md-typeset">
-        How It Differs from <code>pytest tests/</code>
-      </span>
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#runbooks" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
         Runbooks
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#your-part" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Your Part
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-a-check-fails" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        When a Check Fails
       </span>
     </span>
   </a>
@@ -1373,6 +1409,8 @@
       
         
       
+        
+      
     
     
     
@@ -1399,6 +1437,8 @@
       
         
           
+        
+      
         
       
         
@@ -1440,65 +1480,35 @@
 
 <h1 id="integration-testing">Integration Testing<a class="headerlink" href="#integration-testing" title="Permanent link">&para;</a></h1>
 <p>Integration testing is the last check before every release. It creates real repos from the
-current template source and exercises them on GitHub and Azure DevOps, which catches the
-regressions a local render can't: repo creation, pipeline registration, and workflow runs. The
-template ships for both platforms, so a release is tested on both, whichever platform this repo
-uses.</p>
-<h2 id="repo-a-and-repo-b">Repo A and Repo B<a class="headerlink" href="#repo-a-and-repo-b" title="Permanent link">&para;</a></h2>
-<p>Each run creates two repos per platform, named <code>&lt;prefix&gt;-integration-test-&lt;timestamp&gt;-a</code> and
-<code>...-b</code>, with different answers, so one run covers more of the answer space.</p>
-<ul>
-<li><strong>Repo A</strong> is a copy at <code>HEAD</code>. The script runs every automated check against it: it
-  dispatches pipelines, opens PRs, and cuts a release and a prerelease.</li>
-<li><strong>Repo B</strong> is a copy at the last stable release tag, left at that tag for a person to update.
-  Running the update the way a real user does, prompts included, shows each new question as users
-  will see it. A second entry point to the script then checks that the update applied cleanly.</li>
-</ul>
-<p>The two repos also split each either/or answer: <code>code_coverage</code> is on for Repo A and off for
-Repo B on both platforms, and on GitHub, <code>zensical_target</code> is <code>GitHub Pages</code> for Repo A and
-<code>docs-site Directory in Repo</code> for Repo B.</p>
-<h2 id="external-secret-stores">External Secret Stores<a class="headerlink" href="#external-secret-stores" title="Permanent link">&para;</a></h2>
-<p>A secret store outside the platform, such as Azure Key Vault, needs its own cloud account to
-test, so it isn't part of the per-release run. Each store has its own run and runbook instead,
-run when that store's wiring changes, and the runbook keeps a record of each run.</p>
-<h2 id="automated-and-manual-checks">Automated and Manual Checks<a class="headerlink" href="#automated-and-manual-checks" title="Permanent link">&para;</a></h2>
-<p>The scripts automate every check they can: they dispatch pipelines and wait for them, open PRs
-and confirm they're blocked or pass, push commits and confirm the release flow responds, and cut
-a release and a prerelease. A failure doesn't stop the run, so one run reports everything.</p>
-<p>Two setup steps keep the checks independent of timing. Repo A first merges a setup PR that
-pins two old dependencies and lifts Renovate's schedule for them alone, so Renovate has PRs to
-open on any day, one of them for a pin only a custom regex manager tracks, whose PR passes only
-once mise is relocked; relocks mise after its edits; commits a minimal <code>coverage.xml</code>, so PR
-Validation's coverage step has a report to publish; and has its link check skip this template's
-published docs, whose new pages exist only once this release publishes them. Repo B merges a setup PR with the same link check skip,
-since the update brings in links to those pages. At the newest release, it records the commit
-just before that release on a branch, so the update check finds a newer release there without
-rendering any other version.</p>
-<p>The terminal shows only an outline of a run: each step and each check's <code>[PASS]</code> or <code>[FAIL]</code>,
-with timestamps, a spinner under the step in progress, and a summary at the end. Everything
-else goes to the run's log under <code>.cache/integration-test/</code>, for analysis after the fact: every
-command and its output, timestamped, and the log of every workflow or pipeline run it waited
-on.</p>
-<p>The runbooks' manual steps cover the rest, as fixed steps that are the same on every run:
-anything that needs human judgment, such as whether each setup checklist item applies, and the
-GitHub Apps installed on the repo, which the scripts can't list.</p>
-<p>The scripts find test repos by name, so their cleanup also removes what a run that stopped
-partway left behind. Each repo's local clone is named after it too, so cleanup deletes those,
-and keeps the temp directory from filling up with old runs. On Azure DevOps, deleting a repo
-leaves its pipelines registered, so the cleanup deletes those as well.</p>
-<h2 id="how-it-differs-from-pytest-tests">How It Differs from <code>pytest tests/</code><a class="headerlink" href="#how-it-differs-from-pytest-tests" title="Permanent link">&para;</a></h2>
-<p><code>pytest tests/</code> (<code>mise run test</code>, and CI on every PR) checks the template locally: it renders
-into a temporary directory, never contacts GitHub or Azure DevOps, and runs no repo setup tasks.
-It catches broken Jinja, invalid YAML and JSON, dead links, and update-path bugs, including a
-real <code>copier update</code> against a git history (<code>test_update_from_last_tag</code>). Integration testing
-covers what needs a real API call, a running pipeline, or an external system.</p>
+current template on GitHub and Azure DevOps and exercises them: it registers pipelines, runs
+workflows, opens PRs, and cuts a release. That catches what the <a href="../render-tests/">render tests</a>
+can't, since they never leave this machine. The template ships for both platforms, so every
+release is tested on both.</p>
 <h2 id="runbooks">Runbooks<a class="headerlink" href="#runbooks" title="Permanent link">&para;</a></h2>
-<p>Each platform's runbook holds every step of a run, from setup to cleanup:</p>
+<p>Each runbook lists what you do, from setup to cleanup:</p>
 <ul>
-<li><a href="runbook-github/">Integration Test Runbook (GitHub)</a></li>
-<li><a href="runbook-azdo/">Integration Test Runbook (Azure DevOps)</a></li>
-<li><a href="runbook-key-vault/">Integration Test Runbook (Azure Key Vault)</a>, on demand</li>
+<li><a href="runbook-github/">GitHub</a> and <a href="runbook-azdo/">Azure DevOps</a>: before every release.</li>
+<li><a href="runbook-key-vault/">Azure Key Vault</a>: when the Key Vault wiring changes. A Key Vault run
+  needs an Azure account, so it isn't part of the per-release run, and its runbook keeps a
+  record of each run.</li>
 </ul>
+<h2 id="your-part">Your Part<a class="headerlink" href="#your-part" title="Permanent link">&para;</a></h2>
+<p>A run creates two repos per platform. The script checks Repo A, a copy at <code>HEAD</code>, on its own;
+<a href="automated-checks/">Automated Checks</a> lists every check and the function that runs it. Your
+part is what a script can't do:</p>
+<ul>
+<li>Judge whether each item in Repo A's setup checklist applies to the platform.</li>
+<li>Update Repo B, a copy at the last release, by hand, the way a user would, prompts included,
+  then run the task that verifies the update.</li>
+<li>On GitHub, confirm that Repo A's installed GitHub Apps include Renovate.</li>
+</ul>
+<h2 id="when-a-check-fails">When a Check Fails<a class="headerlink" href="#when-a-check-fails" title="Permanent link">&para;</a></h2>
+<p>The terminal shows each step and each check's <code>[PASS]</code> or <code>[FAIL]</code>, and a summary at the end.
+The run's log directory, <code>.cache/integration-test/&lt;timestamp&gt;-&lt;platform&gt;/</code> in this template's
+clone, holds everything else: <code>run.log</code> with every command and its output, and the log of
+every workflow or pipeline run the script waited on. Fix the cause, run the platform's cleanup
+task, and start again. The cleanup finds test repos by name, so it also removes what a run that
+stopped partway left behind.</p>
 
 
 

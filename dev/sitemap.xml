@@ -22,6 +22,9 @@
         <loc>https://postmodern-templates.github.io/repo-template/latest/maintaining/integration-testing/</loc>
       </url>
       <url>
+        <loc>https://postmodern-templates.github.io/repo-template/latest/maintaining/integration-testing/automated-checks/</loc>
+      </url>
+      <url>
         <loc>https://postmodern-templates.github.io/repo-template/latest/maintaining/integration-testing/runbook-azdo/</loc>
       </url>
       <url>
@@ -32,6 +35,9 @@
       </url>
       <url>
         <loc>https://postmodern-templates.github.io/repo-template/latest/maintaining/releasing/</loc>
+      </url>
+      <url>
+        <loc>https://postmodern-templates.github.io/repo-template/latest/maintaining/render-tests/</loc>
       </url>
       <url>
         <loc>https://postmodern-templates.github.io/repo-template/latest/maintaining/troubleshooting/</loc>
