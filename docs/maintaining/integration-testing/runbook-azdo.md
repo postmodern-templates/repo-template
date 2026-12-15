@@ -90,12 +90,10 @@ Nothing left to check for Repo A.
 *Automated: a bad PR title fails, and a failing test suite fails and blocks completing the PR.
 A push to an open PR starts a second PR Validation run: Azure Repos has no PR trigger, so only
 the build validation policy starts this pipeline. The run for Repo A's setup PR publishes code
-coverage from the `coverage.xml` that PR commits.*
+coverage from the `coverage.xml` that PR commits. The run for Renovate's typos PR passes, runs
+prek on every file, and skips its **Check PR Title is a Conventional Commit** step.*
 
-- [ ] The PR Validation run for Renovate's typos PR logs `A mise config or .config/ file changed;
-  running prek on every file.` in its **Run Prek Tests** step.
-- [ ] The PR Validation run for Renovate's typos PR skips its **Check PR Title is a Conventional
-  Commit** step.
+Nothing left to check for Repo A.
 
 ### Release (Auto) - Prepare & Publish Release
 

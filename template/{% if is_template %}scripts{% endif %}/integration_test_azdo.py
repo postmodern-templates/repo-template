@@ -55,6 +55,7 @@ from repo_edits import (
     BROKEN_LINK_URL,
     DOCS_CHANGE_BRANCH,
     DOCS_CHANGE_TEXT,
+    PREK_ALL_FILES_MESSAGE,
     VULNERABLE_PACKAGE,
     add_docs_change,
     local_clone_dir,
@@ -793,11 +794,34 @@ def save_pipeline_log(org_url: str, project: str, run_id: str) -> None:
         print(f"Couldn't save the log for pipeline run {run_id}: {error}")
 
 
+def timeline_record(org_url: str, project: str, run_id: str, step_name: str) -> dict:
+    """Return a finished pipeline run's build timeline record for one named step.
+
+    The timeline names each task by its displayName. A pipeline run's ID is its build
+    ID.
+
+    Returns:
+        The record, with its `result` ("succeeded", "skipped", ...) and `log`; {} if
+        the run has no step by that name.
+
+    """
+    timeline = json.loads(
+        az_value(
+            "devops", "invoke", "--area", "build", "--resource", "timeline",
+            "--org", org_url, "--api-version", "7.1", "-o", "json",
+            "--route-parameters", f"project={project}", f"buildId={run_id}",
+        )
+        or "{}"
+    )  # fmt: skip
+    return next(
+        (r for r in timeline.get("records") or [] if r.get("name") == step_name), {}
+    )
+
+
 def step_log(org_url: str, project: str, run_id: str, step_name: str) -> str | None:
     """Return one named step's log from a finished pipeline run.
 
-    Finds the step in the build timeline, whose records name each task by its
-    displayName, then reads that record's log. A pipeline run's ID is its build ID.
+    Finds the step with timeline_record(), then reads that record's log.
 
     Returns:
         The step's log text, or None if no step by that name has a log.
@@ -805,17 +829,8 @@ def step_log(org_url: str, project: str, run_id: str, step_name: str) -> str | N
     """
     scope = ("--area", "build", "--org", org_url, "--api-version", "7.1", "-o", "json")
     route = ("--route-parameters", f"project={project}", f"buildId={run_id}")
-    timeline = json.loads(
-        az_value("devops", "invoke", *scope, "--resource", "timeline", *route) or "{}"
-    )
-    log_id = next(
-        (
-            record["log"]["id"]
-            for record in timeline.get("records") or []
-            if record.get("name") == step_name and record.get("log")
-        ),
-        None,
-    )
+    record = timeline_record(org_url, project, run_id, step_name)
+    log_id = (record.get("log") or {}).get("id")
     if log_id is None:
         return None
     lines = json.loads(
@@ -1171,7 +1186,7 @@ def check_renovate(
             "--project",
             project,
             "--query",
-            "[].{title: title, branch: sourceRefName}",
+            "[].{title: title, branch: sourceRefName, id: pullRequestId}",
         )
         or "[]"
     )
@@ -1195,6 +1210,53 @@ def check_renovate(
             for pr in prs
         ),
         f"active PRs: {[pr['title'] for pr in prs]}",
+    )
+    typos = next(
+        (
+            pr
+            for pr in prs
+            if pr["branch"].startswith("refs/heads/renovate/")
+            and "typos" in pr["title"].lower()
+        ),
+        None,
+    )
+    if typos:
+        check_renovate_pr_validation(org_url, project, str(typos["id"]), failures)
+
+
+def check_renovate_pr_validation(
+    org_url: str, project: str, pr_id: str, failures: list[str]
+) -> None:
+    """Check PR Validation's run for Renovate's typos PR runs prek on every file.
+
+    The bump changes mise.toml, so Run Prek Tests checks every file, not just the
+    changed ones; and the title check skips Renovate's branches, whose titles it
+    doesn't control.
+    """
+    step("Checking PR Validation on Renovate's typos PR")
+    status = wait_for_pr_policy(org_url, project, pr_id)
+    build_id = pr_validation_build_id(org_url, pr_id)
+    check(
+        failures,
+        "PR Validation passes on Renovate's typos PR",
+        status == "approved",
+        f"policy status={status!r}",
+    )
+    log = step_log(org_url, project, build_id, "Run Prek Tests") or ""
+    check(
+        failures,
+        "Renovate's typos PR runs prek on every file",
+        PREK_ALL_FILES_MESSAGE in log,
+        f"run {build_id}'s Run Prek Tests log doesn't say so",
+    )
+    title_check = timeline_record(
+        org_url, project, build_id, "Check PR Title is a Conventional Commit"
+    )
+    check(
+        failures,
+        "Renovate's typos PR skips the PR title check",
+        title_check.get("result") == "skipped",
+        f"its result was {title_check.get('result')!r}",
     )
 
 

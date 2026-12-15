@@ -78,22 +78,20 @@ Nothing left to check for Repo A.
 On GitHub, Renovate runs as the [Renovate GitHub App](https://github.com/apps/renovate), outside
 this repo's CI, so there's nothing to dispatch.
 
+*Automated: Repo A's setup merge lifted its Renovate schedule and pinned an old typos, a
+vulnerable `jinja2==2.11.2`, and an abandoned `pytest-runner`. Renovate then opens a
+**Dependency Dashboard** issue that lists `pytest-runner` under **Abandoned Dependencies**, a
+PR bumping typos, and a PR fixing jinja2 whose title ends in `[security]`.*
+
 - [ ] Repo A's **Settings > GitHub Apps** lists Renovate.
-- [ ] Renovate opens a **Dependency Dashboard** issue in Repo A.
-- [ ] Renovate opens a PR bumping typos. Repo A's setup merge, `chore: set up Repo A for the
-  integration test`, lifted its Renovate schedule and pinned typos to an old release.
-- [ ] Renovate opens a PR fixing jinja2 whose title ends in `[security]`. The setup merge pinned
-  `jinja2==2.11.2`, which has known vulnerabilities, in `requirements.txt`.
-- [ ] The Dependency Dashboard lists `pytest-runner`, which the setup merge also pinned, under
-  **Abandoned Dependencies**.
 
 ### Maint (Auto): All Contributors
 
-- [ ] README.md's Contributors section credits you for code, maintenance, documentation,
-  infrastructure, and tests.
-- [ ] Comment `@all-contributors please add @<your GitHub username> for ideas` on the
-  **Template Setup Checklist** issue. The bot opens a PR adding ideas to your entry in
-  README.md's Contributors section.
+*Automated: README.md's Contributors section credits you for code, maintenance,
+documentation, infrastructure, and tests. The run comments `@all-contributors please add @<you>
+for ideas` on the **Template Setup Checklist** issue, and the bot opens a PR adding ideas.*
+
+Nothing left to check for Repo A.
 
 ### Docs (Auto): Zensical Publish to GitHub Pages
 
@@ -107,12 +105,9 @@ Nothing left to check for Repo A.
 
 *Automated: a bad PR title fails, a failing test suite fails and blocks the merge, and the
 **Upload Coverage to Codecov** step uploads the `coverage.xml` that Repo A's setup PR commits,
-which Codecov accepts.*
+which Codecov accepts. The PR Validation run for Renovate's typos PR passes, runs prek on every
+file, and skips its **Check PR Title is a Conventional Commit** step.*
 
-- [ ] The PR Validation run for Renovate's typos PR logs `A mise config or .config/ file changed;
-  running prek on every file.` in its **Run Prek Tests** step.
-- [ ] The PR Validation run for Renovate's typos PR skips its **Check PR Title is a Conventional
-  Commit** step.
 - [ ] Repo A's page on Codecov, `https://app.codecov.io/gh/` followed by Repo A's **Name** from
   the summary, shows a report for `README.md` on the `integration-test/setup` branch: Codecov
   processed the upload it accepted. PR Validation uploads only from PRs, so `main`, the page's
