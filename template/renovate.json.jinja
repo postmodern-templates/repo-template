@@ -55,6 +55,11 @@
       advisories that have no fix yet. #}
   "osvVulnerabilityAlerts": true,
   "dependencyDashboard": {
+    {%- if using_github %}
+    {#- Pins the dashboard to the top of the Issues page; GitHub allows three pinned
+        issues, and Renovate leaves it unpinned when all three are taken. #}
+    "pinned": true,
+    {%- endif %}
     "osvVulnerabilitySummary": "unresolved"
   },
   {#- Renovate's default names only the new major on a major update ("to v26"); this is
