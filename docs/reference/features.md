@@ -56,7 +56,7 @@ Optionally (via [`secrets_store`](template-questions.md#secrets_store-platform-s
 - Locked tool installs: `mise.lock` records each mise tool's download and checksum, CI installs with `--locked`, and each Renovate PR is relocked before it's validated (by a workflow on GitHub, by Renovate's own run on Azure DevOps)
 - A monthly repo health check that link-checks the whole repo and checks each pinned tool version against [OSV.dev](https://osv.dev/) with `mise audit`
 - On GitHub, each scheduled workflow re-enables itself on each scheduled run, so GitHub doesn't disable it after 60 days without repo activity
-- Notifications via [Apprise](https://github.com/caronc/apprise) (Slack, Teams, email, and many more) when a template update is available, plus on Azure DevOps when Renovate opens PRs and when a docs PR merges or needs attention; `mise run provision-secrets` sets the secrets these need (see [Secrets and Tokens](token-permissions.md))
+- Notifications via [Apprise](https://github.com/caronc/apprise) (Slack, Teams, email, and many more) when a template update is available (with `template_update_alerts`), plus on Azure DevOps when Renovate opens PRs and when a docs PR merges or needs attention; `mise run provision-secrets` sets the secrets these need (see [Secrets and Tokens](token-permissions.md))
 
 ## Documentation
 

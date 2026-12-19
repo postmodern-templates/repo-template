@@ -90,7 +90,9 @@ Build your own template from this one; it can keep receiving this template's upd
 {%- if covers_github %}
 - {% if is_template %}On GitHub, each{% else %}Each{% endif %} scheduled workflow re-enables itself on each scheduled run, so GitHub doesn't disable it after 60 days without repo activity
 {%- endif %}
-- Notifications via [Apprise](https://github.com/caronc/apprise) (Slack, Teams, email, and many more) when a template update is available{% if covers_azdo %}{% if is_template %}, plus on Azure DevOps{% else %}, plus{% endif %} when Renovate opens PRs{% if is_template or zensical_repo %} and when a docs PR merges or needs attention{% endif %}{% endif %}; {% if using_key_vault and not is_template %}they read the secrets they need from Key Vault{% else %}`mise run provision-secrets` sets the secrets these need{% endif %} (see [Secrets and Tokens](token-permissions.md))
+{%- if is_template or template_update_alerts or covers_azdo %}
+- Notifications via [Apprise](https://github.com/caronc/apprise) (Slack, Teams, email, and many more) {% if is_template %}when a template update is available (with `template_update_alerts`){% if covers_azdo %}, plus on Azure DevOps when Renovate opens PRs and when a docs PR merges or needs attention{% endif %}{% else %}{% if template_update_alerts %}when a template update is available{% if covers_azdo %}, plus {% endif %}{% endif %}{% if covers_azdo %}when Renovate opens PRs{% if zensical_repo %} and when a docs PR merges or needs attention{% endif %}{% endif %}{% endif %}; {% if using_key_vault and not is_template %}they read the secrets they need from Key Vault{% else %}`mise run provision-secrets` sets the secrets these need{% endif %} (see [Secrets and Tokens](token-permissions.md))
+{%- endif %}
 
 ## Documentation
 {%- if using_zensical %}
