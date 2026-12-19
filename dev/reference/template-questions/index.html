@@ -1874,8 +1874,9 @@ contribute to the code.</p>
 <h2 id="zensical_target-github-pages-docs-site-directory-in-repo-none"><code>zensical_target</code>: GitHub Pages / docs-site Directory in Repo / None<a class="headerlink" href="#zensical_target-github-pages-docs-site-directory-in-repo-none" title="Permanent link">&para;</a></h2>
 <p>Chooses where the built docs go, if anywhere. Fixed after the first copy.</p>
 <ul>
-<li><strong>GitHub Pages</strong>: <code>.github/workflows/docs-auto-zensical.yml</code> deploys them, using <code>mike</code> to keep
-  versions (<code>latest</code>, <code>dev</code>, and one per release).</li>
+<li><strong>GitHub Pages</strong>: <code>.github/workflows/docs-auto-zensical.yml</code> deploys them. A project that
+  publishes releases uses <code>mike</code> to keep versions (<code>latest</code>, <code>dev</code>, and one per release); one
+  that doesn't deploys a single site, rebuilt from the latest <code>main</code>.</li>
 <li><strong>docs-site Directory in Repo</strong>: <code>.github/workflows/docs-auto-zensicalcommit.yml</code> (GitHub) or
   <code>.azurepipelines/docs-auto-zensicalcommit.yml</code> (Azure DevOps) builds them into a committed
   <code>docs-site/</code> folder, rebuilt from the latest <code>main</code>, with no version history. Azure DevOps
