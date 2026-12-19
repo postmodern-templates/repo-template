@@ -384,18 +384,19 @@ with = [
 ]
 {%- endif %}
 
-{%- if docs_versioned %}
-
-# zensical.toml loads mike's plugin, so zensical runs from mike's environment: mike, the
-# Zensical-compatible fork that installs only from git, is the tool, and `expose` adds
-# zensical and puts its command on PATH. With zensical as the tool, mike would have to
-# go in its `with`, where a git source can't be locked. See
-# https://github.com/postmodern-templates/repo-template/issues/1460.
-[tools."pipx:git+https://github.com/squidfunk/mike.git"]
-version = "2.2.0+zensical-0.1.0"
-expose = ["zensical==0.1.5"]
-{%- elif using_zensical %}
+{%- if using_zensical %}
 
 [tools."pipx:zensical"]
 version = "0.1.5"
+{%- endif %}
+{%- if docs_versioned %}
+
+# mike, the Zensical-compatible fork, installs only from git, so its lock records a
+# version and no dependency graph. It builds by running the zensical command above,
+# which keeps zensical's own graph locked, and imports zensical only to read
+# zensical.toml; Renovate updates both zensical pins together. Drop this tool once
+# Zensical ships built-in versioning: https://github.com/zensical/backlog/issues/45
+[tools."pipx:git+https://github.com/squidfunk/mike.git"]
+version = "2.2.0+zensical-0.1.0"
+with = ["zensical==0.1.5"]
 {%- endif %}

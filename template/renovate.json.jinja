@@ -342,6 +342,14 @@
       "matchDepNames": ["/^pipx:git\\+/"],
       "enabled": false
     },
+    {
+      "description": "Group zensical's tool pin with its pin in mike's with list, so mike reads zensical.toml with the zensical that builds it",
+      "matchPackageNames": [
+        "pipx:zensical",
+        "zensical"
+      ],
+      "groupName": "zensical"
+    },
     {%- endif %}
     {#- Bundle updates that one passing PR Validation run covers. Each comes after the
         per-tool groups above, so it overrides them for minor and patch updates; a major
