@@ -41,7 +41,7 @@ jobs:
       # job fixes; mise-action would otherwise install with --locked and fail.
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5
         with:
-          version: 2026.12.7 # jdx/mise
+          version: 2026.12.13 # jdx/mise
           install: false
       - name: Relock mise Tools
         shell: bash

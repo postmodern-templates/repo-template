@@ -31,7 +31,7 @@ jobs:
           fetch-depth: 0
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5
         with:
-          version: 2026.12.7 # jdx/mise
+          version: 2026.12.13 # jdx/mise
       - name: Publish Release
         shell: bash
         run: mise x -- knope release-on-knope-pr-merge --verbose
