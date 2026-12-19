@@ -1291,6 +1291,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#template_update_alerts-yes-no" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>template_update_alerts</code>: Yes / No
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#secrets_store-platform-secrets-azure-key-vault" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1652,6 +1663,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#template_update_alerts-yes-no" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>template_update_alerts</code>: Yes / No
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#secrets_store-platform-secrets-azure-key-vault" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1904,10 +1926,16 @@ Pipelines' built-in coverage publishing on Azure DevOps. It publishes a Cobertur
 from the repo root but doesn't generate one. Your test command, or a language-specific child
 template, produces it: for example <code>pytest-cov</code>'s <code>--cov-report=xml</code> for Python, or Pester's
 <code>-CodeCoverage</code> for PowerShell.</p>
+<h2 id="template_update_alerts-yes-no"><code>template_update_alerts</code>: Yes / No<a class="headerlink" href="#template_update_alerts-yes-no" title="Permanent link">&para;</a></h2>
+<p>Whether Monthly Maintenance's Copier Update Check job notifies <code>APPRISE_URL</code> when the parent
+template publishes a new release. Choose no for a project that doesn't keep up with the
+template: the job is left out, and on GitHub, so is the <code>APPRISE_URL</code> secret, which nothing
+else there reads. <code>mise run copier-update</code> still updates the project whenever you run it.</p>
 <h2 id="secrets_store-platform-secrets-azure-key-vault"><code>secrets_store</code>: Platform Secrets / Azure Key Vault<a class="headerlink" href="#secrets_store-platform-secrets-azure-key-vault" title="Permanent link">&para;</a></h2>
-<p>Where CI reads its secrets (<code>APPRISE_URL</code>, plus <code>GITHUB_COM_TOKEN</code> on Azure DevOps or
-<code>CODECOV_TOKEN</code> on GitHub with <code>code_coverage</code>); see
-<a href="../token-permissions/">Secrets and Tokens</a>.</p>
+<p>Where CI reads its secrets (<code>APPRISE_URL</code> and <code>GITHUB_COM_TOKEN</code> on Azure DevOps; on GitHub,
+<code>APPRISE_URL</code> with <code>template_update_alerts</code> and <code>CODECOV_TOKEN</code> with <code>code_coverage</code>); see
+<a href="../token-permissions/">Secrets and Tokens</a>. A GitHub project with neither reads no secrets, so
+Copier doesn't ask, and uses Platform Secrets.</p>
 <ul>
 <li><strong>Platform Secrets</strong> (the default) keeps them as GitHub Actions secrets or Azure Pipelines
   variables.</li>
