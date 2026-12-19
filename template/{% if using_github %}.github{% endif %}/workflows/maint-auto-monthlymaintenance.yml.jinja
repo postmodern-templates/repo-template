@@ -60,7 +60,7 @@ jobs:
           answers-file: .config/copier-answers.yml
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5
         with:
-          version: 2026.12.7 # jdx/mise
+          version: 2026.12.13 # jdx/mise
       - name: Notify if Update is Available
         if: steps.copier.outputs.check-update_update_available == 'true'
         shell: bash
@@ -88,7 +88,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5
         with:
-          version: 2026.12.7 # jdx/mise
+          version: 2026.12.13 # jdx/mise
       - name: Check for Broken Links
         shell: bash
         env:
@@ -126,7 +126,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5
         with:
-          version: 2026.12.7 # jdx/mise
+          version: 2026.12.13 # jdx/mise
       # The token lets Renovate look up GitHub-hosted dependencies, which it skips
       # without one; it needs only read access to public repositories.
       - name: Look Up Dependencies with Renovate

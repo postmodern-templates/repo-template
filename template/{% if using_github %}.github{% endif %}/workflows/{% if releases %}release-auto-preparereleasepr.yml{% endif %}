@@ -52,7 +52,7 @@ jobs:
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5
         with:
-          version: 2026.12.7 # jdx/mise
+          version: 2026.12.13 # jdx/mise
       - name: Prepare Release PR
         shell: bash
         # .config/knope-release-override.json can pin the next release's version (such as
@@ -110,7 +110,7 @@ jobs:
           fi
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5
         with:
-          version: 2026.12.7 # jdx/mise
+          version: 2026.12.13 # jdx/mise
       - name: Create Prerelease
         shell: bash
         # A version pinned in .config/knope-release-override.json (and not yet released) makes
