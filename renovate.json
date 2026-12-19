@@ -178,6 +178,14 @@
       "enabled": false
     },
     {
+      "description": "Group zensical's tool pin with its pin in mike's with list, so mike reads zensical.toml with the zensical that builds it",
+      "matchPackageNames": [
+        "pipx:zensical",
+        "zensical"
+      ],
+      "groupName": "zensical"
+    },
+    {
       "description": "Group GitHub Actions' minor, patch, and digest updates into one PR. The action depType leaves out mise-action's version input, which Renovate reads as jdx/mise and updates with mise's other pins",
       "matchManagers": ["github-actions"],
       "matchDepTypes": ["action"],
