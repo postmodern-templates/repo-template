@@ -241,6 +241,49 @@ _migrations:
     when: "{{ _stage == 'before' and using_github }}"
   # endregion Turn On Dependabot Alerts (once)
 
+  # region Add Template Topics (once)
+  # A Template project's .github/settings.yml lists the topics that mark it as a Copier
+  # template, and creating the repo applies them; this does the same for a project
+  # created before that. It runs before the update and acts only while settings.yml has
+  # no top-level `topics:` list, which the update adds, so it runs once, and a topic
+  # removed afterwards stays removed. `gh repo edit --add-topic` keeps the repo's other
+  # topics. Without `gh`, or when the call fails, it prints how to add them by hand, so
+  # the update still runs.
+  - command:
+      - "{{ _copier_python }}"
+      - -c
+      - |
+        import re, shutil, subprocess, sys
+        from pathlib import Path
+
+        settings = Path(".github/settings.yml")
+        if not settings.is_file() or re.search(
+            r"(?m)^topics:", settings.read_text(encoding="utf-8")
+        ):
+            sys.exit(0)
+        topics = "ci-cd,copier-template,template"
+        manual = f"`gh repo edit --add-topic {topics}`, or the gear icon beside About"
+        gh = shutil.which("gh")
+        if not gh:
+            print(f"Add the topics that mark this repo as a Copier template: {manual}.")
+            sys.exit(0)
+        try:
+            result = subprocess.run(
+                [gh, "repo", "edit", "--add-topic", topics],
+                capture_output=True, text=True, check=False,
+            )
+        except OSError as error:
+            result = subprocess.CompletedProcess([], 1, "", str(error))
+        if result.returncode == 0:
+            print(f"Added the topics that mark this repo as a Copier template: {topics}.")
+        else:
+            print(
+                f"Couldn't add this repo's topics ({result.stderr.strip()}). "
+                f"Add them by hand: {manual}."
+            )
+    when: "{{ _stage == 'before' and using_github and is_template }}"
+  # endregion Add Template Topics (once)
+
   # region Upstream Change to Changeset Generator (all versions)
   # Writes a changeset for each relevant upstream change, so it reaches this project's
   # changelog instead of disappearing into a "chore: apply parent template" commit. It

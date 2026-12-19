@@ -36,7 +36,7 @@ In `scripts/integration_test_github.py`.
 | Check | Function |
 | --- | --- |
 | Repo A is public, and GitHub Pages deploys from a workflow with no branch restriction | `verify()` |
-| `.github/settings.yml`'s description, homepage, merge, label, ruleset, workflow, environment, and Dependabot settings are applied | `report_settings_checks()` |
+| `.github/settings.yml`'s description, homepage, topic, merge, label, ruleset, workflow, environment, and Dependabot settings are applied | `report_settings_checks()` |
 | A bad PR title fails PR Validation, and branch protection blocks merging it | `check_bad_title_blocks_merge()` |
 | A failing test fails PR Validation, and branch protection blocks merging it | `check_failing_tests_block_merge()` |
 | PR Validation uploads `coverage.xml`, Codecov accepts it, and Codecov shows a report for the setup branch | `check_coverage_upload()` |
