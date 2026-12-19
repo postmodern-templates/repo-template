@@ -366,9 +366,10 @@ with = ["jinja2-shell-extension==2.1.1"]
 
 [tools."pipx:pytest"]
 version = "9.2.0"
-# pytest-github-actions-annotate-failures and pytest-azurepipelines report failures and
-# warnings as platform annotations (::error:: on GitHub, ##vso[task.logissue] on Azure
-# DevOps), detecting the CI from the environment it sets.
+{%- if using_github %}
+# pytest-github-actions-annotate-failures reports failures and warnings as ::error::
+# annotations, detecting GitHub Actions from the environment it sets.
+{%- endif %}
 with = [
   "pyyaml==6.0.4",
   "jinja2==3.1.6",
@@ -376,8 +377,6 @@ with = [
   "pytest-xdist==3.9.0",
 {%- if using_github %}
   "pytest-github-actions-annotate-failures==0.4.3",
-{%- elif using_azdo %}
-  "pytest-azurepipelines==1.0.5",
 {%- endif %}
 ]
 {%- endif %}
