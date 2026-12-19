@@ -1327,6 +1327,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#keeping-secrets-out-of-the-repo" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Keeping Secrets Out of the Repo
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1446,6 +1457,17 @@ answer picks where CI reads its secrets:</p>
 <li><a href="azure-key-vault/">Azure Key Vault</a>: a vault CI reads at run time through a federated
   identity, so neither platform stores an Azure credential.</li>
 </ul>
+<h2 id="keeping-secrets-out-of-the-repo">Keeping Secrets Out of the Repo<a class="headerlink" href="#keeping-secrets-out-of-the-repo" title="Permanent link">&para;</a></h2>
+<p>A <a href="https://github.com/betterleaks/betterleaks">betterleaks</a> prek hook scans every file a commit
+changes and stops the commit if it finds a credential. PR Validation runs the same hook on
+every file a PR changes, so it also catches a commit made with <code>--no-verify</code>. The hook works
+offline: it never sends a finding to a provider to check whether it's live.</p>
+<p>To let a finding through, such as a fake key in a test, add <code>betterleaks:allow</code> anywhere on its
+line, usually in a comment. Never allow a real credential: revoke it and remove it from the file.</p>
+<p>Public GitHub repos also get secret scanning with push protection, which blocks a push
+containing a credential GitHub recognizes. Private GitHub repos need a paid GitHub
+Secret Protection license for it, and Azure DevOps a paid GitHub Advanced Security for Azure
+DevOps license, so the hook is their only scanning.</p>
 
 
 
