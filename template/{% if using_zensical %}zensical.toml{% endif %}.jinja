@@ -3,8 +3,13 @@ site_name = "{{ project_name }}"
 site_description = "{{ project_description }}"
 docs_dir = "docs"
 {%- if zensical_ghpages %}
+{%- if docs_versioned %}
 # mike builds and deploys each version to the gh-pages branch itself, so local
 # build output is throwaway and lives in a gitignored cache dir
+{%- else %}
+# CI builds the site and deploys it to GitHub Pages itself, so local build output is
+# throwaway and lives in a gitignored cache dir
+{%- endif %}
 site_dir = ".cache/zensical_serve"
 {%- else %}
 # CI builds into docs-site/ and commits it to the repo for offline browsing
@@ -87,6 +92,8 @@ nav = [
 site_url = "https://{{ github_repo_owner }}.github.io/{{ repo_name }}"
 # Adds a link to the repo in the header
 repo_url = "https://github.com/{{ github_repo_owner }}/{{ repo_name }}"
+{%- endif %}
+{%- if docs_versioned %}
 
 # Shows a version selector backed by mike's versions.json on gh-pages; alias
 # lists aliases (latest, dev) next to the version they point at
@@ -173,7 +180,7 @@ privacy = { assets_include = ["fonts.googleapis.com/*", "fonts.gstatic.com/*"] }
 {%- if zensical_repo %}
 offline = {}
 {%- endif %}
-{%- if zensical_ghpages %}
+{%- if docs_versioned %}
 
 [project.plugins.mike]
 canonical_version = "latest" # Canonical URLs point at latest, so search engines index only current docs
