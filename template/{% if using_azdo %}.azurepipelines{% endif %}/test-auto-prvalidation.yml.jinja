@@ -109,8 +109,14 @@ stages:
               fi
             displayName: Run Prek Tests
 {%- if is_template %}
-          - bash: mise x -- pytest tests/
+          - bash: mise x -- pytest tests/ --junitxml="$(Agent.TempDirectory)/pytest-results.xml"
             displayName: Run Template Render Tests
+          - task: PublishTestResults@2
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: $(Agent.TempDirectory)/pytest-results.xml
+              testRunTitle: Template Render Tests
 {%- endif %}
 {%- if code_coverage %}
           - task: PublishCodeCoverageResults@2
