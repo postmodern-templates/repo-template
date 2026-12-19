@@ -171,6 +171,7 @@
         "pipx:apprise",
         "pipx:copier",
         "pipx:pytest",
+        "pipx:zensical",
         "PublishCodeCoverageResults",
         "pytest",
         "pytest-azurepipelines",
@@ -333,8 +334,8 @@
       "groupName": "uv"
     },
     {%- endif %}
-    {#- mike is a git-sourced mise tool in every project that builds docs. #}
-    {%- if is_template or using_zensical %}
+    {#- mike is a git-sourced mise tool in every project with versioned docs. #}
+    {%- if is_template or docs_versioned %}
     {
       "description": "Leave git-sourced pipx tools to their custom manager, whose loose versioning can compare fork tags",
       "matchManagers": ["mise"],

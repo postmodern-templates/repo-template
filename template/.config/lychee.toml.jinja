@@ -6,7 +6,9 @@ max_retries = 4
 retry_wait_time = 5
 exclude = [
   ".*%7B.*%7D.*", # Python f-strings
+{%- if is_template or docs_versioned %}
   'git\+https://.*', # Can be removed once squidfunk/mike is replaced by Zensical's built-in versioning
+{%- endif %}
   'https://github\.com/\$', # Shell/GH-Actions-expression placeholder in a URL (e.g. a $VAR or a templated repository expression), not a real URL
 {%- if covers_github %}
   'https://github\.com//\(', # A jq-interpolated repository in a URL, in Monthly Maintenance's abandoned dependencies check; not a real URL
