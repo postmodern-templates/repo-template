@@ -130,8 +130,9 @@ contribute to the code.
 
 Chooses where the built docs go, if anywhere. Fixed after the first copy.
 
-- **GitHub Pages**: `.github/workflows/docs-auto-zensical.yml` deploys them, using `mike` to keep
-  versions (`latest`, `dev`, and one per release).
+- **GitHub Pages**: `.github/workflows/docs-auto-zensical.yml` deploys them. A project that
+  publishes releases uses `mike` to keep versions (`latest`, `dev`, and one per release); one
+  that doesn't deploys a single site, rebuilt from the latest `main`.
 - **docs-site Directory in Repo**: `.github/workflows/docs-auto-zensicalcommit.yml` (GitHub) or
   `.azurepipelines/docs-auto-zensicalcommit.yml` (Azure DevOps) builds them into a committed
   `docs-site/` folder, rebuilt from the latest `main`, with no version history. Azure DevOps
@@ -165,11 +166,19 @@ from the repo root but doesn't generate one. Your test command, or a language-sp
 template, produces it: for example `pytest-cov`'s `--cov-report=xml` for Python, or Pester's
 `-CodeCoverage` for PowerShell.
 
+## `template_update_alerts`: Yes / No
+
+Whether Monthly Maintenance's Copier Update Check job notifies `APPRISE_URL` when the parent
+template publishes a new release. Choose no for a project that doesn't keep up with the
+template: the job is left out, and on GitHub, so is the `APPRISE_URL` secret, which nothing
+else there reads. `mise run copier-update` still updates the project whenever you run it.
+
 ## `secrets_store`: Platform Secrets / Azure Key Vault
 
-Where CI reads its secrets (`APPRISE_URL`, plus `GITHUB_COM_TOKEN` on Azure DevOps or
-`CODECOV_TOKEN` on GitHub with `code_coverage`); see
-[Secrets and Tokens](token-permissions.md).
+Where CI reads its secrets (`APPRISE_URL` and `GITHUB_COM_TOKEN` on Azure DevOps; on GitHub,
+`APPRISE_URL` with `template_update_alerts` and `CODECOV_TOKEN` with `code_coverage`); see
+[Secrets and Tokens](token-permissions.md). A GitHub project with neither reads no secrets, so
+Copier doesn't ask, and uses Platform Secrets.
 
 - **Platform Secrets** (the default) keeps them as GitHub Actions secrets or Azure Pipelines
   variables.

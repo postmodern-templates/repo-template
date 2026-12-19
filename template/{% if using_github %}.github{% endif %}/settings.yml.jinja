@@ -105,9 +105,14 @@ rulesets:
 {%- if zensical_ghpages %}
 
 environments:
+{%- if docs_versioned %}
   # Lets any branch or tag deploy, since Docs (Auto): Zensical Publish to GitHub Pages
   # deploys on release events, whose ref is a tag; a branch-only policy would block
   # them. Explicit null means "any branch"; omitting the key would leave it unmanaged.
+{%- else %}
+  # Lets any branch deploy. Explicit null means "any branch"; omitting the key would
+  # leave it unmanaged.
+{%- endif %}
   - name: github-pages
     deployment_branch_policy: null
 {%- endif %}

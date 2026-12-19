@@ -7,7 +7,7 @@ how to get its value.
 
 | Secret | Read by |
 | --- | --- |
-| `APPRISE_URL` | Monthly Maintenance, to notify when a template update is available; on Azure DevOps, also its Renovate job and the docs pipeline |
+| `APPRISE_URL` | Monthly Maintenance, to notify when a template update is available (with `template_update_alerts`); on Azure DevOps, also its Renovate job and the docs pipeline |
 | `GITHUB_COM_TOKEN` | (Azure DevOps only) Every pipeline, for github.com downloads and lookups |
 | `CODECOV_TOKEN` | (GitHub with `code_coverage` only) PR Validation, to upload coverage |
 

@@ -26,7 +26,9 @@ parameters:
     default: all
     values:
       - all
+{%- if template_update_alerts %}
       - copier_update_check
+{%- endif %}
       - renovate
       - repo_health_check
 
@@ -39,6 +41,7 @@ pool:
 
 # Independent jobs, so one failing doesn't skip the others.
 jobs:
+{%- if template_update_alerts %}
   - {% raw %}${{ if in(parameters.job, 'all', 'copier_update_check') }}{% endraw %}:
       - job: copier_update_check
         timeoutInMinutes: 15
@@ -92,6 +95,7 @@ jobs:
             env:
               APPRISE_URL: $(APPRISE_URL)
             displayName: Check for Template Updates
+{%- endif %}
 
   - {% raw %}${{ if in(parameters.job, 'all', 'renovate') }}{% endraw %}:
       - job: renovate

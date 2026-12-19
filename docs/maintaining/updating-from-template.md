@@ -3,7 +3,7 @@
 This project was generated from the [Postmodern Repo Template](https://github.com/postmodern-templates/repo-template)
 [Copier](https://copier.readthedocs.io/) template. On the 1st of each month, the Monthly Maintenance
 workflow/pipeline's Copier Update Check job checks for a new template release and sends a notification to
-`APPRISE_URL` when one is available; see [Secrets and Tokens](../reference/token-permissions.md#apprise_url).
+`APPRISE_URL` when one is available; see [Secrets and Tokens](../reference/token-permissions.md#apprise_url). A project that answers no to `template_update_alerts` has no such job.
 
 To pull in its latest changes:
 

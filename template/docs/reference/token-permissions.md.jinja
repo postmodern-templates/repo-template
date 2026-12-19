@@ -23,19 +23,26 @@ Personal Access Token: CI runs as each platform's built-in identity (`GITHUB_TOK
 {%- endif %}
 
 ## Secrets
-
+{% if is_template or key_vault_secrets %}
 CI reads each secret below. Store them as [Secret Management](../secret-management/index.md)
 describes.
+{%- else %}
+CI reads no secrets: it neither sends update alerts nor publishes code coverage.
+{%- endif %}
+{%- if is_template or using_azdo or template_update_alerts %}
 
 ### APPRISE_URL
 
-The Copier update check on both platforms needs a secret or variable named **APPRISE_URL**.
-On Azure DevOps, that check is a job in the Monthly Maintenance pipeline, whose Renovate job
-also notifies when it opens PRs{% if is_template or zensical_repo %}; the docs pipeline needs it too, since it merges its own PR and
+{% if is_template %}With `template_update_alerts`, the Copier update check on both platforms needs a secret or
+variable named **APPRISE_URL**. On Azure DevOps, the Monthly Maintenance pipeline's Renovate job
+needs it either way, to notify when it opens PRs{% elif using_github %}The Copier update check needs a secret named **APPRISE_URL**{% else %}{% if template_update_alerts %}The Copier update check, a job in the Monthly Maintenance pipeline, needs a variable named
+**APPRISE_URL**, and that pipeline's Renovate job also notifies through it when it opens PRs{% else %}The Monthly Maintenance pipeline's Renovate job needs a variable named **APPRISE_URL**, to
+notify when it opens PRs{% endif %}{% endif %}{% if is_template or zensical_repo %}; the docs pipeline needs it too, since it merges its own PR and
 notifies when that succeeds or PR validation fails{% endif %}.
 It's an [Apprise](https://github.com/caronc/apprise) URL for wherever the notifications should go:
 email, Slack, Discord, ntfy, Pushover, or one of 80+ other services. Apprise's docs give each
 service's URL format.
+{%- endif %}
 {%- if covers_azdo %}
 
 ### GITHUB_COM_TOKEN

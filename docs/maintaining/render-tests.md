@@ -45,7 +45,7 @@ Checks the rendered content and config agree with each other, per `ANSWER_MATRIX
 | `test_azdo_pipelines_registered` | Every Azure Pipelines file has a matching `_tasks` entry that registers it |
 | `test_azdo_api_urls_use_project_id` | Azure Pipelines REST calls name the project by ID, not by name |
 | `test_renovate_parent_dependencies_listed` | Renovate's parent-dependencies rule lists every dependency the template pins |
-| `test_no_release_tooling_without_releases` | A project that doesn't publish releases gets no release tooling |
+| `test_no_release_tooling_without_releases` | A project that doesn't publish releases gets no release tooling and no mike |
 | `test_key_vault_wiring` | Each job that reads a secret fetches it from Key Vault, or none does |
 
 ## `tests/test_validators.py`

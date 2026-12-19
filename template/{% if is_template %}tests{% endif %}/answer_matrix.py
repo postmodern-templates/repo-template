@@ -85,6 +85,28 @@ ANSWER_MATRIX = [
         # The only entry that keeps Renovate on the parent's dependencies; every other
         # entry is a new copy, which defaults to no.
         "renovate_parent_dependencies": True,
+        # Without code_coverage, this leaves GitHub CI no secrets to read, so
+        # secrets_store isn't asked.
+        "template_update_alerts": False,
+    },
+    {
+        # The only GitHub Pages entry without releases, so its site has one version and
+        # deploys without mike. The last release doesn't ask `releases` and requires
+        # `lifecycle`, so _old_tag_overrides copies it as a releasing Alpha project, and
+        # the update has to remove mike along with the release tooling.
+        "id": "github-standard-public-none-ghpages-noreleases",
+        **COMMON,
+        "developer_platform": "GitHub",
+        "github_username": "octocat",
+        "project_type": "Standard",
+        "project_visibility": "Public",
+        "license": "None",
+        "zensical_target": "GitHub Pages",
+        "releases": False,
+        "_old_tag_overrides": {
+            "lifecycle": "Alpha",
+            "releases": False,
+        },
     },
     {
         # The Azure DevOps entry that reads secrets from Azure Key Vault; see the GitHub
@@ -107,11 +129,11 @@ ANSWER_MATRIX = [
         },
     },
     {
-        # The only entry that doesn't publish releases, so it has no lifecycle, and the
-        # only one with no docs site. The last release doesn't ask `releases`, requires
-        # `lifecycle`, and has no None zensical_target, so _old_tag_overrides copies it
-        # as a releasing Alpha project with docs-site, and the update has to remove the
-        # release tooling and the docs site.
+        # The Azure DevOps entry that doesn't publish releases, so it has no lifecycle,
+        # and the only one with no docs site. The last release doesn't ask `releases`,
+        # requires `lifecycle`, and has no None zensical_target, so _old_tag_overrides
+        # copies it as a releasing Alpha project with docs-site, and the update has to
+        # remove the release tooling and the docs site.
         "id": "azdo-standard-private-nodocs-noreleases",
         **COMMON,
         "developer_platform": "Azure DevOps",
@@ -122,8 +144,10 @@ ANSWER_MATRIX = [
         "license": "None",
         "zensical_target": "None",
         "releases": False,
-        # The Standard entry that reads Key Vault.
+        # The Standard entry that reads Key Vault, and the Azure DevOps entry without
+        # the Copier Update Check job; APPRISE_URL stays for the Renovate job.
         "secrets_store": "Azure Key Vault",
+        "template_update_alerts": False,
         "_old_tag_overrides": {
             "lifecycle": "Alpha",
             "releases": False,

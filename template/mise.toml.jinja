@@ -62,7 +62,7 @@ run = "copier update --answers-file .config/copier-answers.yml --skip-answered -
 run = "zensical serve"
 {%- endif %}
 
-{%- if not using_key_vault %}
+{%- if not using_key_vault and key_vault_secrets %}
 
 [tasks.provision-secrets]
 # Opt-in, and separate from _tasks on purpose; see
@@ -72,10 +72,9 @@ run = "zensical serve"
 raw = true
 run = [
 {%- if using_github %}
-  "gh secret set APPRISE_URL",
-{%- if code_coverage %}
-  "gh secret set CODECOV_TOKEN",
-{%- endif %}
+{%- for name in key_vault_secrets %}
+  "gh secret set {{ name }}",
+{%- endfor %}
 {%- elif using_azdo %}
   "az pipelines variable create --name APPRISE_URL --pipeline-name \"[{{ repo_name }}] Maint (Auto) - Monthly Maintenance\" --secret true --allow-override true --org https://dev.azure.com/{{ azdo_org }}/ --project \"{{ azdo_project }}\"",
 {%- if zensical_repo %}
@@ -385,7 +384,7 @@ with = [
 ]
 {%- endif %}
 
-{%- if using_zensical %}
+{%- if docs_versioned %}
 
 # zensical.toml loads mike's plugin, so zensical runs from mike's environment: mike, the
 # Zensical-compatible fork that installs only from git, is the tool, and `expose` adds
@@ -395,4 +394,8 @@ with = [
 [tools."pipx:git+https://github.com/squidfunk/mike.git"]
 version = "2.2.0+zensical-0.1.0"
 expose = ["zensical==0.1.5"]
+{%- elif using_zensical %}
+
+[tools."pipx:zensical"]
+version = "0.1.5"
 {%- endif %}
