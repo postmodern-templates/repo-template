@@ -451,20 +451,26 @@ def test_no_release_tooling_without_releases(rendered, answers):
 
     The release files are gated by name, but Knope, the lifecycle question, and the
     release pipeline also appear inside shared files, each behind its own condition.
-    renovate.json's parent-dependencies rule still names Knope's packages, which is
-    harmless.
+    With a single docs version to publish, mike and its version selector go too.
+    renovate.json's parent-dependencies rule still names Knope's and mike's packages,
+    which is harmless.
     """
     errors = [f"{path} exists" for path in RELEASE_FILES if (rendered / path).exists()]
+    if (rendered / ".config" / "zensical-overrides" / "main.html").exists():
+        errors.append(".config/zensical-overrides/main.html exists")
     recorded = yaml.safe_load(
         (rendered / ".config" / "copier-answers.yml").read_text(encoding="utf-8")
     )
     if "lifecycle" in recorded:
         errors.append("copier-answers.yml records a lifecycle answer")
     needles = {
-        "mise.toml": ("knope", "set-lifecycle", "Release (Auto)"),
+        "mise.toml": ("knope", "set-lifecycle", "Release (Auto)", "mike"),
         "mise.ci.toml": ("knope",),
         "renovate.json": ("Dependency-Update",),
         "README.md": ("lifecycle",),
+        "zensical.toml": ("mike",),
+        ".config/lychee.toml": ("mike",),
+        ".github/workflows/docs-auto-zensical.yml": ("mike", "gh-pages"),
     }
     for name, words in needles.items():
         path = rendered / name

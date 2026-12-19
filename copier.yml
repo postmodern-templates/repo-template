@@ -873,6 +873,16 @@ zensical_ghpages:
     {%- endif %}
   when: false
 
+# Whether the GitHub Pages site keeps a version per release, through mike. Without
+# releases, there's one version to publish, so the site deploys without mike.
+docs_versioned:
+  type: bool
+  default: |-
+    {%- if zensical_ghpages and releases -%}
+      true
+    {%- endif %}
+  when: false
+
 using_key_vault:
   type: bool
   default: |-
@@ -908,7 +918,7 @@ docs_url:
   type: str
   default: |-
     {%- if zensical_ghpages -%}
-      https://{{ github_repo_owner }}.github.io/{{ repo_name }}/{{ 'latest' if releases else 'dev' }}/
+      https://{{ github_repo_owner }}.github.io/{{ repo_name }}/{{ 'latest/' if releases else '' }}
     {%- elif using_zensical -%}
       docs-site/
     {%- else -%}
@@ -922,8 +932,8 @@ docs_page_suffix:
   when: false
 
 # The GitHub Pages site root, for links to the docs as a whole (README, repo
-# homepage). It redirects to the current version, so unlike docs_url it doesn't
-# depend on the versioning scheme's path layout.
+# homepage). On a versioned site it redirects to the current version, so unlike
+# docs_url it doesn't depend on the versioning scheme's path layout.
 docs_root:
   type: str
   default: "{{ 'https://' ~ github_repo_owner ~ '.github.io/' ~ repo_name ~ '/' if zensical_ghpages else '' }}"
