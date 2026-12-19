@@ -1,5 +1,85 @@
 # Changelog
 
+## 0.8.6 (2026-12-19)
+
+### Features
+
+- let Standard projects skip release tooling (#1399)
+- let CI read secrets from Azure Key Vault (#1400)
+- add a None choice to zensical_target (#1403)
+- let descendant templates turn on Ruff for their projects (#1424)
+- hold Renovate updates until releases are a week old (#1427)
+- open Renovate PRs for vulnerable pins via OSV (#1428)
+- turn on Dependabot alerts for GitHub projects (#1430)
+- add malware alerts to the GitHub setup checklist (#1433)
+- replace actionlint with jactionlint (#1435)
+- flag abandoned dependencies in Monthly Maintenance (#1437)
+- run jactionlint's default profile (#1438)
+- credit the author in All Contributors on first copy (#1439)
+- run every prek hook when a tool pin or config changes (#1443)
+- group Renovate's Actions, linter, and test dependency updates (#1448)
+- lock mise tools and install them --locked in CI (#1466)
+- relock mise on Renovate branches (#1467)
+- pin Renovate's Dependency Dashboard issue on GitHub (#1477)
+- stage formatter fixes in the commit that triggers them (#1479)
+- self-host the docs site's Google Fonts (#1476)
+- audit pinned tool versions in the Repo Health Check (#1478)
+
+### Fixes
+
+- list mise's python package name in the parent-dependencies rule (#1396)
+- pass Key Vault settings into the Azure Pipelines steps template (#1407)
+- pin integration test runs to the commit they start at (#1408)
+- map Key Vault secrets to pipeline names with job variables (#1409)
+- leave the setup checklist out of the Key Vault test summary (#1411)
+- group pytest's two Renovate dependency names (#1418)
+- run Python tools on mise's pinned Python (#1419)
+- rebase Renovate PRs only on conflict (#1422)
+- skip Python x.y.0 releases for the mise pin (#1421)
+- drop redundant dependencyDashboard setting (#1426)
+- give the mise Python pin its own Renovate branch (#1425)
+- show the full version in Renovate major-update titles (#1429)
+- stop Renovate raising mise's min_version to each release (#1440)
+- skip the PR title check on Renovate PRs (#1446)
+- upload the Pages artifact in its own job before deploying (#1447)
+- give each grouped Renovate update its own Dependency-Update footer (#1451)
+- feed grep a here-string in the release version checks (#1452)
+- skip the project's own Pages site in lychee (#1454)
+- skip changes a prerelease shipped in template-update changesets (#1455)
+- let Abandoned Dependencies find the issues it opened (#1462)
+- let lychee ride out rate limits and brief server errors (#1469)
+- relock mise after an update instead of merging its lockfiles (#1471)
+- approve PR Validation's held run after relocking instead of dispatching (#1472)
+- have each prek hook install only its own tool (#1480)
+- install and run mike only for versioned GitHub Pages docs (#1485)
+
+### Dependencies
+
+- update jdx/mise-action digest to ea69a56
+- update peter-evans/create-pull-request digest to 3ffccac
+- update committed to v1.1.12
+- update ruff to v0.17.7
+- update cli to v2.107.0
+- update dependency pytest-xdist to v3.9.0
+- update dependency jdx/mise to v2026.12.7
+- update dependency knope-dev/knope to v0.24.0
+- update pytest to v9.2.0
+- update renovate to v45
+- update dependency python to v3.15.3
+- update dependency pyyaml to v6.0.4
+- update prek to v0.6.1
+- update uv to v0.13.15
+- update apprise to v2.4.0
+- update node.js to v24.24.0
+- update node.js to v26
+- update rumdl to v0.3.11
+- update ryl to v0.30.0
+- update tombi to v1.11.4
+- update typos to v1.53.0
+- update zensical to v0.1.5
+- update dependency pytest-github-actions-annotate-failures to v0.4.3
+- update koalaman/shellcheck to v0.12.0
+
 ## 0.8.5 (2026-12-07)
 
 ### Features
