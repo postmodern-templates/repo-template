@@ -1583,9 +1583,6 @@ that the Renovate app has access to this repo.</p>
 <p><strong>CI fails with <code>&lt;tool&gt;@&lt;version&gt; is not in the lockfile</code>.</strong> A pin in <code>mise.toml</code> or
 <code>mise.ci.toml</code> changed without its lockfile, and CI installs with <code>--locked</code>. Run
 <code>mise run lock</code>, then commit <code>mise.lock</code>, <code>mise.ci.lock</code>, and <code>.mise/locks/</code>.</p>
-<p><strong><code>mise install</code> changes <code>mise.lock</code>.</strong> Installing an npm tool, such as Renovate, adds a
-<code>provenance</code> table to its entry, which <code>mise lock</code> doesn't write. The change is expected; commit
-it.</p>
 <h2 id="template-updates">Template updates<a class="headerlink" href="#template-updates" title="Permanent link">&para;</a></h2>
 <p><strong><code>copier update</code> fails while rendering your project's old version.</strong> See
 <a href="../updating-from-template/#troubleshooting">Updating from the Parent Template</a>.</p>
