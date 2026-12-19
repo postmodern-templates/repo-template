@@ -149,7 +149,8 @@ jobs:
 
           # One entry per dependency in each file. Its GitHub repository is its source
           # URL, or for GitHub datasources, its package name. isAbandoned is null when
-          # Renovate has no release dates for it, as for a dependency it skips.
+          # Renovate has no release dates for it, as for a dependency it skips, or when
+          # a packageRule turns off its abandonmentThreshold.
           deps=$(jq -c '
             def repo:
               if (.sourceUrl // "" | test("^https?://github\\.com/")) then .sourceUrl

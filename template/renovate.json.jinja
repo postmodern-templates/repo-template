@@ -412,6 +412,17 @@
       "groupName": "test dependencies"
     },
     {%- endif %}
+    {
+      "description": "Never flag jinja2 or its extensions as abandoned: they are mature, so a year without a release is normal for them",
+      "matchPackageNames": [
+        {%- if is_template %}
+        "jinja2",
+        "jinja2-ansible-filters",
+        {%- endif %}
+        "jinja2-shell-extension"
+      ],
+      "abandonmentThreshold": null
+    },
     {%- if covers_azdo %}
     {
       "description": "Use standard major version numbers for Azure Pipelines",
