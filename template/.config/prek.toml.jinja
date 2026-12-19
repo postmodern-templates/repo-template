@@ -31,6 +31,15 @@ files = "^\\.github/workflows/"
 {%- endif %}
 {%- endif %}
 
+# Scans the files prek passes, not the staged diff: PR Validation runs prek on the files a
+# PR changes with nothing staged. --redact keeps a found secret out of CI logs.
+[[repos.hooks]]
+id = "betterleaks"
+name = "betterleaks"
+description = "Scans files for secrets"
+language = "system"
+entry = "mise x aqua:betterleaks/betterleaks -- betterleaks fs --no-banner --redact"
+
 [[repos.hooks]]
 id = "committed"
 name = "committed"

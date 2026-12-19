@@ -80,6 +80,7 @@ Documentation is set up with [Zensical](https://zensical.org/), the successor to
     - Link checking via [lychee](https://github.com/lycheeverse/lychee)
     - Markdown linting via [rumdl](https://github.com/rvben/rumdl)
     - Python linting and formatting via [Ruff](https://github.com/astral-sh/ruff) (Template projects only)
+    - Secret scanning via [betterleaks](https://github.com/betterleaks/betterleaks), which also runs in PR Validation; see [Secret Management](../secret-management/index.md#keeping-secrets-out-of-the-repo)
     - Shell script linting via [ShellCheck](https://github.com/koalaman/shellcheck)
     - Spell checking via [typos](https://github.com/crate-ci/typos)
     - TOML linting and formatting via [Tombi](https://github.com/tombi-toml/tombi)
