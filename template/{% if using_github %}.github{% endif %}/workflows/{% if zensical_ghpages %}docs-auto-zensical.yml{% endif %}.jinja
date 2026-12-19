@@ -8,6 +8,7 @@ on:
       - zensical.toml
       - .github/workflows/docs-auto-zensical.yml
       - docs/**
+{%- if docs_versioned %}
   release:
     types:
       - published
@@ -17,6 +18,9 @@ on:
         description: "Tag to deploy as the 'latest' docs alias (leave blank to just build)"
         required: false
         type: string
+{%- else %}
+  workflow_dispatch:
+{%- endif %}
 
 concurrency:
   group: pages
@@ -26,6 +30,7 @@ env:
   MISE_ENV: ci
 
 jobs:
+{%- if docs_versioned %}
   build-zensical:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -56,7 +61,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         if: github.event_name == 'push'
         with:
-          key: zensical-${{ env.cache_id }}
+          key: zensical-{% raw %}${{ env.cache_id }}{% endraw %}
           path: ~/.cache
           restore-keys: |
             zensical-
@@ -73,18 +78,18 @@ jobs:
           fi
       - shell: bash
         run: mike set-default --push --allow-undefined dev
-        if: ${{ steps.index-check.outputs.exists == 'false' }}
+        if: {% raw %}${{ steps.index-check.outputs.exists == 'false' }}{% endraw %}
       - shell: bash
         run: mike deploy --push --update-aliases dev
-        if: ${{ github.event_name == 'push' }}
+        if: {% raw %}${{ github.event_name == 'push' }}{% endraw %}
       - shell: bash
-        # Through env rather than ${{ }} in the script, since inputs.tag is free text.
+        # Through env rather than {% raw %}${{ }}{% endraw %} in the script, since inputs.tag is free text.
         env:
-          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          TAG: {% raw %}${{ github.event.release.tag_name || inputs.tag }}{% endraw %}
         run: |
           mike deploy --push --update-aliases "$TAG" latest
           mike set-default --push latest
-        if: ${{ github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.tag != '') }}
+        if: {% raw %}${{ github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.tag != '') }}{% endraw %}
   # Uploads gh-pages as the Pages artifact in its own job: deploy-pages looks the artifact
   # up by name, and run in the same job right after the upload, it sometimes doesn't find
   # it yet ("No artifacts named github-pages were found").
@@ -106,16 +111,47 @@ jobs:
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: '.'
+{%- else %}
+  # Without releases, the site has a single version, so it deploys straight from the
+  # build.
+  build-zensical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5
+        with:
+          version: 2026.12.7 # jdx/mise
+      - shell: bash
+        run: echo "cache_id=$(date --utc '+%V')" >> "$GITHUB_ENV"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          key: zensical-{% raw %}${{ env.cache_id }}{% endraw %}
+          path: ~/.cache
+          restore-keys: |
+            zensical-
+      - shell: bash
+        run: zensical build
+      - name: Setup Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        with:
+          path: .cache/zensical_serve
+{%- endif %}
   deploy-zensical:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: package-zensical
+    needs: {{ 'package-zensical' if docs_versioned else 'build-zensical' }}
     permissions:
       pages: write
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: {% raw %}${{ steps.deployment.outputs.page_url }}{% endraw %}
     steps:
       - name: Deploy to GitHub Pages
         id: deployment

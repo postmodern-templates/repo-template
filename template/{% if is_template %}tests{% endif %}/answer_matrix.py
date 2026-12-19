@@ -90,6 +90,25 @@ ANSWER_MATRIX = [
         "template_update_alerts": False,
     },
     {
+        # The only GitHub Pages entry without releases, so its site has one version and
+        # deploys without mike. The last release doesn't ask `releases` and requires
+        # `lifecycle`, so _old_tag_overrides copies it as a releasing Alpha project, and
+        # the update has to remove mike along with the release tooling.
+        "id": "github-standard-public-none-ghpages-noreleases",
+        **COMMON,
+        "developer_platform": "GitHub",
+        "github_username": "octocat",
+        "project_type": "Standard",
+        "project_visibility": "Public",
+        "license": "None",
+        "zensical_target": "GitHub Pages",
+        "releases": False,
+        "_old_tag_overrides": {
+            "lifecycle": "Alpha",
+            "releases": False,
+        },
+    },
+    {
         # The Azure DevOps entry that reads secrets from Azure Key Vault; see the GitHub
         # one for _old_tag_overrides.
         "id": "azdo-template-private-docs-site-alpha",
@@ -110,11 +129,11 @@ ANSWER_MATRIX = [
         },
     },
     {
-        # The only entry that doesn't publish releases, so it has no lifecycle, and the
-        # only one with no docs site. The last release doesn't ask `releases`, requires
-        # `lifecycle`, and has no None zensical_target, so _old_tag_overrides copies it
-        # as a releasing Alpha project with docs-site, and the update has to remove the
-        # release tooling and the docs site.
+        # The Azure DevOps entry that doesn't publish releases, so it has no lifecycle,
+        # and the only one with no docs site. The last release doesn't ask `releases`,
+        # requires `lifecycle`, and has no None zensical_target, so _old_tag_overrides
+        # copies it as a releasing Alpha project with docs-site, and the update has to
+        # remove the release tooling and the docs site.
         "id": "azdo-standard-private-nodocs-noreleases",
         **COMMON,
         "developer_platform": "Azure DevOps",

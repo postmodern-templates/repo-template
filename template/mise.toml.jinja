@@ -384,7 +384,7 @@ with = [
 ]
 {%- endif %}
 
-{%- if using_zensical %}
+{%- if docs_versioned %}
 
 # zensical.toml loads mike's plugin, so zensical runs from mike's environment: mike, the
 # Zensical-compatible fork that installs only from git, is the tool, and `expose` adds
@@ -394,4 +394,8 @@ with = [
 [tools."pipx:git+https://github.com/squidfunk/mike.git"]
 version = "2.2.0+zensical-0.1.0"
 expose = ["zensical==0.1.5"]
+{%- elif using_zensical %}
+
+[tools."pipx:zensical"]
+version = "0.1.5"
 {%- endif %}
