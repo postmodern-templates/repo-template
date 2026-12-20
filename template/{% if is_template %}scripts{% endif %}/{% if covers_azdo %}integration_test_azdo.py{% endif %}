@@ -889,7 +889,7 @@ def pipeline_numeric_id(org_url: str, project: str, pipeline_name: str) -> str:
 def latest_pipeline_run_id(
     org_url: str, project: str, pipeline_numeric_id_: str, *, branch: str | None = None
 ) -> str:
-    """Return the most recent run's ID for a pipeline, or "" if none exist yet.
+    """Return the most recently queued run's ID for a pipeline, or "" if none exist yet.
 
     `branch` filters by the run's branch, so a run on main can't pass for one on a
     maintenance line.
@@ -910,6 +910,10 @@ def latest_pipeline_run_id(
         "--pipeline-ids",
         pipeline_numeric_id_,
         *branch_args,
+        # The default order is by finish time, which leaves out a run still in
+        # progress.
+        "--query-order",
+        "QueueTimeDesc",
         "--top",
         "1",
         "--query",
