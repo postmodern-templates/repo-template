@@ -1707,6 +1707,18 @@ prek hooks, so they reach the server-side check they test.</p>
 <td><code>check_prerelease_flow()</code></td>
 </tr>
 <tr>
+<td>A new <code>release/0.x</code> line, from the newest 0.x release, opens no release PR, and pinning <code>1.0.0</code> then releases <code>v1.0.0</code> from <code>main</code></td>
+<td><code>check_release_line_flow()</code></td>
+</tr>
+<tr>
+<td>A <code>fix:</code> on <code>release/0.x</code> opens a release PR for the next 0.x patch; merging it tags a commit on the line, keeps GitHub's Latest release on <code>v1.0.0</code>, and deploys the line's docs under <code>0.x</code> with <code>latest</code> left on <code>v1.0.0</code></td>
+<td><code>check_release_line_flow()</code></td>
+</tr>
+<tr>
+<td>A <code>feat!:</code> on a new <code>release/1.x</code> fails its release run, and so does a push to a misnamed <code>release/*</code> branch</td>
+<td><code>check_release_line_flow()</code></td>
+</tr>
+<tr>
 <td>Renovate opens a pinned Dependency Dashboard listing <code>pytest-runner</code> as abandoned, PRs bumping typos and <code>jinja2-shell-extension</code>, and a <code>[security]</code> PR for jinja2</td>
 <td><code>check_renovate_app()</code></td>
 </tr>
@@ -1793,6 +1805,18 @@ prek hooks, so they reach the server-side check they test.</p>
 <tr>
 <td>A <code>fix:</code> merge right after the release publishes nothing; prerelease runs tag <code>alpha</code> and <code>beta</code>, and the same label twice at one commit is blocked</td>
 <td><code>check_prerelease_flow()</code></td>
+</tr>
+<tr>
+<td>A new <code>release/0.x</code> line, from the newest 0.x release, opens no release PR, and pinning <code>1.0.0</code> then releases <code>v1.0.0</code> from <code>main</code></td>
+<td><code>check_release_line_flow()</code></td>
+</tr>
+<tr>
+<td>A <code>fix:</code> on <code>release/0.x</code> opens a release PR for the next 0.x patch, and completing it tags a commit on the line</td>
+<td><code>check_release_line_flow()</code></td>
+</tr>
+<tr>
+<td>A <code>feat!:</code> on a new <code>release/1.x</code> fails its release run, and so does a push to a misnamed <code>release/*</code> branch</td>
+<td><code>check_release_line_flow()</code></td>
 </tr>
 <tr>
 <td>A docs merge's Zensical Build &amp; Commit run commits the built site, and <code>docs-site/index.html</code> on <code>main</code> shows the change</td>
