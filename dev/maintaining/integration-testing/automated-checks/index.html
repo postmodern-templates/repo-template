@@ -1691,7 +1691,7 @@ prek hooks, so they reach the server-side check they test.</p>
 <td><code>check_docs_publish()</code></td>
 </tr>
 <tr>
-<td>Repo Health Check passes</td>
+<td>Repo Health Check's link check passes, and its tool audit runs (an audit that reports advisories still passes)</td>
 <td><code>check_repo_health_check()</code></td>
 </tr>
 <tr>
@@ -1771,7 +1771,7 @@ prek hooks, so they reach the server-side check they test.</p>
 <td><code>check_noop_update()</code></td>
 </tr>
 <tr>
-<td>Repo Health Check passes</td>
+<td>Repo Health Check's link check passes, and its tool audit runs (an audit that reports advisories still passes)</td>
 <td><code>check_repo_health_check()</code></td>
 </tr>
 <tr>
@@ -1836,7 +1836,7 @@ CI secrets from a vault, under names that start with the repo's.</p>
 <td><code>run_github()</code></td>
 </tr>
 <tr>
-<td>Azure DevOps: PR Validation, and Monthly Maintenance's Copier Update Check, Renovate, and Repo Health Check jobs, each read their secrets through a workload identity service connection and succeed</td>
+<td>Azure DevOps: PR Validation, and Monthly Maintenance's Copier Update Check and Renovate jobs, each read their secrets through a workload identity service connection and succeed; the Repo Health Check passes as above</td>
 <td><code>run_azdo()</code></td>
 </tr>
 </tbody>
