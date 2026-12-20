@@ -2169,18 +2169,18 @@ def release_branch_policy(org_url: str, project: str, repo_name: str) -> bool:
         "repos", "show", "--repository", repo_name, "--org", org_url,
         "--project", project, "--query", "id", "-o", "tsv",
     )  # fmt: skip
+    # Listing by --repository-id returns only repository-wide policies, never one
+    # scoped to a branch, so list the project's policies and match the repo here.
     policies = json.loads(
-        az_value(
-            "repos", "policy", "list", "--repository-id", repo_id, "--org", org_url,
-            "--project", project,
-        )
+        az_value("repos", "policy", "list", "--org", org_url, "--project", project)
         or "[]"
-    )  # fmt: skip
+    )
     return any(
         policy.get("type", {}).get("displayName") == "Build"
         and policy.get("isBlocking")
         and any(
-            scope.get("refName") == "refs/heads/release/"
+            scope.get("repositoryId") == repo_id
+            and scope.get("refName") == "refs/heads/release/"
             and (scope.get("matchKind") or "").lower() == "prefix"
             for scope in policy.get("settings", {}).get("scope", [])
         )
