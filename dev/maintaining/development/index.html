@@ -21,7 +21,7 @@
         <link rel="prev" href="../extending-the-template/">
       
       
-        <link rel="next" href="../render-tests/">
+        <link rel="next" href="../branching/">
       
       
         
@@ -595,6 +595,8 @@
       
         
       
+        
+      
     
     
     
@@ -832,6 +834,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../branching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Branching
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../render-tests/" class="md-nav__link">
         
   
@@ -964,7 +993,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_8" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -985,15 +1014,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_7" id="__nav_4_7_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_8" id="__nav_4_8_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_4_7">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_8">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -1591,6 +1620,8 @@
       
         
       
+        
+      
     
     
     
@@ -1643,21 +1674,9 @@ for you to review and stage. To run every hook against the whole repo:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>mise<span class="w"> </span>x<span class="w"> </span>--<span class="w"> </span>prek<span class="w"> </span>run<span class="w"> </span>-c<span class="w"> </span>.config/prek.toml<span class="w"> </span>--all-files
 </span></code></pre></div>
 <h2 id="branching">Branching<a class="headerlink" href="#branching" title="Permanent link">&para;</a></h2>
-<p>This project uses <a href="https://docs.github.com/en/get-started/using-github/github-flow">GitHub Flow</a>:
-one long-lived branch, <code>main</code>, plus a short-lived branch for each change.</p>
-<ul>
-<li><strong><code>main</code> is always releasable.</strong> Everything on it has passed PR Validation, and any push to
-  it can become the next release; see <a href="../releasing/">Releasing</a>. Nothing lands on <code>main</code> except
-  through a pull request; branch protection on GitHub and branch policies on
-  Azure DevOps enforce that.</li>
-<li><strong>One change per branch, branched from the latest <code>main</code>.</strong> Keep it short-lived: open the pull
-  request early, merge it once it's green, and delete the branch.</li>
-<li><strong>Branches stay independent.</strong> Branch from <code>main</code>, not from another unmerged branch, so pull
-  requests can merge in any order. If <code>main</code> moves on, rebase onto it.</li>
-<li><strong>There are no <code>develop</code>, release, or hotfix branches.</strong> A fix for something already released
-  is just another branch from <code>main</code>, and the release PR picks up whatever has merged since the
-  last release.</li>
-</ul>
+<p>This project uses GitHub Flow: one long-lived branch, <code>main</code>, plus a short-lived branch for each
+change. <a href="../branching/">Branching</a> covers the workflow, including maintenance lines for older
+majors.</p>
 <h2 id="commits-and-pull-requests">Commits and Pull Requests<a class="headerlink" href="#commits-and-pull-requests" title="Permanent link">&para;</a></h2>
 <p>Commit messages and PR titles follow <a href="https://www.conventionalcommits.org/">Conventional Commits</a>
 (<code>type: summary</code>). The type decides the next version bump; see <a href="../releasing/">Releasing</a>.</p>
@@ -1866,13 +1885,13 @@ every month while they hold, and fails when it can't check a repository or look 
         
         
           
-          <a href="../render-tests/" class="md-footer__link md-footer__link--next" aria-label="Next: Render Tests">
+          <a href="../branching/" class="md-footer__link md-footer__link--next" aria-label="Next: Branching">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Render Tests
+                Branching
               </div>
             </div>
             <div class="md-footer__button md-icon">

@@ -593,6 +593,8 @@
       
         
       
+        
+      
     
     
     
@@ -679,6 +681,33 @@
     
   
   Development
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../maintaining/branching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Branching
 
     
   </span>
@@ -830,7 +859,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_8" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -851,15 +880,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_7" id="__nav_4_7_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_8" id="__nav_4_8_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_4_7">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_8">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -1897,7 +1926,7 @@
 </li>
 <li>Local preview via <code>mise run docs-server</code></li>
 <li>Fonts served from the docs site itself, so readers' browsers never contact Google</li>
-<li>Starter pages for prerequisites, releasing, updating from the parent template, secrets, and manual repo settings</li>
+<li>Starter pages for prerequisites, branching, releasing, updating from the parent template, secrets, and manual repo settings</li>
 </ul>
 <h2 id="code-management-and-formatting">Code Management and Formatting<a class="headerlink" href="#code-management-and-formatting" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1924,6 +1953,7 @@
 <li>Version number calculation, changelog updating, releasing, and tagging via
   <a href="https://knope.tech/">Knope</a>: each push to <code>main</code> updates a release PR, and merging it publishes the release; see <a href="../../maintaining/releasing/">Releasing</a></li>
 <li>A manually triggered prerelease (alpha, beta, or rc) workflow/pipeline</li>
+<li>Maintenance lines (<code>release/&lt;major&gt;.x</code> branches) that release fixes for an older major with their own release PR; see <a href="../../maintaining/branching/#maintenance-lines">Branching</a></li>
 <li>On GitHub, third-party actions are pinned to commit SHAs, and Renovate keeps those pins current</li>
 </ul>
 <h2 id="support-files">Support Files<a class="headerlink" href="#support-files" title="Permanent link">&para;</a></h2>

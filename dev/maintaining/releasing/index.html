@@ -595,6 +595,8 @@
       
         
       
+        
+      
     
     
     
@@ -681,6 +683,33 @@
     
   
   Development
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../branching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Branching
 
     
   </span>
@@ -874,6 +903,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#releasing-from-a-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Releasing from a Line
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -914,7 +954,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_8" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -935,15 +975,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_7" id="__nav_4_7_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_8" id="__nav_4_8_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_4_7">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_8_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_8">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -1431,6 +1471,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#releasing-from-a-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Releasing from a Line
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1474,6 +1525,8 @@
   
     
     
+      
+        
       
         
       
@@ -1560,6 +1613,22 @@ proposes <code>1.0.0</code>, and prereleases count up toward it (<code>1.0.0-rc.
 release PR publishes it.</p>
 <p>The same file pins any other version: change the version in it and merge. Knope ignores it once
 the released version reaches it, so it never needs removing.</p>
+<h2 id="releasing-from-a-line">Releasing from a Line<a class="headerlink" href="#releasing-from-a-line" title="Permanent link">&para;</a></h2>
+<p>A <a href="../branching/#maintenance-lines">maintenance line</a>, <code>release/&lt;major&gt;.x</code>, releases the same way
+as <code>main</code>: each push to it opens or updates its own release PR, from branch
+<code>knope/release-&lt;major&gt;.x</code>, and merging that PR publishes the release. Knope computes the version
+from the line's own last release, so a line's fixes and <code>main</code>'s never mix. A line differs from
+<code>main</code> in these ways:</p>
+<ul>
+<li>It releases only its own major. When its commits would bump past it, as a breaking change
+  does after <code>1.0.0</code>, its release PR fails; revert that change on the line.</li>
+<li>Prereleases run from <code>main</code> only.</li>
+<li><code>.config/knope-release-override.json</code> applies to <code>main</code> only.</li>
+<li>Its changelog entries stay on its branch; <code>main</code>'s <code>CHANGELOG.md</code> doesn't list them.</li>
+<li>On GitHub, the <strong>Latest</strong> badge stays on the newest release, and the
+  line's docs publish under the release's version and its major's alias (such as <code>1.x</code>),
+  leaving <code>latest</code> on the newest release.</li>
+</ul>
 
 
 
