@@ -1697,7 +1697,11 @@ lists combinations the questions' validators must reject.</p>
 </tr>
 <tr>
 <td><code>test_no_release_tooling_without_releases</code></td>
-<td>A project that doesn't publish releases gets no release tooling and no mike</td>
+<td>A project that doesn't publish releases gets no release tooling, no mike, and no maintenance-line wiring or docs</td>
+</tr>
+<tr>
+<td><code>test_release_lines_wired</code></td>
+<td>A project that publishes releases, Template or Standard, runs its release workflows or pipeline on <code>release/*</code>, protects those branches on GitHub, leaves the release branch and PR out of <code>knope.toml</code>, and documents maintenance lines</td>
 </tr>
 <tr>
 <td><code>test_key_vault_wiring</code></td>
