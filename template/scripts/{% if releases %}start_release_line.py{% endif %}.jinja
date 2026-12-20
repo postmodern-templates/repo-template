@@ -28,7 +28,7 @@ import sys
 REPO_NAME = "{{ repo_name }}"
 AZDO_ORG_URL = "https://dev.azure.com/{{ azdo_org }}/"
 AZDO_PROJECT = "{{ azdo_project }}"
-PR_VALIDATION = "[{{ repo_name }}] Test (Auto) - PR Validation"
+PR_VALIDATION = f"[{REPO_NAME}] Test (Auto) - PR Validation"
 # The Git Repositories security namespace, and its PullRequestBypassPolicy bit.
 GIT_NAMESPACE = "2e9eb7ed-3c0a-47d4-87c1-0ffdd275fd87"
 BYPASS_POLICY_BIT = "32768"
