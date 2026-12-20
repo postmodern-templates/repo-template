@@ -16,6 +16,7 @@ lists combinations the questions' validators must reject.
 | `test_render_combination` | Each `ANSWER_MATRIX` entry renders, and the output passes every structural check (below) |
 | `test_update_from_last_tag` | A copy at this repo's last release tag updates to the current template, and the result passes the same checks |
 | `test_update_from_prerelease` | A copy at a prerelease updates with no `--vcs-ref`, as the `copier-update` task does |
+| `test_update_from_release_line` | A copy at a maintenance line's release updates to a newer major on main, and its changesets list main's changes since the line branched, less the fixes the line already backported |
 | `test_author_prestaged_as_contributor` | A public project's first copy credits its author in `.all-contributorsrc` and README.md |
 | `test_leaf_fold_keeps_output` | A leaf template's folded `template/` renders the same Standard project as this template |
 | `test_nested_template` | A Template child copies with its tasks, and a project copies from that child |

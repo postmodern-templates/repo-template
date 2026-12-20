@@ -99,6 +99,8 @@ git push --set-upstream origin HEAD
 `-x` records the original commit in the message. If the cherry-pick conflicts, resolve it as
 for any merge. Open a pull request into `release/<major>.x`, not `main`, with the fix's original
 title. Merging it updates the line's release PR.
+When a generated project later updates from the line's release to a newer major, its changesets
+leave out the fixes the line already shipped, matched by that title.
 
 A bug that exists only on the line, because `main` has since changed that code, gets its fix in
 a pull request straight into the line.

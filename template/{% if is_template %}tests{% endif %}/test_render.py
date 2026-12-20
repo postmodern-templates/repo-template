@@ -17,6 +17,8 @@ import pytest
 import yaml
 from conftest import (
     IS_LEAF,
+    LINE_RELEASE_TAG,
+    NEXT_MAJOR_TAG,
     PRERELEASE_TAG,
     RELEASE_FILES,
     RELEASE_TAG,
@@ -341,6 +343,48 @@ def test_update_from_prerelease(prerelease_source, tmp_path):
     ]
     assert len(changesets) == 1, output  # noqa: S101
     assert "change after the prerelease" in changesets[0], changesets  # noqa: S101
+
+
+def test_update_from_release_line(release_lines_source, tmp_path):
+    """Copy at a maintenance line's release, then update to main's newer major.
+
+    The line's release isn't an ancestor of main's, so the changeset migration
+    counts from the release both share, where the line branched off. The changesets
+    list main's changes since then, less the fix the line already backported, and
+    nothing from before the line.
+    """
+    dest = tmp_path / "out"
+    answers = next(entry for entry in RENDERABLE_ANSWERS if entry.get("releases", True))
+    _render(release_lines_source, dest, answers, vcs_ref=LINE_RELEASE_TAG)
+    _git_init_repo(dest)
+    _git_commit_all(dest, "initial render")
+
+    result = _run(
+        [
+            "copier",
+            "update",
+            "--trust",
+            "--defaults",
+            "--skip-tasks",
+            "-a",
+            ".config/copier-answers.yml",
+        ],
+        cwd=dest,
+    )
+    output = result.stdout + result.stderr
+    assert result.returncode == 0, f"copier update failed:\n{output}"  # noqa: S101
+
+    answers_file = (dest / ".config/copier-answers.yml").read_text(encoding="utf-8")
+    assert f"\n_commit: {NEXT_MAJOR_TAG}\n" in answers_file, answers_file  # noqa: S101
+    changesets = " ".join(
+        path.read_text(encoding="utf-8")
+        for path in (dest / ".changeset").glob("template-update-*.md")
+    )
+    expected = ("feature only on main", "breaking change on main")
+    unexpected = ("fix backported to the line", "change before the line")
+    problems = [f"missing {text!r}" for text in expected if text not in changesets]
+    problems += [f"has {text!r}" for text in unexpected if text in changesets]
+    assert not problems, f"{problems}\n{changesets}\n{output}"  # noqa: S101
 
 
 def _files(root: Path, skip: tuple[str, ...] = ()) -> dict[str, bytes]:
