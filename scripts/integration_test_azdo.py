@@ -57,6 +57,9 @@ from repo_edits import (
     DOCS_CHANGE_TEXT,
     LINK_CHECK_STEP,
     OLD_EXTRA_PACKAGE,
+    POST_UPDATE_BODY,
+    POST_UPDATE_BRANCH,
+    POST_UPDATE_TITLE,
     PREK_ALL_FILES_MESSAGE,
     SETUP_MISE_LOCKED_MESSAGE,
     TOOL_AUDIT_REPORT,
@@ -69,6 +72,7 @@ from repo_edits import (
     prepare_repo_b,
     push_broken_link,
     push_older_recorded_version,
+    push_post_update_branch,
     remove_clones,
     repo_b_clone,
     source_head,
@@ -2190,41 +2194,23 @@ def check_post_update(
         f"still registered: {merged & pipeline_names}",
     )
 
-    run("git", "checkout", "main", cwd=dest)
-    run("git", "pull", cwd=dest)
-    branch = "integration-test/post-update-check"
-    run("git", "switch", "-c", branch, cwd=dest)
-    Path(dest, "INTEGRATION_TEST_POST_UPDATE.md").write_text(
-        SCRATCH_FILE_CONTENT, newline="\n"
-    )
-    run("git", "add", "-A", cwd=dest)
-    title = "chore: integration test post-update check"
-    run("git", "commit", "-m", title, cwd=dest)
-    run("git", "push", "-u", "origin", branch, cwd=dest)
-    pr = json.loads(
-        az_value(
-            "repos",
-            "pr",
-            "create",
-            "--repository",
-            repo_name,
-            "--source-branch",
-            branch,
-            "--target-branch",
-            "main",
-            "--title",
-            title,
-            "--description",
-            "Integration test: confirms PR Validation still works after `copier "
-            "update`.",
-            "--org",
-            org_url,
-            "--project",
-            project,
-        )
-        or "{}"
-    )
-    pr_id = str(pr.get("pullRequestId"))
+    push_post_update_branch(dest)
+    scope = ("--repository", repo_name, "--org", org_url, "--project", project)
+    # A run that stopped partway can leave the branch's PR active; reuse it.
+    pr_id = az_value(
+        "repos", "pr", "list", *scope, "--source-branch", POST_UPDATE_BRANCH,
+        "--status", "active", "--query", "[0].pullRequestId", "-o", "tsv",
+    )  # fmt: skip
+    if not pr_id:
+        pr = json.loads(
+            az_value(
+                "repos", "pr", "create", *scope,
+                "--source-branch", POST_UPDATE_BRANCH, "--target-branch", "main",
+                "--title", POST_UPDATE_TITLE, "--description", POST_UPDATE_BODY,
+            )
+            or "{}"
+        )  # fmt: skip
+        pr_id = str(pr.get("pullRequestId"))
     status = wait_for_pr_policy(org_url, project, pr_id)
     check(
         failures,
