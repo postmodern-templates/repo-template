@@ -52,6 +52,13 @@ run = "mise lock"
 # template version, so no template update comes with it. _min_copier_version covers
 # both flags.
 run = "copier update --answers-file .config/copier-answers.yml --skip-answered --trust --vcs-ref=:current: --ask lifecycle"
+
+[tasks.start-release-line]
+# Starts a maintenance line, release/<major>.x, at that major's newest release, as in
+# `mise run start-release-line 1`. `usage` passes the major to the script as the
+# usage_major environment variable.
+usage = 'arg "<major>" help="The major version to maintain, such as 1"'
+run = "python scripts/start_release_line.py"
 {%- endif %}
 
 {%- if using_zensical %}

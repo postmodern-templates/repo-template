@@ -54,43 +54,16 @@ PR fails if its commits would bump past its major; see
 
 ### Starting a Line
 
-Set the major version the line maintains:
+Run `mise run start-release-line` with the major version the line maintains, such as:
 
-=== "Bash/Zsh/etc"
+```bash
+mise run start-release-line 1
+```
 
-    ```bash
-    MAJOR=1
-    ```
-
-=== "PowerShell"
-
-    ```powershell
-    $MAJOR = 1
-    ```
-
-Then branch from that major's newest release and push the branch:
-
-=== "Bash/Zsh/etc"
-
-    ```bash
-    git fetch --tags
-    TAG=$(git tag -l "v$MAJOR.*" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
-    git switch -c "release/$MAJOR.x" "$TAG"
-    git push --set-upstream origin "release/$MAJOR.x"
-    ```
-
-=== "PowerShell"
-
-    ```powershell
-    git fetch --tags
-    $TAG = git tag -l "v$MAJOR.*" | Where-Object { $_ -match '^v\d+\.\d+\.\d+$' } | Sort-Object { [version]$_.Substring(1) } | Select-Object -Last 1
-    git switch -c "release/$MAJOR.x" "$TAG"
-    git push --set-upstream origin "release/$MAJOR.x"
-    ```
-
-On Azure DevOps, add the PR-Validation branch policy from
-[Manual Repo Settings](../reference/manual-repo-settings.md) to the new branch, since `main`'s
-policies don't cover it.
+It pushes `release/1.x` at that major's newest release, without changing your checkout.
+On Azure DevOps, it also adds PR Validation as a required policy, and the bypass
+permission `main` has, for every `release/*` branch, the first time a line starts; that needs
+`az login` and the azure-devops extension.
 
 ### Backporting a Fix
 
@@ -157,4 +130,5 @@ On GitHub, a ruleset in `.github/settings.yml` protects `main` and every `releas
 
 On Azure DevOps, branch policies on `main` require a pull request that passes PR
 Validation, and Project Administrators can bypass them when completing one; see
-[Manual Repo Settings](../reference/manual-repo-settings.md). Add the same policy to each maintenance line.
+[Manual Repo Settings](../reference/manual-repo-settings.md).
+`mise run start-release-line` adds the same policy and permission for every `release/*` branch.

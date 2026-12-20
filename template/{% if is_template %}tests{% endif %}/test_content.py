@@ -465,7 +465,13 @@ def test_no_release_tooling_without_releases(rendered, answers):
     if "lifecycle" in recorded:
         errors.append("copier-answers.yml records a lifecycle answer")
     needles = {
-        "mise.toml": ("knope", "set-lifecycle", "Release (Auto)", "mike"),
+        "mise.toml": (
+            "knope",
+            "set-lifecycle",
+            "start-release-line",
+            "Release (Auto)",
+            "mike",
+        ),
         "mise.ci.toml": ("knope",),
         "renovate.json": ("Dependency-Update",),
         "README.md": ("lifecycle",),
@@ -580,9 +586,15 @@ def test_release_lines_wired(rendered, answers):
     Template and Standard projects render the same release tooling, so every entry
     that publishes releases checks the same wiring: the release workflows or pipeline
     run on `release/*`, branch protection covers it, knope.toml leaves the branch and
-    PR to them, and the docs describe lines.
+    PR to them, `mise run start-release-line` starts a line, and the docs describe
+    lines.
     """
     errors = _release_line_ci_errors(rendered) + _release_line_knope_errors(rendered)
+    tasks = tomllib.loads((rendered / "mise.toml").read_text(encoding="utf-8"))["tasks"]
+    if "start_release_line.py" not in tasks.get("start-release-line", {}).get(
+        "run", ""
+    ):
+        errors.append("mise.toml has no start-release-line task running the script")
     pages = {
         "docs/maintaining/branching.md": "## Maintenance Lines",
         "docs/maintaining/releasing.md": "## Releasing from a Line",

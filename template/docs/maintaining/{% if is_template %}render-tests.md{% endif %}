@@ -46,7 +46,7 @@ Checks the rendered content and config agree with each other, per `ANSWER_MATRIX
 | `test_azdo_api_urls_use_project_id` | Azure Pipelines REST calls name the project by ID, not by name |
 | `test_renovate_parent_dependencies_listed` | Renovate's parent-dependencies rule lists every dependency the template pins |
 | `test_no_release_tooling_without_releases` | A project that doesn't publish releases gets no release tooling, no mike, and no maintenance-line wiring or docs |
-| `test_release_lines_wired` | A project that publishes releases, Template or Standard, runs its release workflows or pipeline on `release/*`, protects those branches on GitHub, leaves the release branch and PR out of `knope.toml`, and documents maintenance lines |
+| `test_release_lines_wired` | A project that publishes releases, Template or Standard, runs its release workflows or pipeline on `release/*`, protects those branches on GitHub, leaves the release branch and PR out of `knope.toml`, has a `start-release-line` task, and documents maintenance lines |
 | `test_key_vault_wiring` | Each job that reads a secret fetches it from Key Vault, or none does |
 | `test_before_migrations_read_no_answers` | No before-stage migration's `when:` reads an answer, which Copier leaves unset there |
 

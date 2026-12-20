@@ -68,6 +68,7 @@ RELEASE_FILES = (
     "CHANGELOG.md",
     ".config/knope-current-version.json",
     ".config/knope-release-override.json",
+    "scripts/start_release_line.py",
     ".github/workflows/release-auto-preparereleasepr.yml",
     ".github/workflows/release-auto-publishrelease.yml",
     ".azurepipelines/release-auto-release.yml",
