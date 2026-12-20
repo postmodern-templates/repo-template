@@ -59,7 +59,11 @@ applies to all combinations or is gated to the ones it belongs to:
   platforms. A GitHub Actions workflow has an Azure Pipelines counterpart, a GitHub secret has
   a pipeline variable, and so on. `covers_github` and `covers_azdo` gate the differences.
   Each is true for a project on that platform and for every template, since a template
-  carries both platforms' files for its projects to choose from.
+  carries both platforms' files for its projects to choose from. A template whose projects
+  are always on GitHub answers no to
+  [`template_offers_azdo`](../reference/template-questions.md#template_offers_azdo-yes-no):
+  its `copier.yml` stops asking `developer_platform`, and `copy-template-files` folds these
+  gates, and the Azure DevOps files, out of its `template/`.
 - **`project_type`** (`Template` / `Standard`): `is_template` gates what only a Copier template
   needs (the `template/` subtree, the integration test scripts, this page), and `is_standard`
   is its complement. Whether your template keeps this axis is the decision above.

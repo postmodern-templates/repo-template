@@ -672,6 +672,16 @@ extensible_template:
   default: "{{ project_initialized | default(false) }}"
   when: "{{ project_type == 'Template' }}"
 
+# Asked on a new copy only; an existing Template project keeps both platforms until it
+# sets this with `copier update --data template_offers_azdo=false`.
+template_offers_azdo:
+  type: bool
+  help: |-
+    Can projects made from this template use Azure DevOps? No makes every project a GitHub project, and leaves Azure DevOps out of this template's copier.yml, template/, and docs.
+  ask: "{{ not project_initialized }}"
+  default: true
+  when: "{{ project_type == 'Template' }}"
+
 # A Template project always releases, so this asks only for a Standard project (and a
 # leaf template's copier.yml, which has no project_type, asks every project). A template
 # whose projects never release, such as one for deployment repos, sets `default: false`
@@ -903,8 +913,9 @@ is_extensible:
   when: false
 
 # Whether this project's files cover a platform: the one it runs on, or, in a template,
-# every platform its projects can choose. Gate platform content on these, not on
-# using_github or using_azdo alone, so a template carries both platforms' files and docs.
+# every platform its projects can choose (Azure DevOps only with template_offers_azdo).
+# Gate platform content on these, not on using_github or using_azdo alone, so a
+# template carries each platform's files and docs that its projects can use.
 covers_github:
   type: bool
   default: |-
@@ -916,7 +927,7 @@ covers_github:
 covers_azdo:
   type: bool
   default: |-
-    {%- if using_azdo or is_template -%}
+    {%- if using_azdo or (is_template and template_offers_azdo) -%}
       true
     {%- endif %}
   when: false
@@ -1103,53 +1114,51 @@ _tasks:
   # Makes nested templates work: every Template project gets an unrendered copy of
   # the parent's template/ directory, read from Copier's own clone of the parent at the
   # version being rendered. A leaf template's copy leaves out the paths gated on
-  # is_template or is_extensible, since its own projects are never templates, and has
-  # those gates folded out of the files it keeps. copytree only adds and overwrites, so
-  # on update this also removes the files the parent deleted or renamed since the
-  # previous version, which it reads from the answers file committed at HEAD.
+  # is_template or is_extensible, since its own projects are never templates. A leaf,
+  # and a template with template_offers_azdo false, get the gates whose values they
+  # fix folded out of their copy, the files already there included; see
+  # fold_gates.py. copytree only adds and overwrites, so on update this also removes
+  # the files the parent deleted or renamed since the previous version, which it reads
+  # from the answers file committed at HEAD.
   - command:
       - "{{ _copier_python }}"
       - -c
       - |
         import importlib.machinery, importlib.util, os, pathlib, re, shutil, subprocess, sys, tempfile
-        src, answers_file, extensible = sys.argv[1:4]
+        src, answers_file, extensible, offers_azdo = sys.argv[1:5]
+        leaf = extensible != "True"
         # Split so Copier doesn't read them as Jinja tags when it renders this task.
         template_only = ("{" + "% if is_template %" + "}", "{" + "% if is_extensible %" + "}")
-        folder = None
-        if extensible != "True":
-            # A leaf's projects are always Standard, so is_template, is_standard, and
-            # is_extensible get folded out of its copy; see the script's docstring.
+        folder = known = None
+        if leaf or offers_azdo != "True":
             scripts = template_only[0] + "scripts{" + "% endif %" + "}"
-            script = template_only[1] + "fold_leaf_gates.py{" + "% endif %" + "}"
+            script = template_only[1] + "fold_gates.py{" + "% endif %" + "}"
             # Its file name ends in the gate, not .py, so name the loader.
             loader = importlib.machinery.SourceFileLoader(
-                "fold_leaf_gates", os.path.join(src, "template", scripts, script)
+                "fold_gates", os.path.join(src, "template", scripts, script)
             )
             folder = importlib.util.module_from_spec(
                 importlib.util.spec_from_loader(loader.name, loader)
             )
             loader.exec_module(folder)
+            known = folder.known_values(leaf=leaf, github_only=offers_azdo != "True")
 
 
         def is_template_only(name):
-            return any(gate in name for gate in template_only)
+            return leaf and any(gate in name for gate in template_only)
 
 
         def skip_template_only(_directory, names):
             return [n for n in names if is_template_only(n)]
 
 
-        def is_stale(name):
-            # In a leaf: a template-only path, or a name that still carries a
-            # project-type gate (from before the template became a leaf).
-            return is_template_only(name) or folder.fold(name) != name
-
-
         def local_path(path):
-            # Where a parent template/ path lives in this project's copy.
+            # Where a parent template/ path lives in this project's copy, or None
+            # when its name folds away.
             if folder is None:
                 return path
-            return "/".join(folder.fold(part) for part in path.split("/"))
+            parts = [folder.fold(part, known) for part in path.split("/")]
+            return None if any(p in ("", ".jinja") for p in parts) else "/".join(parts)
 
         old = subprocess.run(
             ["git", "show", "HEAD:" + answers_file.replace("\\", "/")],
@@ -1166,32 +1175,36 @@ _tasks:
                 print("Warning: couldn't diff the parent template from " + old_ref.group(1)
                       + "; files it deleted since then won't be removed from template/.")
             for path in map(local_path, filter(None, diff.stdout.split("\0"))):
-                if os.path.isfile(path):
+                if path and os.path.isfile(path):
                     os.remove(path)
                     parent = os.path.dirname(path)
                     while parent != "template" and os.path.isdir(parent) and not os.listdir(parent):
                         os.rmdir(parent)
                         parent = os.path.dirname(parent)
         if folder and os.path.isdir("template"):
+            # A copy from before the template became a leaf, or stopped offering Azure
+            # DevOps, still has the gates; this project's own files under template/
+            # fold with the parent's.
             for root, dirs, names in os.walk("template"):
                 for name in [*dirs, *names]:
-                    if is_stale(name):
+                    if is_template_only(name):
                         path = os.path.join(root, name)
                         shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
-                dirs[:] = [x for x in dirs if not is_stale(x)]
+                dirs[:] = [x for x in dirs if not is_template_only(x)]
+            folder.fold_directory(pathlib.Path("template"), known)
         # Fold in a staging copy, so the copy over template/ replaces the folded paths.
         with tempfile.TemporaryDirectory() as staging:
             copy = os.path.join(staging, "template")
             shutil.copytree(
-                os.path.join(src, "template"), copy,
-                ignore=None if folder is None else skip_template_only,
+                os.path.join(src, "template"), copy, ignore=skip_template_only
             )
             if folder:
-                folder.fold_directory(pathlib.Path(copy))
+                folder.fold_directory(pathlib.Path(copy), known)
             shutil.copytree(copy, "template", dirs_exist_ok=True)
       - "{{ _copier_conf.src_path }}"
       - "{{ _copier_conf.answers_file }}"
       - "{{ is_extensible }}"
+      - "{{ template_offers_azdo }}"
     when: |-
       {%- if is_template -%}
         true

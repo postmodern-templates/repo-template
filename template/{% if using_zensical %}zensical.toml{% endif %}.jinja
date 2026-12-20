@@ -46,7 +46,9 @@ nav = [
     { "Integration Testing" = [
       "maintaining/integration-testing/index.md",
       { "Runbook: GitHub" = "maintaining/integration-testing/runbook-github.md" },
+{%- if covers_azdo %}
       { "Runbook: Azure DevOps" = "maintaining/integration-testing/runbook-azdo.md" },
+{%- endif %}
       { "Runbook: Azure Key Vault" = "maintaining/integration-testing/runbook-key-vault.md" },
       { "Automated Checks" = "maintaining/integration-testing/automated-checks.md" },
     ] },
@@ -59,7 +61,9 @@ nav = [
     { "Compatibility" = "reference/compatibility.md" },
     { "Secrets and Tokens" = "reference/token-permissions.md" },
     { "Manual Repo Settings" = "reference/manual-repo-settings.md" },
+{%- if covers_azdo %}
     { "Azure DevOps Limitations" = "reference/azure-devops.md" },
+{%- endif %}
   ] },
 {%- else %}
   { "Getting Started" = [

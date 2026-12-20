@@ -24,9 +24,10 @@ from conftest import (
     RELEASE_TAG,
     RENDERABLE_ANSWERS,
     _answer_text,
+    _azdo_mentions,
+    _folded_template,
     _git_commit_all,
     _git_init_repo,
-    _leaf_template,
     _render,
     _run,
     rendered_params,
@@ -403,11 +404,41 @@ def test_leaf_fold_keeps_output(rendered, template_source, tmp_path, answers):
     """Render a Standard project from a leaf template's folded template/, and compare.
 
     copy-template-files folds the project-type gates out of a leaf template's copy of
-    template/ with fold_leaf_gates.py. A leaf's projects are always Standard, so every
+    template/ with fold_gates.py. A leaf's projects are always Standard, so every
     Standard project must render byte for byte the same from the folded copy.
     """
     folded = tmp_path / "folded"
-    _leaf_template(template_source / "template", folded / "template")
+    _folded_template(template_source / "template", folded / "template", leaf=True)
+    shutil.copy2(template_source / "copier.yml", folded / "copier.yml")
+    _render(folded, tmp_path / "folded-out", answers)
+    # The answers file records each source's own path.
+    skip = (".config/copier-answers.yml",)
+    original = _files(rendered, skip)
+    assert _files(tmp_path / "folded-out", skip) == original  # noqa: S101
+
+
+@pytest.mark.skipif(IS_LEAF, reason="A leaf template's template/ has no fold script.")
+@pytest.mark.parametrize(
+    "answers",
+    rendered_params(
+        lambda entry: (
+            entry["project_type"] == "Standard"
+            and entry.get("developer_platform", "GitHub") == "GitHub"
+        )
+    ),
+)
+def test_github_only_fold_keeps_output(rendered, template_source, tmp_path, answers):
+    """Render a GitHub project from a GitHub-only template's template/, and compare.
+
+    copy-template-files folds the platform gates out of the copy of template/ in a
+    template with template_offers_azdo false, with fold_gates.py. Its projects are
+    always on GitHub, so every GitHub Standard project must render byte for byte the
+    same from the folded copy.
+    """
+    folded = tmp_path / "folded"
+    _folded_template(
+        template_source / "template", folded / "template", github_only=True
+    )
     shutil.copy2(template_source / "copier.yml", folded / "copier.yml")
     _render(folded, tmp_path / "folded-out", answers)
     # The answers file records each source's own path.
@@ -425,8 +456,12 @@ def _first_entry(**match) -> dict:
 
 
 @pytest.mark.skipif(IS_LEAF, reason="A leaf template's projects are never templates.")
-@pytest.mark.parametrize("extensible", [True, False], ids=["extensible", "leaf"])
-def test_nested_template(update_source, tmp_path, extensible):
+@pytest.mark.parametrize(
+    ("extensible", "offers_azdo"),
+    [(True, True), (False, True), (True, False)],
+    ids=["extensible", "leaf", "github-only"],
+)
+def test_nested_template(update_source, tmp_path, extensible, offers_azdo):
     """Copy a Template child with its tasks, then copy a project from that child.
 
     The render tests skip tasks, so they never run `copy-template-files`, the task
@@ -437,13 +472,16 @@ def test_nested_template(update_source, tmp_path, extensible):
     template child gets the parent's whole `template/`. A leaf template child gets it
     without the paths gated on is_template or is_extensible and with the project-type
     gates folded out, its copier.yml has no project-type questions or
-    copy-template-files task, and its own copy of this suite passes. Either way,
+    copy-template-files task, and its own copy of this suite passes. A child that
+    doesn't offer Azure DevOps gets it with the platform gates folded out, its
+    copier.yml asks nothing about Azure DevOps, and its own suite passes. Either way,
     changing using_ruff's default in the child's copier.yml gives its projects Ruff.
     """
     source, _ = update_source
     child_answers = {
         **_first_entry(project_type="Template", developer_platform="GitHub"),
         "extensible_template": extensible,
+        "template_offers_azdo": offers_azdo,
     }
     child = tmp_path / "child"
     args = ["copier", "copy", "--trust", "--defaults", "--vcs-ref=HEAD"]
@@ -478,9 +516,14 @@ def test_nested_template(update_source, tmp_path, extensible):
     )
 
     expected = source / "template"
-    if not extensible:
-        expected = tmp_path / "leaf-template"
-        _leaf_template(source / "template", expected)
+    if not (extensible and offers_azdo):
+        expected = tmp_path / "folded-template"
+        _folded_template(
+            source / "template",
+            expected,
+            leaf=not extensible,
+            github_only=not offers_azdo,
+        )
     assert _files(child / "template") == _files(expected)  # noqa: S101
 
     # A leaf template's copier.yml drops what only a Template project uses.
@@ -496,14 +539,23 @@ def test_nested_template(update_source, tmp_path, extensible):
     assert present == (project_type_keys if extensible else set()), present  # noqa: S101
     copies_template = "template_only" in str(child_questions["_tasks"])
     assert copies_template == extensible  # noqa: S101
+    if not offers_azdo:
+        platform = child_questions["developer_platform"]
+        assert platform == {"type": "str", "default": "GitHub", "when": False}  # noqa: S101
+        assert child_questions["template_offers_azdo"]["default"] is False  # noqa: S101
+        assert "azdo_org" not in child_questions  # noqa: S101
+        assert "az pipelines" not in str(child_questions["_tasks"])  # noqa: S101
+        mentions = _azdo_mentions(child)
+        assert not mentions, "\n".join(mentions)  # noqa: S101
 
     grandchild = tmp_path / "grandchild"
     _render(child, grandchild, _first_entry(project_type="Standard"))
     errors = _check_all(grandchild, zensical=False)
     assert not errors, "\n\n".join(errors)  # noqa: S101
 
-    if not extensible:
-        # The leaf's own suite, run as its maintainers run it.
+    if not (extensible and offers_azdo):
+        # The child's own suite, run as its maintainers run it. An extensible child's
+        # copy of this test would copy and test a grandchild of its own, and so on.
         result = _run(
             [
                 sys.executable,
@@ -511,6 +563,10 @@ def test_nested_template(update_source, tmp_path, extensible):
                 "pytest",
                 "tests/",
                 f"--basetemp={tmp_path / 'suite'}",
+                *(
+                    ["--deselect", "tests/test_render.py::test_nested_template"]
+                    * extensible
+                ),
             ],
             cwd=child,
         )

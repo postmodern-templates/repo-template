@@ -85,6 +85,21 @@ An existing Template project is asked once on its next update, with yes preselec
 keeps its current behavior. Answering no then removes the template-only files from its
 `template/`. See [Extending This Template](../maintaining/extending-the-template.md#start-here-will-other-templates-build-on-yours).
 
+## `template_offers_azdo`: Yes / No
+
+Asked only for `Template`, on the first copy: whether projects made from this template can use
+Azure DevOps.
+
+- **Yes** (the default) keeps both platforms: its projects choose with `developer_platform`.
+- **No** makes every project a GitHub project. The template's `copier.yml` doesn't ask
+  `developer_platform` or the Azure DevOps questions, and its copy of `template/` has the
+  Azure DevOps files and the platform conditions folded out, so its docs and config
+  describe GitHub alone. Templates built from it inherit the choice.
+
+An existing Template project keeps both platforms. To drop Azure DevOps, update with
+`mise run copier-update -- --data template_offers_azdo=false`, then commit the folded
+`template/` along with the update.
+
 ## `releases`: Yes / No
 
 Asked only for `Standard`: whether the project publishes versioned releases. A Template project

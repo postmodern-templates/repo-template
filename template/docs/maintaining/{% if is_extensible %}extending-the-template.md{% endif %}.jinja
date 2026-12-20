@@ -7,7 +7,7 @@ this one with `project_type: Template`, which gives it its own copy of `template
 and then adds what its domain needs.
 
 What keeps this template correct has to carry over to yours. The render tests, Renovate
-coverage, CI on both platforms, and migrations for existing projects are all generic. This page
+coverage, CI on {% if covers_azdo %}both platforms{% else %}GitHub{% endif %}, and migrations for existing projects are all generic. This page
 covers applying them to what you add, starting with the decision that shapes the rest.
 
 ## Start here: will other templates build on yours?
@@ -54,12 +54,23 @@ records the answer.
 
 Everything in this template varies along a few axes. Every question, file, and check either
 applies to all combinations or is gated to the ones it belongs to:
+{%- if covers_azdo %}
 
 - **`developer_platform`** (`GitHub` / `Azure DevOps`): most capabilities exist on both
   platforms. A GitHub Actions workflow has an Azure Pipelines counterpart, a GitHub secret has
   a pipeline variable, and so on. `covers_github` and `covers_azdo` gate the differences.
   Each is true for a project on that platform and for every template, since a template
-  carries both platforms' files for its projects to choose from.
+  carries both platforms' files for its projects to choose from. A template whose projects
+  are always on GitHub answers no to
+  [`template_offers_azdo`](../reference/template-questions.md#template_offers_azdo-yes-no):
+  its `copier.yml` stops asking `developer_platform`, and `copy-template-files` folds these
+  gates, and the Azure DevOps files, out of its `template/`.
+{%- else %}
+
+- **Platform**: every project from this template is on GitHub (`template_offers_azdo` is no),
+  so `copy-template-files` has folded the other platform's conditions and files out of
+  `template/`. Add GitHub content without platform conditions.
+{%- endif %}
 - **`project_type`** (`Template` / `Standard`): `is_template` gates what only a Copier template
   needs (the `template/` subtree, the integration test scripts, this page), and `is_standard`
   is its complement. Whether your template keeps this axis is the decision above.
@@ -103,6 +114,7 @@ and `ruff format` prek hooks, `.config/ruff.toml`, and the VS Code extension. Th
    accept; `test_answer_matrix_coverage.py` catches a missed `choices:` value.
 1. If the question changes what a fresh `copier copy` sets up, update `_message_after_copy` and
    the template-questions reference in `docs/` to match.
+{%- if covers_azdo %}
 
 ### Adding a new CI workflow or pipeline
 
@@ -119,10 +131,24 @@ and `ruff format` prek hooks, `.config/ruff.toml`, and the VS Code extension. Th
 1. If it needs a secret, work through the next checklist too.
 1. Put any new SHA-pinned action, Azure Pipelines task version, or embedded tool version
    through the dependency checklist above.
+{%- else %}
+
+### Adding a new CI workflow
+
+1. Follow the naming convention: `Category (Auto/Manual): Name`.
+1. Add a check to `integration_test_github.py`: a `check_*()` function.
+1. Add what can't be automated to the integration test runbook
+   (`docs/maintaining/integration-testing/runbook-github.md`) as exact steps, such as
+   checking a third-party bot's response.
+1. If it needs a secret, work through the next checklist too.
+1. Put any new SHA-pinned action or embedded tool version through the dependency checklist
+   above.
+{%- endif %}
 
 ### Adding a new secret or credential
 
 1. Document its purpose and required scopes in `docs/reference/token-permissions.md`.
+{%- if covers_azdo %}
 1. Add it to the `provision-secrets` task (`gh secret set` or `az pipelines variable create`),
    so setup stays one guided step.
 1. Check for it in every workflow or pipeline that uses it: the `require-secrets` composite
@@ -130,6 +156,12 @@ and `ruff format` prek hooks, `.config/ruff.toml`, and the VS Code extension. Th
    with a clear message instead of a confusing error later.
 1. Add it to the "Before CI works" secrets list in `_message_after_copy` for each platform that
    needs it.
+{%- else %}
+1. Add it to the `provision-secrets` task (`gh secret set`), so setup stays one guided step.
+1. Check for it in every workflow that uses it with the `require-secrets` composite action. A
+   missing secret then fails with a clear message instead of a confusing error later.
+1. Add it to the "Before CI works" secrets list in `_message_after_copy`.
+{%- endif %}
 1. If it can expire, consider an expiration check, for example in the monthly repo health
    check: authenticate as the credential, read the expiration date the platform's API reports,
    and notify before it lapses.
@@ -141,19 +173,21 @@ removal needs nothing extra: `copier update` deletes what the template dropped a
 it gained, like any other change.
 
 1. Update every reference to the old name: the integration test scripts, the manual
-   verification checklists, and any list that enumerates things by name, such as
-   `PIPELINE_DISPLAY_NAMES`. Those lists are the easiest reference to miss.
+   verification checklists, and any list that enumerates things by name{% if covers_azdo %}, such as
+   `PIPELINE_DISPLAY_NAMES`{% endif %}. Those lists are the easiest reference to miss.
 1. If existing content has to change shape (reformatting a file so a tool can parse it, or
    converting old data), add a `_migrations` entry. Don't give it a `version:`: Copier checks
    that against the version of the template a project updates from, which in a child
    template's projects is the child's own version. Make it safe to rerun, a no-op once its work
    is done, and let it run on every update.
+{%- if covers_azdo %}
 
 !!! warning "Live registered objects aren't files"
     Copier's diff only reaches files. An Azure DevOps pipeline registration exists only as a
     remote API object, and `_tasks` runs only on `copier copy`, so renaming a pipeline's file
     leaves its registration pointing at the old path. `migrate_pipeline_names.py` repoints the
     registration in place, keeping its ID, run history, and variables; see its docstring.
+{%- endif %}
 
 ### Testing what you add
 
@@ -169,9 +203,9 @@ your domain content, in three layers:
   every answer combination and checks for valid Jinja, YAML, and JSON, working internal links,
   and consistent config. New `ANSWER_MATRIX` entries and `validator:` constraints get exercised
   here.
-- **Integration testing** (`integration_test_github.py` and `integration_test_azdo.py`) creates
-  real repos and runs real workflows and pipelines against them. It catches regressions that
-  need a real API call, a running pipeline, or an external system. Run it before each release.
+- **Integration testing** (`integration_test_github.py`{% if covers_azdo %} and `integration_test_azdo.py`{% endif %}) creates
+  real repos and runs real workflows{% if covers_azdo %} and pipelines{% endif %} against them. It catches regressions that
+  need a real API call, a running {% if covers_azdo %}pipeline{% else %}workflow{% endif %}, or an external system. Run it before each release.
 - **The integration test runbooks** hold every step of a run, and their manual steps cover
   the rest: human judgment, and systems the scripts can't inspect, such as whether a bot
   responded.
@@ -180,7 +214,7 @@ A CI/CD change tested only by the first layer is untested where it's most likely
 Verify it on a real platform.
 
 An extensible template has two copies of the suite. PR Validation runs root `tests/`, and the
-templates built on yours inherit `template/{% if is_template %}tests{% endif %}/`. Add each new
+templates built on yours inherit `template/{% raw %}{% if is_template %}tests{% endif %}{% endraw %}/`. Add each new
 or changed test to both, so your CI runs it and your descendants get it. A test they shouldn't
 inherit goes in root `tests/` only. `copier update` keeps the test files you add to root
 `tests/` and merges your edits into this template's, such as `answer_matrix.py`. A leaf
@@ -196,7 +230,7 @@ content needs its own checks on top of the template-level layers:
   suite, linter, and type checker. Starter code that renders but doesn't work passes every
   template-level test and fails the first time a user runs it.
 - **CI that tests the workload** (the generated project's tests, linting, `terraform validate`)
-  goes through the same [Adding a new CI workflow or pipeline](#adding-a-new-ci-workflow-or-pipeline)
+  goes through the same {% if covers_azdo %}[Adding a new CI workflow or pipeline](#adding-a-new-ci-workflow-or-pipeline){% else %}[Adding a new CI workflow](#adding-a-new-ci-workflow){% endif %}
   checklist as any other workflow.
 - **The domain's own dependencies and tools** (a package manager, a linter, a language server)
   go through the [Adding a new versioned dependency or tool](#adding-a-new-versioned-dependency-or-tool)

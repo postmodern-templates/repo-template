@@ -3,9 +3,9 @@
 {% if is_template %}With `secrets_store: Azure Key Vault`, CI{% else %}CI{% endif %} reads its secrets from
 an Azure Key Vault. Set up CI's access to it once per repo, before the first run, then fill
 in the settings file
-({% if is_template %}`.github/actions/key-vault-settings/action.yml` on GitHub,
-`.azurepipelines/templates/key-vault-settings.yml` on Azure DevOps{% elif using_github %}`.github/actions/key-vault-settings/action.yml`{% else %}`.azurepipelines/templates/key-vault-settings.yml`{% endif %}): the vault's name,
-{% if is_template %}the IDs or service connection below{% elif using_github %}the IDs below{% else %}the service connection below{% endif %}, and each secret's name in the vault. A secret's vault
+({% if is_template and covers_azdo %}`.github/actions/key-vault-settings/action.yml` on GitHub,
+`.azurepipelines/templates/key-vault-settings.yml` on Azure DevOps{% elif covers_github %}`.github/actions/key-vault-settings/action.yml`{% else %}`.azurepipelines/templates/key-vault-settings.yml`{% endif %}): the vault's name,
+{% if is_template and covers_azdo %}the IDs or service connection below{% elif covers_github %}the IDs below{% else %}the service connection below{% endif %}, and each secret's name in the vault. A secret's vault
 name defaults to its CI name with hyphens for underscores (`APPRISE_URL` reads
 `APPRISE-URL`); change its entry when your vault uses another name.
 
@@ -110,8 +110,8 @@ access is scoped per secret. Give each repo's secrets their own names, such as
     Assign **Key Vault Secrets User** on each of the repo's secrets instead of on the vault;
     CI reads secrets by name, so it needs no access to the vault itself. For each secret, open
     it under the vault's **Objects > Secrets**, then under **Access control (IAM)**, choose
-    **Add > Add role assignment**. Pick **Key Vault Secrets User**, select the {% if is_template %}app (on
-    Azure DevOps, the service connection's app){% elif using_github %}app{% else %}service connection's app{% endif %}, and choose **Review + assign**.
+    **Add > Add role assignment**. Pick **Key Vault Secrets User**, select the {% if is_template and covers_azdo %}app (on
+    Azure DevOps, the service connection's app){% elif covers_github %}app{% else %}service connection's app{% endif %}, and choose **Review + assign**.
 
     To share one secret across repos, such as a single `APPRISE-URL`, assign the role on that
     secret to each repo's identity.

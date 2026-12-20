@@ -15,9 +15,9 @@ one; see [Maintenance Lines](#maintenance-lines).
 | Any other name, such as `fix/login-timeout` | You | Until its pull request merges | One change |
 | `renovate/*` | Renovate | Until its pull request merges | One dependency update |
 {%- if releases %}
-| `knope/release` | The release {{ 'workflow or pipeline' if is_template else 'workflow' if using_github else 'pipeline' }} | Rebuilt on each push to `main` | `main`'s release PR; see [Releasing](releasing.md) |
+| `knope/release` | The release {% if is_template and covers_azdo %}workflow or pipeline{% elif covers_github %}workflow{% else %}pipeline{% endif %} | Rebuilt on each push to `main` | `main`'s release PR; see [Releasing](releasing.md) |
 | `release/<major>.x`, such as `release/1.x` | You | While you support that major | A [maintenance line](#maintenance-lines) |
-| `knope/release-<major>.x` | The release {{ 'workflow or pipeline' if is_template else 'workflow' if using_github else 'pipeline' }} | Rebuilt on each push to its line | The line's release PR |
+| `knope/release-<major>.x` | The release {% if is_template and covers_azdo %}workflow or pipeline{% elif covers_github %}workflow{% else %}pipeline{% endif %} | Rebuilt on each push to its line | The line's release PR |
 {%- endif %}
 
 ## Making a Change
