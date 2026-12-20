@@ -56,18 +56,37 @@ PR fails if its commits would bump past its major; see
 
 Set the major version the line maintains:
 
-```bash
-MAJOR=1
-```
+=== "Bash/Zsh/etc"
+
+    ```bash
+    MAJOR=1
+    ```
+
+=== "PowerShell"
+
+    ```powershell
+    $MAJOR = 1
+    ```
 
 Then branch from that major's newest release and push the branch:
 
-```bash
-git fetch --tags
-TAG=$(git tag -l "v$MAJOR.*" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
-git switch -c "release/$MAJOR.x" "$TAG"
-git push --set-upstream origin "release/$MAJOR.x"
-```
+=== "Bash/Zsh/etc"
+
+    ```bash
+    git fetch --tags
+    TAG=$(git tag -l "v$MAJOR.*" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+    git switch -c "release/$MAJOR.x" "$TAG"
+    git push --set-upstream origin "release/$MAJOR.x"
+    ```
+
+=== "PowerShell"
+
+    ```powershell
+    git fetch --tags
+    $TAG = git tag -l "v$MAJOR.*" | Where-Object { $_ -match '^v\d+\.\d+\.\d+$' } | Sort-Object { [version]$_.Substring(1) } | Select-Object -Last 1
+    git switch -c "release/$MAJOR.x" "$TAG"
+    git push --set-upstream origin "release/$MAJOR.x"
+    ```
 
 On Azure DevOps, add the PR-Validation branch policy from
 [Manual Repo Settings](../reference/manual-repo-settings.md) to the new branch, since `main`'s
@@ -81,10 +100,19 @@ straight past the line's release.
 
 Once the fix has merged to `main`, set the line's major and the fix's commit on `main`:
 
-```bash
-MAJOR=1
-COMMIT=<commit>
-```
+=== "Bash/Zsh/etc"
+
+    ```bash
+    MAJOR=1
+    COMMIT=<commit>
+    ```
+
+=== "PowerShell"
+
+    ```powershell
+    $MAJOR = 1
+    $COMMIT = "<commit>"
+    ```
 
 Then branch from the line, cherry-pick the fix, and push the branch:
 

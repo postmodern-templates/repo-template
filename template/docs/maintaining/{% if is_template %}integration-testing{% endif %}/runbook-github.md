@@ -70,7 +70,7 @@ update.
   lockfiles", and its lockfiles match the pins it wrote:
 
     ```sh title="In Repo B's clone"
-    MISE_ENV=ci mise lock --check
+    mise -E ci lock --check
     ```
 
 - [ ] Install the updated tools, so their installs update the lockfiles now, not in the commit
