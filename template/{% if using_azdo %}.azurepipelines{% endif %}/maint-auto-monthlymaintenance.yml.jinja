@@ -88,7 +88,10 @@ jobs:
               $UpdateData = ConvertFrom-Json -InputObject $CheckUpdateOutput
               if ($UpdateData.update_available) {
                 Write-Host -Object "Update available! Current version is $($UpdateData.current_version), latest version is $($UpdateData.latest_version)."
-                apprise -i html -t "[$env:BUILD_REPOSITORY_NAME] Template Update Available" -b "Repository $env:BUILD_REPOSITORY_NAME has a new template update available.<br><br>Current version is $($UpdateData.current_version), latest version is $($UpdateData.latest_version)." $env:APPRISE_URL
+                # The report names the newest release in the current major and a new
+                # major separately, since a new major can break the project.
+                [string]$Report = mise x -- python scripts/copier_update.py --report
+                apprise -i html -t "[$env:BUILD_REPOSITORY_NAME] Template Update Available" -b "Repository $env:BUILD_REPOSITORY_NAME has a new template update available.<br><br>$Report" $env:APPRISE_URL
               } else {
                 Write-Host -Object "No update available."
               }

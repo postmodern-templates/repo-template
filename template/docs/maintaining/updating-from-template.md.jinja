@@ -5,6 +5,8 @@ This project was generated from the [{{ parent_template_name }}]({{ parent_templ
 {%- if is_template or template_update_alerts %} On the 1st of each month, the Monthly Maintenance
 {% if is_template %}workflow/pipeline{% elif using_github %}workflow{% else %}pipeline{% endif %}'s Copier Update Check job checks for a new template release and sends a notification to
 `APPRISE_URL` when one is available; see [Secrets and Tokens](../reference/token-permissions.md#apprise_url).
+The notification lists the newest release in your current major version separately from a new
+major version, which can break the project.
 {%- if is_template %} A project that answers no to `template_update_alerts` has no such job.{% endif %}
 {%- endif %}
 

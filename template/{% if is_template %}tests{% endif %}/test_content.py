@@ -615,25 +615,46 @@ def test_release_lines_wired(rendered, answers):
     assert not errors, "\n".join(errors)  # noqa: S101
 
 
-@pytest.mark.parametrize("answers", rendered_params())
-def test_copier_update_stays_within_major(rendered, answers, tmp_path):
-    """Verify `mise run copier-update` resolves the parent release it updates to.
+def _stand_in_parent(path: Path) -> Path:
+    """Build a stand-in parent template with releases in two majors and a prerelease.
 
-    Runs the rendered scripts/copier_update.py's argument resolution against a
-    stand-in parent with releases in two majors and a prerelease. Every project gets
-    the script, Template or Standard, since every project updates from a parent.
+    Returns:
+        The parent's path, a git repo tagged v1.0.0 through v2.1.0.
+
     """
-    source = tmp_path / "parent"
-    _git_init_repo(source)
-    for tag in ("v1.0.0", "v1.2.0", "v1.10.0", "v1.11.0-rc.0", "v2.0.0"):
-        (source / "VERSION").write_text(tag, encoding="utf-8")
-        _git_commit_all(source, tag)
-        _git(["tag", tag], source)
+    _git_init_repo(path)
+    for tag in ("v1.0.0", "v1.2.0", "v1.10.0", "v1.11.0-rc.0", "v2.0.0", "v2.1.0"):
+        (path / "VERSION").write_text(tag, encoding="utf-8")
+        _git_commit_all(path, tag)
+        _git(["tag", tag], path)
+    return path
+
+
+def _copier_update_script(rendered: Path):
+    """Load a render's scripts/copier_update.py as a module.
+
+    Returns:
+        The module.
+
+    """
     spec = importlib.util.spec_from_file_location(
         "copier_update", rendered / "scripts" / "copier_update.py"
     )
     script = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(script)
+    return script
+
+
+@pytest.mark.parametrize("answers", rendered_params())
+def test_copier_update_stays_within_major(rendered, answers, tmp_path):
+    """Verify `mise run copier-update` resolves the parent release it updates to.
+
+    Runs the rendered scripts/copier_update.py's argument resolution against a
+    stand-in parent. Every project gets the script, Template or Standard, since every
+    project updates from a parent.
+    """
+    source = _stand_in_parent(tmp_path / "parent")
+    script = _copier_update_script(rendered)
     answers_text = f"_commit: v1.0.0-3-gabc1234\n_src_path: {source.as_posix()}\n"
 
     cases = {
@@ -651,6 +672,45 @@ def test_copier_update_stays_within_major(rendered, answers, tmp_path):
         for name, (args, branch, expected) in cases.items()
         if (result := script.update_args(args, branch, answers_text)) != expected
     ]
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n".join(errors)  # noqa: S101
+
+
+@pytest.mark.parametrize("answers", rendered_params())
+def test_copier_update_report(rendered, answers, tmp_path):
+    """Verify the Copier Update Check's report names a new major apart from the rest.
+
+    Runs the rendered scripts/copier_update.py's report against a stand-in parent,
+    from a version with newer releases in its major and a new major, one with only a
+    new major, and one with only a newer release in its major.
+    """
+    source = _stand_in_parent(tmp_path / "parent")
+    script = _copier_update_script(rendered)
+    cases = {
+        "v1.0.0": (
+            (
+                "v1.10.0 is the newest 1.x release",
+                "--within-major",
+                "v2.1.0 is a new major",
+            ),
+            (),
+        ),
+        "v1.10.0": (
+            ("no newer 1.x release", "v2.1.0 is a new major"),
+            ("--within-major",),
+        ),
+        "v2.0.0": (
+            ("v2.1.0 is the newest 2.x release",),
+            ("new major", "--within-major"),
+        ),
+    }
+    errors = []
+    for commit, (present, absent) in cases.items():
+        text = script.report(f"_commit: {commit}\n_src_path: {source.as_posix()}\n")
+        errors += [
+            f"{commit}: no {part!r} in {text!r}" for part in present if part not in text
+        ]
+        errors += [f"{commit}: {part!r} in {text!r}" for part in absent if part in text]
     # S101: `assert` is the normal, expected way to fail a pytest test.
     assert not errors, "\n".join(errors)  # noqa: S101
 
