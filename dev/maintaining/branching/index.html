@@ -1819,7 +1819,9 @@ straight past the line's release.</p>
 </span></code></pre></div>
 <p><code>-x</code> records the original commit in the message. If the cherry-pick conflicts, resolve it as
 for any merge. Open a pull request into <code>release/&lt;major&gt;.x</code>, not <code>main</code>, with the fix's original
-title. Merging it updates the line's release PR.</p>
+title. Merging it updates the line's release PR.
+When a generated project later updates from the line's release to a newer major, its changesets
+leave out the fixes the line already shipped, matched by that title.</p>
 <p>A bug that exists only on the line, because <code>main</code> has since changed that code, gets its fix in
 a pull request straight into the line.</p>
 <h3 id="retiring-a-line">Retiring a Line<a class="headerlink" href="#retiring-a-line" title="Permanent link">&para;</a></h3>
