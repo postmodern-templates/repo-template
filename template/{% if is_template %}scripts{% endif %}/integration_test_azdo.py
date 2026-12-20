@@ -55,9 +55,12 @@ from repo_edits import (
     BROKEN_LINK_URL,
     DOCS_CHANGE_BRANCH,
     DOCS_CHANGE_TEXT,
+    LINK_CHECK_STEP,
     OLD_EXTRA_PACKAGE,
     PREK_ALL_FILES_MESSAGE,
     SETUP_MISE_LOCKED_MESSAGE,
+    TOOL_AUDIT_REPORT,
+    TOOL_AUDIT_STEP,
     VULNERABLE_PACKAGE,
     add_docs_change,
     local_clone_dir,
@@ -1120,12 +1123,46 @@ def check_noop_update(dest: str, vcs_ref: str, failures: list[str]) -> None:
 def check_repo_health_check(
     org_url: str, project: str, repo_name: str, failures: list[str]
 ) -> None:
-    """Run Monthly Maintenance's Repo Health Check job and confirm it passes."""
+    """Run Monthly Maintenance's Repo Health Check job and check its two steps."""
     step("Checking Maint (Auto) - Monthly Maintenance's Repo Health Check")
-    result = run_monthly_maintenance_job(
+    run_id = start_monthly_maintenance_job(
         org_url, project, repo_name, "repo_health_check"
     )
-    check(failures, "Repo Health Check job succeeds", result == "succeeded", result)
+    wait_for_pipeline_run(org_url, project, run_id)
+    check_repo_health_check_steps(org_url, project, run_id, failures)
+
+
+def check_repo_health_check_steps(
+    org_url: str, project: str, run_id: str, failures: list[str]
+) -> None:
+    """Check a finished Repo Health Check run's link check and tool audit.
+
+    The link check must pass, and the tool audit must run to the end. `mise audit`
+    fails on any advisory against a pinned tool, even one no release fixes yet, so a
+    failed audit still passes this check when its log reports those advisories: that
+    result tracks OSV.dev, not the template.
+    """
+    links = timeline_record(org_url, project, run_id, LINK_CHECK_STEP).get("result")
+    check(
+        failures,
+        "Repo Health Check's link check passes",
+        links == "succeeded",
+        f"the {LINK_CHECK_STEP} step's result was {links!r}",
+    )
+    audit = timeline_record(org_url, project, run_id, TOOL_AUDIT_STEP).get("result")
+    reported = audit == "failed" and bool(
+        TOOL_AUDIT_REPORT.search(
+            step_log(org_url, project, run_id, TOOL_AUDIT_STEP) or ""
+        )
+    )
+    check(
+        failures,
+        "Repo Health Check's tool audit runs",
+        audit == "succeeded" or reported,
+        f"the {TOOL_AUDIT_STEP} step's result was {audit!r}",
+    )
+    if reported:
+        say(f"  The tool audit reports advisories; see run {run_id}'s log.")
 
 
 def github_token() -> str:
@@ -1593,12 +1630,12 @@ def check_broken_link_fails(
         result == "failed",
         result,
     )
-    log = step_log(org_url, project, run_id, "Check for Broken Links") or ""
+    log = step_log(org_url, project, run_id, LINK_CHECK_STEP) or ""
     check(
         failures,
         "Repo Health Check names the broken link",
         BROKEN_LINK_URL in log,
-        f"the Check for Broken Links step's log doesn't name {BROKEN_LINK_URL}",
+        f"the {LINK_CHECK_STEP} step's log doesn't name {BROKEN_LINK_URL}",
     )
 
     step("Checking a push to an open PR starts Test (Auto) - PR Validation again")

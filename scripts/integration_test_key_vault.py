@@ -581,7 +581,7 @@ def run_azdo(args: argparse.Namespace, scratch: str) -> RepoResult:
         return result
     check(failures, "PR Validation reads GITHUB_COM_TOKEN and passes", True)
 
-    for job in ("copier_update_check", "renovate", "repo_health_check"):
+    for job in ("copier_update_check", "renovate"):
         step(f"Checking Maint (Auto) - Monthly Maintenance's {job} job")
         outcome = azdo.run_monthly_maintenance_job(
             org_url, args.project, repo_name, job
@@ -592,6 +592,14 @@ def run_azdo(args: argparse.Namespace, scratch: str) -> RepoResult:
             outcome == "succeeded",
             outcome,
         )
+    # The tool audit can fail on an advisory against a pinned tool, so judge the
+    # Repo Health Check by its steps, not its result.
+    step("Checking Maint (Auto) - Monthly Maintenance's repo_health_check job")
+    run_id = azdo.start_monthly_maintenance_job(
+        org_url, args.project, repo_name, "repo_health_check"
+    )
+    azdo.wait_for_pipeline_run(org_url, args.project, run_id)
+    azdo.check_repo_health_check_steps(org_url, args.project, run_id, failures)
     return result
 
 
