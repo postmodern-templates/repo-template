@@ -333,6 +333,49 @@ def _assemble_prerelease_scratch_repo(repo_root: Path, dest: Path) -> None:
         _git(["tag", tag], dest)
 
 
+LINE_RELEASE_TAG = "v1.0.1"
+NEXT_MAJOR_TAG = "v2.0.0"
+
+
+def _assemble_release_lines_scratch_repo(repo_root: Path, dest: Path) -> None:
+    """Build a copier source with a maintenance line and a newer major on main.
+
+    main has a change before v1.0.0, then a fix, a feature, and a breaking change
+    tagged NEXT_MAJOR_TAG. release/1.x branches at v1.0.0 and backports the fix, as
+    `git cherry-pick -x` and a squash-merged PR leave it, tagged LINE_RELEASE_TAG. Like
+    _assemble_prerelease_scratch_repo(), each commit adds a file outside template/, so
+    every tag renders the same, and the changesets an update writes show which commits
+    it counted.
+    """
+    _git_init_repo(dest)
+    _assemble_source(repo_root, dest)
+    for rel in UPDATE_SOURCE_ROOT_FILES:
+        (dest / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(repo_root / rel, dest / rel)
+    _git_commit_all(dest, "chore: current template")
+
+    def commit(name: str, message: str) -> None:
+        (dest / name).write_text(message, encoding="utf-8")
+        _git_commit_all(dest, message)
+
+    commit("before.txt", "feat: change before the line (#5)")
+    _git(["tag", "v1.0.0"], dest)
+    main = _git(["branch", "--show-current"], dest).stdout.strip()
+    commit("fix.txt", "fix: fix backported to the line (#11)")
+    fix = _git(["rev-parse", "HEAD"], dest).stdout.strip()
+    commit("feature.txt", "feat: feature only on main (#12)")
+    commit("breaking.txt", "feat!: breaking change on main (#13)")
+    _git(["tag", NEXT_MAJOR_TAG], dest)
+    _git(["switch", "-q", "-c", "release/1.x", "v1.0.0"], dest)
+    commit(
+        "fix.txt",
+        "fix: fix backported to the line (#11) (#21)\n\n"
+        f"(cherry picked from commit {fix})",
+    )
+    _git(["tag", LINE_RELEASE_TAG], dest)
+    _git(["switch", "-q", main], dest)
+
+
 # The tests that each take several times longer than any other.
 SLOWEST_TESTS = ("test_nested_template", "test_update_from_last_tag")
 
@@ -383,6 +426,19 @@ def prerelease_source(tmp_path_factory):
     """
     src = tmp_path_factory.mktemp("prerelease-source")
     _assemble_prerelease_scratch_repo(REPO_ROOT, src)
+    return src
+
+
+@pytest.fixture(scope="session")
+def release_lines_source(tmp_path_factory):
+    """Build a copier source with release/1.x at LINE_RELEASE_TAG and main at v2.0.0.
+
+    Returns:
+        Path to the source directory.
+
+    """
+    src = tmp_path_factory.mktemp("release-lines-source")
+    _assemble_release_lines_scratch_repo(REPO_ROOT, src)
     return src
 
 

@@ -303,14 +303,55 @@ _migrations:
                 )
                 sys.exit(0)
             run("git", "checkout", "--quiet", version_to, cwd=scratch)
+
+            def subject_summary(subject):
+                subject = re.sub(r"^[A-Za-z]+(\([^)]*\))?!?:\s*", "", subject.strip())
+                return re.sub(r"(\s*\(#\d+\))+\s*$", "", subject).strip().lower()
+
+            # A version on a maintenance line, such as v1.4.3 on release/1.x updating to
+            # main's v2.0.0, isn't an ancestor of version_to, so Knope would find no
+            # baseline tag and list the whole history. The newest release both share,
+            # where the line branched off, is the baseline instead, and the changes the
+            # line already shipped since then (fixes backported from main, matched by
+            # subject without PR numbers) are left out.
+            baseline = version_from
+            shipped = set()
+            from_commit = run(
+                "git", "rev-parse", version_from + "^{commit}", cwd=scratch
+            ).stdout.strip()
+            if run(
+                "git", "merge-base", "--is-ancestor", from_commit, "HEAD",
+                cwd=scratch, check=False,
+            ).returncode:
+                fork = run(
+                    "git", "merge-base", from_commit, "HEAD", cwd=scratch, check=False
+                ).stdout.strip()
+                baseline = fork and run(
+                    "git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*",
+                    "--exclude", "*-*", fork,
+                    cwd=scratch, check=False,
+                ).stdout.strip()
+                if not baseline:
+                    print(
+                        f"Note: {version_from} and {version_to} share no release, so "
+                        "no changesets were generated for this update."
+                    )
+                    sys.exit(0)
+                shipped = {
+                    subject_summary(subject)
+                    for subject in run(
+                        "git", "log", "--format=%s", f"{fork}..{from_commit}",
+                        cwd=scratch,
+                    ).stdout.splitlines()
+                }
             for tag in tags:
-                if tag != version_from:
+                if tag != baseline:
                     run("git", "tag", "-d", tag, cwd=scratch, check=False)
             # Knope collects a stable release's changes from the last stable tag, so
             # from a prerelease it would repeat every change since the release before
             # it, which this project already has. The prerelease's stable base version
             # (v1.0.1 for v1.0.1-beta.0) on the same commit makes it the baseline.
-            prerelease = re.fullmatch(r"(v?\d+\.\d+\.\d+)-.+", version_from)
+            prerelease = re.fullmatch(r"(v?\d+\.\d+\.\d+)-.+", baseline)
             if prerelease:
                 run(
                     "git", "tag", prerelease.group(1), version_from + "^{commit}",
@@ -435,6 +476,9 @@ _migrations:
                     elif entries:
                         entries[-1] += " " + line.strip()
                 for entry in entries:
+                    summary = re.sub(r"(\s*\(#\d+\))+\s*$", "", entry).strip().lower()
+                    if summary in shipped:
+                        continue
                     entry = attribute(entry.strip())
                     ref = re.search(r"#(\d+)", entry)
                     ident = (
