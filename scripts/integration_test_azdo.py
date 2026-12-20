@@ -83,6 +83,7 @@ from repo_edits import (
     remove_clones,
     repo_b_clone,
     source_head,
+    start_release_line,
     tag_on_branch,
     template_docs_root,
 )
@@ -1524,8 +1525,8 @@ def open_pr_wait_and_merge(
     """Open a passing PR and merge it, the only way commits reach main.
 
     The PR adds a scratch file named `filename`, or makes `edit`'s changes instead. It
-    targets `base`, which can be a maintenance line instead of main. A line has no
-    build validation policy, so a PR into one completes without waiting for one.
+    targets `base`, which can be a maintenance line instead of main; `mise run
+    start-release-line` gives lines the same build validation policy.
 
     The branch policy rejects a direct `git push` to main, even from the project owner
     (TF402455, "Pushes to this branch are not permitted"). Merging a PR also matches how
@@ -1574,14 +1575,12 @@ def open_pr_wait_and_merge(
         or "{}"
     )
     pr_id = str(pr.get("pullRequestId"))
-    build_id = ""
-    if base == "main":
-        status = wait_for_pr_policy(org_url, project, pr_id)
-        if status != "approved":
-            raise SystemExit(
-                f"PR {pr_id} in {repo_name} didn't pass its policy: {status!r}"
-            )
-        build_id = pr_validation_build_id(org_url, pr_id)
+    status = wait_for_pr_policy(org_url, project, pr_id)
+    if status != "approved":
+        raise SystemExit(
+            f"PR {pr_id} in {repo_name} didn't pass its policy: {status!r}"
+        )
+    build_id = pr_validation_build_id(org_url, pr_id)
     run(
         "az",
         "repos",
@@ -2155,6 +2154,36 @@ def release_pr(org_url: str, project: str, repo_name: str, head: str) -> dict | 
     return prs[0] if prs else None
 
 
+def release_branch_policy(org_url: str, project: str, repo_name: str) -> bool:
+    """Report whether a blocking build policy covers every release/* branch.
+
+    Returns:
+        True if one is scoped to the refs/heads/release/ prefix.
+
+    """
+    repo_id = az_value(
+        "repos", "show", "--repository", repo_name, "--org", org_url,
+        "--project", project, "--query", "id", "-o", "tsv",
+    )  # fmt: skip
+    policies = json.loads(
+        az_value(
+            "repos", "policy", "list", "--repository-id", repo_id, "--org", org_url,
+            "--project", project,
+        )
+        or "[]"
+    )  # fmt: skip
+    return any(
+        policy.get("type", {}).get("displayName") == "Build"
+        and policy.get("isBlocking")
+        and any(
+            scope.get("refName") == "refs/heads/release/"
+            and (scope.get("matchKind") or "").lower() == "prefix"
+            for scope in policy.get("settings", {}).get("scope", [])
+        )
+        for policy in policies
+    )
+
+
 def check_release_line_flow(
     org_url: str, project: str, repo_name: str, dest: str, failures: list[str]
 ) -> None:
@@ -2179,16 +2208,15 @@ def check_release_line_flow(
         if pr is None:
             return set()
         pr_id = str(pr.get("pullRequestId"))
-        if base == "main":
-            status = wait_for_pr_policy(org_url, project, pr_id)
-            check(
-                failures,
-                f"{what}: the release PR's build validation passes",
-                status == "approved",
-                status,
-            )
-            if status != "approved":
-                return set()
+        status = wait_for_pr_policy(org_url, project, pr_id)
+        check(
+            failures,
+            f"{what}: the release PR's build validation passes",
+            status == "approved",
+            status,
+        )
+        if status != "approved":
+            return set()
         before_tags = list_tags(org_url, project, repo_name)
         _, result = push_run(
             base,
@@ -2210,7 +2238,7 @@ def check_release_line_flow(
     if not line_tag:
         return
 
-    _, result = push_run(OLD_LINE, lambda: push_branch_at(dest, OLD_LINE, line_tag))
+    _, result = push_run(OLD_LINE, lambda: start_release_line(dest, 0))
     check(
         failures,
         f"pushing {OLD_LINE} runs the release pipeline successfully",
@@ -2221,6 +2249,11 @@ def check_release_line_flow(
         failures,
         f"a new {OLD_LINE} opens no release PR",
         release_pr(org_url, project, repo_name, "knope/release-0.x") is None,
+    )
+    check(
+        failures,
+        "start-release-line makes PR Validation a blocking policy on release/*",
+        release_branch_policy(org_url, project, repo_name),
     )
 
     # main to 1.0.0, so the line has a newer major to stay out of the way of.
@@ -2283,7 +2316,7 @@ def check_release_line_flow(
             tag_on_branch(dest, tag, OLD_LINE) and not tag_on_branch(dest, tag, "main"),
         )
 
-    _, result = push_run(NEW_LINE, lambda: push_branch_at(dest, NEW_LINE, "v1.0.0"))
+    _, result = push_run(NEW_LINE, lambda: start_release_line(dest, 1))
     check(
         failures,
         f"pushing {NEW_LINE} runs the release pipeline successfully",

@@ -76,6 +76,7 @@ from repo_edits import (
     remove_clones,
     repo_b_clone,
     source_head,
+    start_release_line,
     tag_on_branch,
     template_docs_root,
 )
@@ -2078,9 +2079,7 @@ def check_release_line_flow(repo: str, dest: str, failures: list[str]) -> None:
     if not line_tag:
         return
 
-    _, conclusion = push_run(
-        repo, OLD_LINE, lambda: push_branch_at(dest, OLD_LINE, line_tag)
-    )
+    _, conclusion = push_run(repo, OLD_LINE, lambda: start_release_line(dest, 0))
     check(
         failures,
         f"pushing {OLD_LINE} runs Prepare Release PR successfully",
@@ -2181,9 +2180,7 @@ def check_release_line_flow(repo: str, dest: str, failures: list[str]) -> None:
         f"versions: {aliases}",
     )
 
-    _, conclusion = push_run(
-        repo, NEW_LINE, lambda: push_branch_at(dest, NEW_LINE, "v1.0.0")
-    )
+    _, conclusion = push_run(repo, NEW_LINE, lambda: start_release_line(dest, 1))
     check(
         failures,
         f"pushing {NEW_LINE} runs Prepare Release PR successfully",

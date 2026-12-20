@@ -585,6 +585,19 @@ def push_branch_at(dest: str, branch: str, ref: str) -> None:
     run("git", "push", "origin", f"{commit}:refs/heads/{branch}", cwd=dest)
 
 
+def start_release_line(dest: str, major: int) -> None:
+    """Start release/<major>.x with the project's own `mise run start-release-line`.
+
+    The clone is trusted for this one call, since mise refuses an untrusted config
+    outside a terminal.
+    """
+    run(
+        "mise", "run", "start-release-line", str(major),
+        cwd=dest,
+        env={"MISE_TRUSTED_CONFIG_PATHS": dest},
+    )  # fmt: skip
+
+
 def tag_on_branch(dest: str, tag: str, branch: str) -> bool:
     """Report whether `tag`'s commit is in the history of `branch` on `dest`'s remote.
 
