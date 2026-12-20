@@ -56,7 +56,10 @@ from repo_edits import (
     DOCS_CHANGE_BRANCH,
     DOCS_CHANGE_TEXT,
     LINK_CHECK_STEP,
+    MISNAMED_LINE,
+    NEW_LINE,
     OLD_EXTRA_PACKAGE,
+    OLD_LINE,
     POST_UPDATE_BODY,
     POST_UPDATE_BRANCH,
     POST_UPDATE_TITLE,
@@ -68,14 +71,19 @@ from repo_edits import (
     add_docs_change,
     local_clone_dir,
     local_clones,
+    newest_stable_tag,
+    next_patch,
+    pin_release,
     prepare_repo_a,
     prepare_repo_b,
+    push_branch_at,
     push_broken_link,
     push_older_recorded_version,
     push_post_update_branch,
     remove_clones,
     repo_b_clone,
     source_head,
+    tag_on_branch,
     template_docs_root,
 )
 from web_checks import broken_images, broken_links, links
@@ -878,14 +886,18 @@ def pipeline_numeric_id(org_url: str, project: str, pipeline_name: str) -> str:
 
 
 def latest_pipeline_run_id(
-    org_url: str, project: str, pipeline_numeric_id_: str
+    org_url: str, project: str, pipeline_numeric_id_: str, *, branch: str | None = None
 ) -> str:
     """Return the most recent run's ID for a pipeline, or "" if none exist yet.
+
+    `branch` filters by the run's branch, so a run on main can't pass for one on a
+    maintenance line.
 
     Returns:
         The run ID as a string, or "".
 
     """
+    branch_args = ["--branch", f"refs/heads/{branch}"] if branch else []
     return az_value(
         "pipelines",
         "runs",
@@ -896,6 +908,7 @@ def latest_pipeline_run_id(
         project,
         "--pipeline-ids",
         pipeline_numeric_id_,
+        *branch_args,
         "--top",
         "1",
         "--query",
@@ -911,6 +924,7 @@ def wait_for_new_pipeline_run(
     pipeline_numeric_id_: str,
     before_id: str,
     *,
+    branch: str | None = None,
     timeout: int = 180,
 ) -> str:
     """Poll for a new run of a pipeline to appear after `before_id`.
@@ -928,7 +942,9 @@ def wait_for_new_pipeline_run(
     """
     deadline = time.time() + timeout
     while time.time() < deadline:
-        current = latest_pipeline_run_id(org_url, project, pipeline_numeric_id_)
+        current = latest_pipeline_run_id(
+            org_url, project, pipeline_numeric_id_, branch=branch
+        )
         if current and current != before_id:
             return current
         time.sleep(5)
@@ -1503,10 +1519,13 @@ def open_pr_wait_and_merge(
     filename: str = "",
     *,
     edit: Callable[[Path], None] | None = None,
+    base: str = "main",
 ) -> str:
     """Open a passing PR and merge it, the only way commits reach main.
 
-    The PR adds a scratch file named `filename`, or makes `edit`'s changes instead.
+    The PR adds a scratch file named `filename`, or makes `edit`'s changes instead. It
+    targets `base`, which can be a maintenance line instead of main. A line has no
+    build validation policy, so a PR into one completes without waiting for one.
 
     The branch policy rejects a direct `git push` to main, even from the project owner
     (TF402455, "Pushes to this branch are not permitted"). Merging a PR also matches how
@@ -1523,7 +1542,8 @@ def open_pr_wait_and_merge(
     """
     run("git", "checkout", "main", cwd=dest)
     run("git", "pull", cwd=dest)
-    run("git", "switch", "-c", branch, cwd=dest)
+    run("git", "fetch", "origin", cwd=dest)
+    run("git", "switch", "-c", branch, f"origin/{base}", cwd=dest)
     if edit is None:
         Path(dest, filename).write_text(SCRATCH_FILE_CONTENT, newline="\n")
     else:
@@ -1541,7 +1561,7 @@ def open_pr_wait_and_merge(
             "--source-branch",
             branch,
             "--target-branch",
-            "main",
+            base,
             "--title",
             commit_message,
             "--description",
@@ -1554,12 +1574,14 @@ def open_pr_wait_and_merge(
         or "{}"
     )
     pr_id = str(pr.get("pullRequestId"))
-    status = wait_for_pr_policy(org_url, project, pr_id)
-    if status != "approved":
-        raise SystemExit(
-            f"PR {pr_id} in {repo_name} didn't pass its policy: {status!r}"
-        )
-    build_id = pr_validation_build_id(org_url, pr_id)
+    build_id = ""
+    if base == "main":
+        status = wait_for_pr_policy(org_url, project, pr_id)
+        if status != "approved":
+            raise SystemExit(
+                f"PR {pr_id} in {repo_name} didn't pass its policy: {status!r}"
+            )
+        build_id = pr_validation_build_id(org_url, pr_id)
     run(
         "az",
         "repos",
@@ -2116,6 +2138,191 @@ def check_prerelease_flow(
     )
 
 
+def release_pr(org_url: str, project: str, repo_name: str, head: str) -> dict | None:
+    """Return the active release PR from `head`, such as knope/release-0.x, if any.
+
+    Returns:
+        The PR, as `az repos pr list` gives it, or None if none is active.
+
+    """
+    prs = json.loads(
+        az_value(
+            "repos", "pr", "list", "--repository", repo_name, "--source-branch", head,
+            "--status", "active", "--org", org_url, "--project", project,
+        )
+        or "[]"
+    )  # fmt: skip
+    return prs[0] if prs else None
+
+
+def check_release_line_flow(
+    org_url: str, project: str, repo_name: str, dest: str, failures: list[str]
+) -> None:
+    """Release a fix from a maintenance line after main reaches 1.0.0.
+
+    Runs after check_prerelease_flow(), which leaves a 0.x release and an unreleased
+    fix on main. Also checks that a line refuses a breaking change and that a misnamed
+    `release/*` branch fails.
+    """
+    step("Checking a maintenance line's release flow")
+    pid = pipeline_numeric_id(org_url, project, f"[{repo_name}] {RELEASE}")
+
+    def push_run(branch: str, push: Callable[[], object]) -> tuple[str, str]:
+        before = latest_pipeline_run_id(org_url, project, pid, branch=branch)
+        push()
+        run_id = wait_for_new_pipeline_run(org_url, project, pid, before, branch=branch)
+        return run_id, wait_for_pipeline_run(org_url, project, run_id)
+
+    def merge_release_pr(head: str, base: str, what: str) -> set[str]:
+        pr = release_pr(org_url, project, repo_name, head)
+        check(failures, f"{what}: a release PR is active from {head}", pr is not None)
+        if pr is None:
+            return set()
+        pr_id = str(pr.get("pullRequestId"))
+        if base == "main":
+            status = wait_for_pr_policy(org_url, project, pr_id)
+            check(
+                failures,
+                f"{what}: the release PR's build validation passes",
+                status == "approved",
+                status,
+            )
+            if status != "approved":
+                return set()
+        before_tags = list_tags(org_url, project, repo_name)
+        _, result = push_run(
+            base,
+            lambda: run(
+                "az", "repos", "pr", "update", "--id", pr_id, "--status", "completed",
+                "--squash", "true", "--delete-source-branch", "true", "--org", org_url,
+            ),
+        )  # fmt: skip
+        check(
+            failures,
+            f"{what}: completing the release PR publishes successfully",
+            result == "succeeded",
+            result,
+        )
+        return list_tags(org_url, project, repo_name) - before_tags
+
+    line_tag = newest_stable_tag(dest, 0)
+    check(failures, "Repo A has a 0.x release to start a line from", bool(line_tag))
+    if not line_tag:
+        return
+
+    _, result = push_run(OLD_LINE, lambda: push_branch_at(dest, OLD_LINE, line_tag))
+    check(
+        failures,
+        f"pushing {OLD_LINE} runs the release pipeline successfully",
+        result == "succeeded",
+        result,
+    )
+    check(
+        failures,
+        f"a new {OLD_LINE} opens no release PR",
+        release_pr(org_url, project, repo_name, "knope/release-0.x") is None,
+    )
+
+    # main to 1.0.0, so the line has a newer major to stay out of the way of.
+    _, result = push_run(
+        "main",
+        lambda: open_pr_wait_and_merge(
+            org_url,
+            project,
+            repo_name,
+            dest,
+            "integration-test/pin-1.0.0",
+            "chore: pin the next release to 1.0.0",
+            edit=pin_release("1.0.0"),
+        ),
+    )
+    title = (release_pr(org_url, project, repo_name, "knope/release") or {}).get(
+        "title", ""
+    )
+    check(
+        failures,
+        "pinning 1.0.0 makes main's release PR propose it",
+        result == "succeeded" and title.endswith("prepare release 1.0.0"),
+        f"{result}; {title!r}",
+    )
+    new_tags = merge_release_pr("knope/release", "main", "main")
+    check(failures, "main releases v1.0.0", "v1.0.0" in new_tags, f"{new_tags}")
+    if "v1.0.0" not in new_tags:
+        return
+
+    expected = next_patch(line_tag)
+    _, result = push_run(
+        OLD_LINE,
+        lambda: open_pr_wait_and_merge(
+            org_url,
+            project,
+            repo_name,
+            dest,
+            "integration-test/line-fix",
+            "fix: integration test maintenance line fix",
+            "INTEGRATION_TEST_LINE_FIX.md",
+            base=OLD_LINE,
+        ),
+    )
+    title = (release_pr(org_url, project, repo_name, "knope/release-0.x") or {}).get(
+        "title", ""
+    )
+    check(
+        failures,
+        f"a fix on {OLD_LINE} opens a release PR for {expected}, not 1.0.1",
+        result == "succeeded" and title.endswith(f"prepare release {expected}"),
+        f"{result}; {title!r}",
+    )
+    new_tags = merge_release_pr("knope/release-0.x", OLD_LINE, OLD_LINE)
+    tag = f"v{expected}"
+    check(failures, f"{OLD_LINE} releases {tag}", tag in new_tags, f"{new_tags}")
+    if tag in new_tags:
+        check(
+            failures,
+            f"{tag} tags a commit on {OLD_LINE}, not on main",
+            tag_on_branch(dest, tag, OLD_LINE) and not tag_on_branch(dest, tag, "main"),
+        )
+
+    _, result = push_run(NEW_LINE, lambda: push_branch_at(dest, NEW_LINE, "v1.0.0"))
+    check(
+        failures,
+        f"pushing {NEW_LINE} runs the release pipeline successfully",
+        result == "succeeded",
+        result,
+    )
+    run_id, result = push_run(
+        NEW_LINE,
+        lambda: open_pr_wait_and_merge(
+            org_url,
+            project,
+            repo_name,
+            dest,
+            "integration-test/line-breaking",
+            "feat!: integration test breaking change",
+            "INTEGRATION_TEST_LINE_BREAKING.md",
+            base=NEW_LINE,
+        ),
+    )
+    log = step_log(org_url, project, run_id, "Prepare Release PR") or ""
+    check(
+        failures,
+        f"a breaking change on {NEW_LINE} fails its release run",
+        result == "failed" and "releases only 1.x versions" in log,
+        result,
+    )
+
+    run_id, result = push_run(
+        MISNAMED_LINE, lambda: push_branch_at(dest, MISNAMED_LINE, "origin/main")
+    )
+    log = step_log(org_url, project, run_id, "Resolve Release Branches") or ""
+    check(
+        failures,
+        f"a misnamed {MISNAMED_LINE} fails its release run",
+        result == "failed" and "Name a maintenance branch" in log,
+        result,
+    )
+
+
 def check_post_update(
     org_url: str, project: str, repo_name: str, dest: str, failures: list[str]
 ) -> None:
@@ -2439,6 +2646,7 @@ def main() -> None:
     check_release_flow(org_url, args.project, repo_a_name, dest_a, failures_a)
     check_prerelease_flow(org_url, args.project, repo_a_name, dest_a, failures_a)
     check_docs_site_commit(org_url, args.project, repo_a_name, dest_a, failures_a)
+    check_release_line_flow(org_url, args.project, repo_a_name, dest_a, failures_a)
     # Last: Renovate's PR starts more PR Validation runs, which would queue ahead of
     # the checks above.
     check_renovate(org_url, args.project, repo_a_name, failures_a)
