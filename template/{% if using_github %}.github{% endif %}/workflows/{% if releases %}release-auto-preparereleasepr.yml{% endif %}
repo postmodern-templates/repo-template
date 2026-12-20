@@ -28,7 +28,9 @@ env:
 
 jobs:
   autoupdate-knope-pr:
-    if: "github.event_name == 'push' && !contains(github.event.head_commit.message, 'chore: prepare release')"
+    # A release commit has nothing new to release, except when it starts a new branch:
+    # a maintenance line begins at a release tag, and its first run checks its name.
+    if: "github.event_name == 'push' && (github.event.created || !contains(github.event.head_commit.message, 'chore: prepare release'))"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
