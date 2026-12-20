@@ -131,9 +131,7 @@
     each row:
 
     ```bash
-    az pipelines create --name "<name>" --repository <repo> --repository-type tfsgit \
-      --branch main --yml-path <yaml file> --skip-first-run true \
-      --org https://dev.azure.com/<org>/ --project "<project>"
+    az pipelines create --name "<name>" --repository <repo> --repository-type tfsgit --branch main --yml-path <yaml file> --skip-first-run true --org https://dev.azure.com/<org>/ --project "<project>"
     ```
 
     {% if releases and (is_template or zensical_repo) -%}
