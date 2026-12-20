@@ -1243,6 +1243,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#template_offers_azdo-yes-no" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>template_offers_azdo</code>: Yes / No
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#releases-yes-no" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1615,6 +1626,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#template_offers_azdo-yes-no" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>template_offers_azdo</code>: Yes / No
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#releases-yes-no" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1886,6 +1908,19 @@ whether your template will be extended in turn, and checklists for adding to it.
 <p>An existing Template project is asked once on its next update, with yes preselected, which
 keeps its current behavior. Answering no then removes the template-only files from its
 <code>template/</code>. See <a href="../../maintaining/extending-the-template/#start-here-will-other-templates-build-on-yours">Extending This Template</a>.</p>
+<h2 id="template_offers_azdo-yes-no"><code>template_offers_azdo</code>: Yes / No<a class="headerlink" href="#template_offers_azdo-yes-no" title="Permanent link">&para;</a></h2>
+<p>Asked only for <code>Template</code>, on the first copy: whether projects made from this template can use
+Azure DevOps.</p>
+<ul>
+<li><strong>Yes</strong> (the default) keeps both platforms: its projects choose with <code>developer_platform</code>.</li>
+<li><strong>No</strong> makes every project a GitHub project. The template's <code>copier.yml</code> doesn't ask
+  <code>developer_platform</code> or the Azure DevOps questions, and its copy of <code>template/</code> has the
+  Azure DevOps files and the platform conditions folded out, so its docs and config
+  describe GitHub alone. Templates built from it inherit the choice.</li>
+</ul>
+<p>An existing Template project keeps both platforms. To drop Azure DevOps, update with
+<code>mise run copier-update -- --data template_offers_azdo=false</code>, then commit the folded
+<code>template/</code> along with the update.</p>
 <h2 id="releases-yes-no"><code>releases</code>: Yes / No<a class="headerlink" href="#releases-yes-no" title="Permanent link">&para;</a></h2>
 <p>Asked only for <code>Standard</code>: whether the project publishes versioned releases. A Template project
 always does.</p>

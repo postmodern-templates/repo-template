@@ -1617,8 +1617,12 @@ lists combinations the questions' validators must reject.</p>
 <td>A leaf template's folded <code>template/</code> renders the same Standard project as this template</td>
 </tr>
 <tr>
+<td><code>test_github_only_fold_keeps_output</code></td>
+<td>A GitHub-only template's folded <code>template/</code> renders the same GitHub Standard project as this template</td>
+</tr>
+<tr>
 <td><code>test_nested_template</code></td>
-<td>A Template child copies with its tasks, and a project copies from that child</td>
+<td>A Template child copies with its tasks, and a project copies from that child; a leaf child and a GitHub-only child also get folded gates and pass their own suite</td>
 </tr>
 </tbody>
 </table>
@@ -1682,6 +1686,10 @@ lists combinations the questions' validators must reject.</p>
 <tr>
 <td><code>test_prek_pins_renovate_can_update</code></td>
 <td>Every prek hook is local or builtin, so <code>mise.toml</code> pins its tool where Renovate can update it</td>
+</tr>
+<tr>
+<td><code>test_github_only_template_omits_azdo</code></td>
+<td>A template whose projects are always on GitHub (<code>template_offers_azdo: false</code>) documents GitHub alone in its README and docs</td>
 </tr>
 <tr>
 <td><code>test_python_lint_clean</code></td>
