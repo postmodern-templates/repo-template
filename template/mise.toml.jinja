@@ -30,13 +30,11 @@ RUFF_CACHE_DIR = ".cache/ruff"
 {%- endif %}
 
 [tasks.copier-update]
-# Runs the newest Copier, not the one pinned below: only the template version being
-# updated to knows the Copier it needs (_min_copier_version), so the pin from this
-# project's current version can fall short of it. jinja2-shell-extension, which the
-# template's copier.yml loads, is unpinned for the same reason: a newer template can
-# need a newer extension. `@latest` and --refresh make uvx resolve both afresh instead
-# of reusing a cached environment.
-run = "uvx --python-preference only-system --refresh --from copier@latest --with jinja2-shell-extension copier update --answers-file .config/copier-answers.yml --skip-answered --trust"
+# Runs the newest Copier against the parent template's newest release, or, with
+# --within-major or on a release/<major>.x branch, against the newest release in the
+# parent's current major; see the script's docstring. Other arguments, such as
+# --vcs-ref=<tag>, pass through to `copier update`.
+run = "python scripts/copier_update.py"
 
 [tasks.lock]
 # Relocks mise.lock and mise.ci.lock after a pin changes. MISE_ENV=ci loads

@@ -123,15 +123,21 @@ changelog. Leave the branch in place, so later readers can still find it.
 {%- if covers_github %} {% if is_template %}On GitHub, branch{% else %}Branch{% endif %} protection
 blocks deleting it anyway.
 {%- endif %}
+
+### Updating a Line from the Parent Template
+
+On a line, `mise run copier-update` updates to the parent template's newest release in the
+major the line is on, not across a major: a new parent major can break the line. Take a new
+parent major on `main`. See [Updating from the Parent Template](updating-from-template.md).
 {%- if is_template %}
 
 ### Projects Generated from a Line
 
-`copier update` moves a generated project to the newest release, across majors. A project that
-stays on an older major passes that major's newest tag to `--vcs-ref`; see the
-[Stability Policy](../reference/stability-policy.md#updating-across-a-major-version). A template
-generated from this one that keeps its own maintenance line updates that line from this
-template's line the same way, then releases it.
+Projects generated from this template update the same way: `mise run copier-update` moves to
+the newest release, across majors, and `mise run copier-update --within-major` stays in the
+major the project is on. On a project's own maintenance line, staying in the major is the
+default, so a template generated from this one keeps its line on this template's line by
+updating it there, then releasing it.
 {%- endif %}
 {%- endif %}
 

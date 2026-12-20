@@ -45,7 +45,7 @@ Run any of these with `mise run <task>`.
 
 | Task | What it does |
 | ---- | ------------ |
-| `copier-update` | Pulls in the latest parent template changes; see [Updating from the Parent Template](updating-from-template.md) |
+| `copier-update` | Pulls in the latest parent template changes, or with `--within-major` the latest in the parent's current major; see [Updating from the Parent Template](updating-from-template.md) |
 | `set-lifecycle` | Changes only the `lifecycle` answer, without pulling in a template update |
 | `start-release-line` | Starts a maintenance line for an older major, as in `mise run start-release-line 1`; see [Maintenance Lines](branching.md#maintenance-lines) |
 | `docs-server` | Serves these docs locally with live reload |

@@ -6,6 +6,7 @@ repo-specific piece, which a child template should edit alongside its own copier
 changes.
 """
 
+import importlib.util
 import json
 import re
 import tomllib
@@ -13,7 +14,14 @@ from pathlib import Path
 
 import pytest
 import yaml
-from conftest import RELEASE_FILES, _run, rendered_params
+from conftest import (
+    RELEASE_FILES,
+    _git,
+    _git_commit_all,
+    _git_init_repo,
+    _run,
+    rendered_params,
+)
 
 
 def _extract_nav_paths(nav: list) -> list[str]:
@@ -603,6 +611,46 @@ def test_release_lines_wired(rendered, answers):
         path = rendered / name
         if path.is_file() and heading not in path.read_text(encoding="utf-8"):
             errors.append(f"{name} has no {heading!r} section")
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n".join(errors)  # noqa: S101
+
+
+@pytest.mark.parametrize("answers", rendered_params())
+def test_copier_update_stays_within_major(rendered, answers, tmp_path):
+    """Verify `mise run copier-update` resolves the parent release it updates to.
+
+    Runs the rendered scripts/copier_update.py's argument resolution against a
+    stand-in parent with releases in two majors and a prerelease. Every project gets
+    the script, Template or Standard, since every project updates from a parent.
+    """
+    source = tmp_path / "parent"
+    _git_init_repo(source)
+    for tag in ("v1.0.0", "v1.2.0", "v1.10.0", "v1.11.0-rc.0", "v2.0.0"):
+        (source / "VERSION").write_text(tag, encoding="utf-8")
+        _git_commit_all(source, tag)
+        _git(["tag", tag], source)
+    spec = importlib.util.spec_from_file_location(
+        "copier_update", rendered / "scripts" / "copier_update.py"
+    )
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    answers_text = f"_commit: v1.0.0-3-gabc1234\n_src_path: {source.as_posix()}\n"
+
+    cases = {
+        "newest release": ([], "main", []),
+        "within the major": (["--within-major"], "main", ["--vcs-ref=v1.10.0"]),
+        "on a line": (["--pretend"], "release/3.x", ["--vcs-ref=v1.10.0", "--pretend"]),
+        "explicit ref": (
+            ["--within-major", "--vcs-ref=v2.0.0"],
+            "main",
+            ["--vcs-ref=v2.0.0"],
+        ),
+    }
+    errors = [
+        f"{name}: {result!r}, not {expected!r}"
+        for name, (args, branch, expected) in cases.items()
+        if (result := script.update_args(args, branch, answers_text)) != expected
+    ]
     # S101: `assert` is the normal, expected way to fail a pytest test.
     assert not errors, "\n".join(errors)  # noqa: S101
 
