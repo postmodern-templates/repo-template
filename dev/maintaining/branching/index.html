@@ -1763,65 +1763,37 @@ can't move to the new one yet; each line is another branch to backport to, revie
 PR fails if its commits would bump past its major; see
 <a href="../releasing/#releasing-from-a-line">Releasing from a Line</a>.</p>
 <h3 id="starting-a-line">Starting a Line<a class="headerlink" href="#starting-a-line" title="Permanent link">&para;</a></h3>
-<p>Set the major version the line maintains:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Bash/Zsh/etc</label><label for="__tabbed_1_2">PowerShell</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nv">MAJOR</span><span class="o">=</span><span class="m">1</span>
+<p>Run <code>mise run start-release-line</code> with the major version the line maintains, such as:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>mise<span class="w"> </span>run<span class="w"> </span>start-release-line<span class="w"> </span><span class="m">1</span>
 </span></code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">$MAJOR</span> <span class="p">=</span> <span class="n">1</span>
-</span></code></pre></div>
-</div>
-</div>
-</div>
-<p>Then branch from that major's newest release and push the branch:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Bash/Zsh/etc</label><label for="__tabbed_2_2">PowerShell</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>git<span class="w"> </span>fetch<span class="w"> </span>--tags
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nv">TAG</span><span class="o">=</span><span class="k">$(</span>git<span class="w"> </span>tag<span class="w"> </span>-l<span class="w"> </span><span class="s2">"v</span><span class="nv">$MAJOR</span><span class="s2">.*"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'^v[0-9]+\.[0-9]+\.[0-9]+$'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-V<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">1</span><span class="k">)</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>git<span class="w"> </span>switch<span class="w"> </span>-c<span class="w"> </span><span class="s2">"release/</span><span class="nv">$MAJOR</span><span class="s2">.x"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$TAG</span><span class="s2">"</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>git<span class="w"> </span>push<span class="w"> </span>--set-upstream<span class="w"> </span>origin<span class="w"> </span><span class="s2">"release/</span><span class="nv">$MAJOR</span><span class="s2">.x"</span>
-</span></code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">git</span> <span class="n">fetch</span> <span class="p">-</span><span class="n">-tags</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nv">$TAG</span> <span class="p">=</span> <span class="n">git</span> <span class="n">tag</span> <span class="n">-l</span> <span class="s2">"v$MAJOR.*"</span> <span class="p">|</span> <span class="nb">Where-Object</span> <span class="p">{</span> <span class="nv">$_</span> <span class="o">-match</span> <span class="s1">'^v\d+\.\d+\.\d+$'</span> <span class="p">}</span> <span class="p">|</span> <span class="nb">Sort-Object</span> <span class="p">{</span> <span class="no">[version]</span><span class="nv">$_</span><span class="p">.</span><span class="n">Substring</span><span class="p">(</span><span class="n">1</span><span class="p">)</span> <span class="p">}</span> <span class="p">|</span> <span class="nb">Select-Object</span> <span class="n">-Last</span> <span class="n">1</span>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">git</span> <span class="k">switch</span> <span class="n">-c</span> <span class="s2">"release/$MAJOR.x"</span> <span class="s2">"$TAG"</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">git</span> <span class="n">push</span> <span class="p">-</span><span class="n">-set-upstream</span> <span class="n">origin</span> <span class="s2">"release/$MAJOR.x"</span>
-</span></code></pre></div>
-</div>
-</div>
-</div>
-<p>On Azure DevOps, add the PR-Validation branch policy from
-<a href="../../reference/manual-repo-settings/">Manual Repo Settings</a> to the new branch, since <code>main</code>'s
-policies don't cover it.</p>
+<p>It pushes <code>release/1.x</code> at that major's newest release, without changing your checkout.
+On Azure DevOps, it also adds PR Validation as a required policy, and the bypass
+permission <code>main</code> has, for every <code>release/*</code> branch, the first time a line starts; that needs
+<code>az login</code> and the azure-devops extension.</p>
 <h3 id="backporting-a-fix">Backporting a Fix<a class="headerlink" href="#backporting-a-fix" title="Permanent link">&para;</a></h3>
 <p>Fix <code>main</code> first, then bring the fix to the line. That keeps the fix in every later release,
 and keeps any <code>_migrations</code> step it adds to <code>copier.yml</code> running for projects that update
 straight past the line's release.</p>
 <p>Once the fix has merged to <code>main</code>, set the line's major and the fix's commit on <code>main</code>:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Bash/Zsh/etc</label><label for="__tabbed_3_2">PowerShell</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Bash/Zsh/etc</label><label for="__tabbed_1_2">PowerShell</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">MAJOR</span><span class="o">=</span><span class="m">1</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nv">COMMIT</span><span class="o">=</span>&lt;commit&gt;
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">MAJOR</span><span class="o">=</span><span class="m">1</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nv">COMMIT</span><span class="o">=</span>&lt;commit&gt;
 </span></code></pre></div>
 </div>
 <div class="tabbed-block">
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">$MAJOR</span> <span class="p">=</span> <span class="n">1</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nv">$COMMIT</span> <span class="p">=</span> <span class="s2">"&lt;commit&gt;"</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nv">$MAJOR</span> <span class="p">=</span> <span class="n">1</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nv">$COMMIT</span> <span class="p">=</span> <span class="s2">"&lt;commit&gt;"</span>
 </span></code></pre></div>
 </div>
 </div>
 </div>
 <p>Then branch from the line, cherry-pick the fix, and push the branch:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>git<span class="w"> </span>fetch<span class="w"> </span>origin
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>git<span class="w"> </span>switch<span class="w"> </span>-c<span class="w"> </span><span class="s2">"backport/</span><span class="nv">$MAJOR</span><span class="s2">.x-</span><span class="nv">$COMMIT</span><span class="s2">"</span><span class="w"> </span><span class="s2">"origin/release/</span><span class="nv">$MAJOR</span><span class="s2">.x"</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>git<span class="w"> </span>cherry-pick<span class="w"> </span>-x<span class="w"> </span><span class="s2">"</span><span class="nv">$COMMIT</span><span class="s2">"</span>
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>git<span class="w"> </span>push<span class="w"> </span>--set-upstream<span class="w"> </span>origin<span class="w"> </span>HEAD
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>git<span class="w"> </span>fetch<span class="w"> </span>origin
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>git<span class="w"> </span>switch<span class="w"> </span>-c<span class="w"> </span><span class="s2">"backport/</span><span class="nv">$MAJOR</span><span class="s2">.x-</span><span class="nv">$COMMIT</span><span class="s2">"</span><span class="w"> </span><span class="s2">"origin/release/</span><span class="nv">$MAJOR</span><span class="s2">.x"</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>git<span class="w"> </span>cherry-pick<span class="w"> </span>-x<span class="w"> </span><span class="s2">"</span><span class="nv">$COMMIT</span><span class="s2">"</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>git<span class="w"> </span>push<span class="w"> </span>--set-upstream<span class="w"> </span>origin<span class="w"> </span>HEAD
 </span></code></pre></div>
 <p><code>-x</code> records the original commit in the message. If the cherry-pick conflicts, resolve it as
 for any merge. Open a pull request into <code>release/&lt;major&gt;.x</code>, not <code>main</code>, with the fix's original
@@ -1850,7 +1822,8 @@ template's line the same way, then releases it.</p>
 </ul>
 <p>On Azure DevOps, branch policies on <code>main</code> require a pull request that passes PR
 Validation, and Project Administrators can bypass them when completing one; see
-<a href="../../reference/manual-repo-settings/">Manual Repo Settings</a>. Add the same policy to each maintenance line.</p>
+<a href="../../reference/manual-repo-settings/">Manual Repo Settings</a>.
+<code>mise run start-release-line</code> adds the same policy and permission for every <code>release/*</code> branch.</p>
 
 
 

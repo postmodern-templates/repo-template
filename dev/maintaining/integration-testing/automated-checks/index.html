@@ -1707,7 +1707,7 @@ prek hooks, so they reach the server-side check they test.</p>
 <td><code>check_prerelease_flow()</code></td>
 </tr>
 <tr>
-<td>A new <code>release/0.x</code> line, from the newest 0.x release, opens no release PR, and pinning <code>1.0.0</code> then releases <code>v1.0.0</code> from <code>main</code></td>
+<td><code>mise run start-release-line 0</code> starts <code>release/0.x</code> at the newest 0.x release, which opens no release PR, and pinning <code>1.0.0</code> then releases <code>v1.0.0</code> from <code>main</code></td>
 <td><code>check_release_line_flow()</code></td>
 </tr>
 <tr>
@@ -1807,11 +1807,11 @@ prek hooks, so they reach the server-side check they test.</p>
 <td><code>check_prerelease_flow()</code></td>
 </tr>
 <tr>
-<td>A new <code>release/0.x</code> line, from the newest 0.x release, opens no release PR, and pinning <code>1.0.0</code> then releases <code>v1.0.0</code> from <code>main</code></td>
+<td><code>mise run start-release-line 0</code> starts <code>release/0.x</code> at the newest 0.x release, which opens no release PR, and makes PR Validation a blocking policy on <code>release/*</code>; pinning <code>1.0.0</code> then releases <code>v1.0.0</code> from <code>main</code></td>
 <td><code>check_release_line_flow()</code></td>
 </tr>
 <tr>
-<td>A <code>fix:</code> on <code>release/0.x</code> opens a release PR for the next 0.x patch, and completing it tags a commit on the line</td>
+<td>A <code>fix:</code> on <code>release/0.x</code> passes PR Validation and opens a release PR for the next 0.x patch, and completing it tags a commit on the line</td>
 <td><code>check_release_line_flow()</code></td>
 </tr>
 <tr>
