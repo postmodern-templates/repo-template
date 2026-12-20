@@ -1712,6 +1712,10 @@ lists combinations the questions' validators must reject.</p>
 <td>Every project's <code>scripts/copier_update.py</code> updates to the newest parent release by default, to the newest in the parent's current major with <code>--within-major</code> or on a <code>release/&lt;major&gt;.x</code> branch, and to an explicit <code>--vcs-ref</code> as given</td>
 </tr>
 <tr>
+<td><code>test_copier_update_report</code></td>
+<td>Every project's <code>scripts/copier_update.py --report</code>, the Copier Update Check's notification body, names the newest release in the current parent major apart from a new major</td>
+</tr>
+<tr>
 <td><code>test_key_vault_wiring</code></td>
 <td>Each job that reads a secret fetches it from Key Vault, or none does</td>
 </tr>
