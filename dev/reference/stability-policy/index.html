@@ -1630,9 +1630,11 @@ supported for every 1.x release and is removed in 2.0.0.</p>
 <p><code>copier update</code> moves to the latest release, including across a major version. Before an update
 that crosses one, read that release's <strong>Breaking Changes</strong> in the changelog and follow its steps
 as part of the same update.</p>
-<p>To stay on the current major for now, pass the newest tag in that major explicitly:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>mise<span class="w"> </span>run<span class="w"> </span>copier-update<span class="w"> </span>--vcs-ref<span class="o">=</span>&lt;tag&gt;
+<p>To stay on the current major for now, update to the newest release in it instead:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>mise<span class="w"> </span>run<span class="w"> </span>copier-update<span class="w"> </span>--within-major
 </span></code></pre></div>
+<p>On a maintenance line (a <code>release/&lt;major&gt;.x</code> branch), <code>mise run copier-update</code> stays on the
+current major without the flag.</p>
 <h2 id="updating-to-a-prerelease">Updating to a prerelease<a class="headerlink" href="#updating-to-a-prerelease" title="Permanent link">&para;</a></h2>
 <p><code>copier update</code> skips prerelease tags (such as <code>v1.1.0-rc.0</code>). To try one, pass its tag with
 <code>--vcs-ref</code>, or pass <code>--prereleases</code> to move to the latest tag, prerelease or not:</p>

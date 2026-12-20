@@ -1521,7 +1521,10 @@ workflow/pipeline's Copier Update Check job checks for a new template release an
 <li>If the update crosses a major version, read that release's <strong>Breaking Changes</strong> in the
    template's changelog first; see its <a href="https://postmodern-templates.github.io/repo-template/latest/reference/stability-policy/">Stability Policy</a>.</li>
 <li>Run <code>mise run copier-update</code>. It reuses your recorded answers and asks only the questions
-   added since your last update.</li>
+   added since your last update. It moves to the template's newest release, across major
+   versions; add <code>--within-major</code> to move to the newest release in the major you're on
+   instead, which is the default on a
+   <a href="../branching/#updating-a-line-from-the-parent-template">maintenance line</a>.</li>
 <li>Resolve any conflicts where your own edits overlap a template change; Copier marks
    them inline.</li>
 <li>Review the new files in <code>.changeset/</code>, one per relevant upstream change, and delete the

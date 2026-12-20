@@ -830,6 +830,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#updating-a-line-from-the-parent-template" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Updating a Line from the Parent Template
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#projects-generated-from-a-line" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1556,6 +1567,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#updating-a-line-from-the-parent-template" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Updating a Line from the Parent Template
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#projects-generated-from-a-line" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1804,12 +1826,16 @@ a pull request straight into the line.</p>
 <p>When you stop supporting a major, stop merging into its line and say so in that major's docs or
 changelog. Leave the branch in place, so later readers can still find it. On GitHub, branch protection
 blocks deleting it anyway.</p>
+<h3 id="updating-a-line-from-the-parent-template">Updating a Line from the Parent Template<a class="headerlink" href="#updating-a-line-from-the-parent-template" title="Permanent link">&para;</a></h3>
+<p>On a line, <code>mise run copier-update</code> updates to the parent template's newest release in the
+major the line is on, not across a major: a new parent major can break the line. Take a new
+parent major on <code>main</code>. See <a href="../updating-from-template/">Updating from the Parent Template</a>.</p>
 <h3 id="projects-generated-from-a-line">Projects Generated from a Line<a class="headerlink" href="#projects-generated-from-a-line" title="Permanent link">&para;</a></h3>
-<p><code>copier update</code> moves a generated project to the newest release, across majors. A project that
-stays on an older major passes that major's newest tag to <code>--vcs-ref</code>; see the
-<a href="../../reference/stability-policy/#updating-across-a-major-version">Stability Policy</a>. A template
-generated from this one that keeps its own maintenance line updates that line from this
-template's line the same way, then releases it.</p>
+<p>Projects generated from this template update the same way: <code>mise run copier-update</code> moves to
+the newest release, across majors, and <code>mise run copier-update --within-major</code> stays in the
+major the project is on. On a project's own maintenance line, staying in the major is the
+default, so a template generated from this one keeps its line on this template's line by
+updating it there, then releasing it.</p>
 <h2 id="branch-protection">Branch Protection<a class="headerlink" href="#branch-protection" title="Permanent link">&para;</a></h2>
 <p>On GitHub, a ruleset in <code>.github/settings.yml</code> protects <code>main</code> and every <code>release/*</code> branch:</p>
 <ul>
