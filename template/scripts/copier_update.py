@@ -6,6 +6,10 @@ the newest release in the parent's current major instead, the one the answers fi
 records. On a maintenance line (a `release/<major>.x` branch) that's the default, since
 a line takes fixes only and a new parent major can break it. An explicit `--vcs-ref`
 wins over both. Every other argument passes through to `copier update`.
+
+With `--report`, it updates nothing and prints what an update would bring, for Monthly
+Maintenance's Copier Update Check notification: the newest release in the current
+major, and a new major separately, since that one can break the project.
 """
 
 import re
@@ -72,6 +76,28 @@ def git_url(src: str) -> str:
     return src.removeprefix("git+")
 
 
+def version(tag: str) -> tuple[int, ...]:
+    """Return a stable tag's version numbers, such as (1, 4, 2) for v1.4.2.
+
+    Returns:
+        The major, minor, and patch numbers.
+
+    """
+    return tuple(int(part) for part in STABLE_TAG.fullmatch(tag).groups())
+
+
+def stable_tags(src: str) -> list[str]:
+    """Return the parent template's stable release tags.
+
+    Returns:
+        Every `vX.Y.Z` tag on the parent's remote.
+
+    """
+    refs = git("ls-remote", "--tags", "--refs", git_url(src)).splitlines()
+    tags = (ref.rsplit("refs/tags/", 1)[-1] for ref in refs)
+    return [tag for tag in tags if STABLE_TAG.fullmatch(tag)]
+
+
 def newest_in_major(src: str, major: int) -> str:
     """Return the parent template's newest stable release tag in `major`.
 
@@ -79,18 +105,59 @@ def newest_in_major(src: str, major: int) -> str:
         The tag, such as v1.4.2, or "" if `major` has no stable release.
 
     """
-    refs = git("ls-remote", "--tags", "--refs", git_url(src)).splitlines()
-    tags = [ref.rsplit("refs/tags/", 1)[-1] for ref in refs]
-    in_major = [
+    in_major = [tag for tag in stable_tags(src) if version(tag)[0] == major]
+    return max(in_major, key=version, default="")
+
+
+def code(command: str) -> str:
+    """Return `command` marked up as code, for the notification's HTML body.
+
+    Returns:
+        The command in a <code> element.
+
+    """
+    return f"<code>{command}</code>"
+
+
+def report(answers: str) -> str:
+    """Describe what an update would bring, for the Copier Update Check notification.
+
+    Returns:
+        HTML paragraphs separated by <br><br>, as the notification's body.
+
+    """
+    commit = answer(answers, "_commit")
+    match = re.match(r"v?(\d+)\.(\d+)\.(\d+)", commit)
+    if not match:
+        update = code("mise run copier-update")
+        return f"Current version is {commit}; update with {update}."
+    current = tuple(int(part) for part in match.groups())
+    tags = [
         tag
-        for tag in tags
-        if (match := STABLE_TAG.fullmatch(tag)) and int(match[1]) == major
+        for tag in stable_tags(answer(answers, "_src_path"))
+        if version(tag) > current
     ]
-    return max(
-        in_major,
-        key=lambda tag: tuple(int(part) for part in STABLE_TAG.fullmatch(tag).groups()),
-        default="",
+    same = max(
+        (t for t in tags if version(t)[0] == current[0]), key=version, default=""
     )
+    newer = max(
+        (t for t in tags if version(t)[0] > current[0]), key=version, default=""
+    )
+    lines = [f"Current version is {commit}."]
+    if same:
+        update = "mise run copier-update" + (" --within-major" if newer else "")
+        lines.append(
+            f"{same} is the newest {current[0]}.x release; update with {code(update)}."
+        )
+    elif newer:
+        lines.append(f"There's no newer {current[0]}.x release.")
+    if newer:
+        lines.append(
+            f"{newer} is a new major version, which can break this project: read its "
+            "Breaking Changes in the template's changelog before updating with "
+            f"{code('mise run copier-update')}."
+        )
+    return "<br><br>".join(lines)
 
 
 def update_args(args: list[str], branch: str, answers: str) -> list[str]:
@@ -126,6 +193,9 @@ def update_args(args: list[str], branch: str, answers: str) -> list[str]:
 def main() -> None:
     """Run `copier update` with the arguments update_args() resolves."""
     answers = ANSWERS_FILE.read_text(encoding="utf-8")
+    if "--report" in sys.argv[1:]:
+        print(report(answers))
+        return
     branch = git("branch", "--show-current")
     command = [
         *COPIER,

@@ -64,16 +64,17 @@ jobs:
       - name: Notify if Update is Available
         if: steps.copier.outputs.check-update_update_available == 'true'
         shell: bash
-        env:
 {%- if not using_key_vault %}
+        env:
           APPRISE_URL: {% raw %}${{ secrets.APPRISE_URL }}{% endraw %}
 {%- endif %}
-          CURRENT_VERSION: {% raw %}${{ steps.copier.outputs.check-update_current_version }}{% endraw %}
-          LATEST_VERSION: {% raw %}${{ steps.copier.outputs.check-update_latest_version }}{% endraw %}
+        # The report names the newest release in the current major and a new major
+        # separately, since a new major can break the project.
         run: |
+          report=$(mise x -- python scripts/copier_update.py --report)
           mise x -- apprise -i html \
             -t "$GITHUB_REPOSITORY Template Update Available" \
-            -b "Repository $GITHUB_REPOSITORY has a new template update available.<br><br>Current version is $CURRENT_VERSION, latest version is $LATEST_VERSION." \
+            -b "Repository $GITHUB_REPOSITORY has a new template update available.<br><br>$report" \
             "$APPRISE_URL"
 {%- endif %}
   repo-health-check:
