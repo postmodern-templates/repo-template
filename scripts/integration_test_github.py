@@ -1120,7 +1120,11 @@ def step_log(repo: str, run_id: int, step_name: str) -> str:
     """Return one named step's log lines from a finished run, across its jobs.
 
     `gh run view --log` prefixes each line with its job's and step's names, separated
-    by tabs.
+    by tabs. It names the step from the per-step files in the run's log archive, and
+    GitHub sometimes serves an archive without them, which leaves every line labelled
+    "UNKNOWN STEP". For such a job, this keeps the lines timestamped within the step's
+    start and end, which the jobs API gives to the second: a line from an adjacent step
+    in the same second can slip in.
 
     Returns:
         The step's lines, joined; "" if no step by that name logged anything.
@@ -1130,10 +1134,33 @@ def step_log(repo: str, run_id: int, step_name: str) -> str:
         "gh", "run", "view", str(run_id), "--repo", repo, "--log",
         check=False, capture=True, echo=False,
     )  # fmt: skip
-    lines = (line.split("\t", 2) for line in log.stdout.splitlines())
-    return "\n".join(
-        parts[2] for parts in lines if len(parts) == 3 and parts[1] == step_name
-    )
+    lines = [
+        parts
+        for parts in (line.split("\t", 2) for line in log.stdout.splitlines())
+        if len(parts) == 3
+    ]
+    named = [text for _, name, text in lines if name == step_name]
+    if named or not any(name == "UNKNOWN STEP" for _, name, _ in lines):
+        return "\n".join(named)
+    jobs = json.loads(
+        gh_value("run", "view", str(run_id), "--repo", repo, "--json", "jobs")
+    )["jobs"]
+    windows = {
+        job["name"]: (job_step["startedAt"][:19], job_step["completedAt"][:19])
+        for job in jobs
+        for job_step in job["steps"]
+        if job_step["name"] == step_name
+        and job_step.get("startedAt")
+        and job_step.get("completedAt")
+    }
+    found = []
+    for job, name, text in lines:
+        # Each line starts with an ISO 8601 UTC timestamp, which compares as text.
+        if name == "UNKNOWN STEP" and job in windows:
+            start, end = windows[job]
+            if start <= text.lstrip("\ufeff")[:19] <= end:
+                found.append(text)
+    return "\n".join(found)
 
 
 def check_broken_link_fails(repo: str, dest: str, failures: list[str]) -> None:
