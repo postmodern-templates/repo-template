@@ -449,8 +449,9 @@ def test_renovate_parent_dependencies_listed(rendered, template_source, answers)
 def test_no_release_tooling_without_releases(rendered, answers):
     """Verify a project that doesn't publish releases gets none of the release tooling.
 
-    The release files are gated by name, but Knope, the lifecycle question, and the
-    release pipeline also appear inside shared files, each behind its own condition.
+    The release files are gated by name, but Knope, the lifecycle question, the
+    release pipeline, and maintenance lines also appear inside shared files, each
+    behind its own condition.
     With a single docs version to publish, mike and its version selector go too.
     renovate.json's parent-dependencies rule still names Knope's and mike's packages,
     which is harmless.
@@ -471,6 +472,8 @@ def test_no_release_tooling_without_releases(rendered, answers):
         "zensical.toml": ("mike",),
         ".config/lychee.toml": ("mike",),
         ".github/workflows/docs-auto-zensical.yml": ("mike", "gh-pages"),
+        ".github/settings.yml": ("release/",),
+        "docs/maintaining/branching.md": ("maintenance line", "release/"),
     }
     for name, words in needles.items():
         path = rendered / name
@@ -480,6 +483,114 @@ def test_no_release_tooling_without_releases(rendered, answers):
         errors.extend(
             f"{name} mentions {word!r}" for word in words if word.lower() in text
         )
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n".join(errors)  # noqa: S101
+
+
+def _on(workflow: dict) -> dict:
+    """Return a GitHub workflow's triggers.
+
+    YAML 1.1 reads a bare `on` key as the boolean True, as PyYAML does.
+
+    Returns:
+        The workflow's `on` mapping.
+
+    """
+    return workflow.get("on", workflow.get(True)) or {}
+
+
+def _load_yaml(rendered: Path, name: str) -> dict | None:
+    """Load a rendered YAML file, if it exists.
+
+    Returns:
+        Its contents, or None if the file wasn't rendered.
+
+    """
+    path = rendered / name
+    return yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
+def _release_line_ci_errors(rendered: Path) -> list[str]:
+    """Check the release workflows or pipeline and branch protection cover release/*.
+
+    Returns:
+        A description of each gap.
+
+    """
+    errors = []
+    prepare = _load_yaml(
+        rendered, ".github/workflows/release-auto-preparereleasepr.yml"
+    )
+    if prepare and "release/*" not in _on(prepare).get("push", {}).get("branches", []):
+        errors.append("Prepare Release PR doesn't run on pushes to release/*")
+    publish = _load_yaml(rendered, ".github/workflows/release-auto-publishrelease.yml")
+    if publish and "release/*" not in _on(publish).get("pull_request", {}).get(
+        "branches", []
+    ):
+        errors.append("Publish Release doesn't run on PRs into release/*")
+    if settings := _load_yaml(rendered, ".github/settings.yml"):
+        includes = [
+            ref
+            for ruleset in settings.get("rulesets", [])
+            for ref in ruleset.get("conditions", {})
+            .get("ref_name", {})
+            .get("include", [])
+        ]
+        if "refs/heads/release/*" not in includes:
+            errors.append("no ruleset in .github/settings.yml covers release/*")
+    pipeline = _load_yaml(rendered, ".azurepipelines/release-auto-release.yml")
+    if pipeline and "release/*" not in pipeline.get("trigger", {}).get(
+        "branches", {}
+    ).get("include", []):
+        errors.append("the release pipeline doesn't run on pushes to release/*")
+    return errors
+
+
+def _release_line_knope_errors(rendered: Path) -> list[str]:
+    """Check knope.toml leaves the release branch and PR to the workflow or pipeline.
+
+    Which branch and PR base apply depends on whether the run is on main or a line,
+    and Knope's steps take neither as a variable.
+
+    Returns:
+        A description of each problem.
+
+    """
+    knope = tomllib.loads((rendered / "knope.toml").read_text(encoding="utf-8"))
+    steps = next(
+        (w["steps"] for w in knope["workflows"] if w["name"] == "autoupdate-knope-pr"),
+        [],
+    )
+    commands = [step.get("command", "") for step in steps]
+    if any(step["type"] == "CreatePullRequest" for step in steps) or any(
+        "git push" in command or "git switch" in command for command in commands
+    ):
+        return [
+            "knope.toml's autoupdate-knope-pr picks the release branch or opens the PR"
+        ]
+    return []
+
+
+@pytest.mark.parametrize(
+    "answers", rendered_params(lambda entry: entry.get("releases", True))
+)
+def test_release_lines_wired(rendered, answers):
+    """Verify a project that publishes releases can release from maintenance lines.
+
+    Template and Standard projects render the same release tooling, so every entry
+    that publishes releases checks the same wiring: the release workflows or pipeline
+    run on `release/*`, branch protection covers it, knope.toml leaves the branch and
+    PR to them, and the docs describe lines.
+    """
+    errors = _release_line_ci_errors(rendered) + _release_line_knope_errors(rendered)
+    pages = {
+        "docs/maintaining/branching.md": "## Maintenance Lines",
+        "docs/maintaining/releasing.md": "## Releasing from a Line",
+    }
+    for name, heading in pages.items():
+        path = rendered / name
+        if path.is_file() and heading not in path.read_text(encoding="utf-8"):
+            errors.append(f"{name} has no {heading!r} section")
     # S101: `assert` is the normal, expected way to fail a pytest test.
     assert not errors, "\n".join(errors)  # noqa: S101
 

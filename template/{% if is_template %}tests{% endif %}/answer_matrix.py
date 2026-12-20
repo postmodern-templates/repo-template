@@ -129,6 +129,22 @@ ANSWER_MATRIX = [
         },
     },
     {
+        # The Azure DevOps Standard entry that publishes releases, so a Standard
+        # project's release-line wiring and docs render on both platforms, and the only
+        # Azure DevOps entry with Platform Secrets.
+        "id": "azdo-standard-private-docs-site-stable",
+        **COMMON,
+        "developer_platform": "Azure DevOps",
+        "azdo_org": "test-org",
+        "azdo_project": "Test Project",
+        "project_type": "Standard",
+        "project_visibility": "Private",
+        "license": "None",
+        "zensical_target": "docs-site Directory in Repo",
+        "lifecycle": "Stable",
+        "secrets_store": "Platform Secrets",
+    },
+    {
         # The Azure DevOps entry that doesn't publish releases, so it has no lifecycle,
         # and the only one with no docs site. The last release doesn't ask `releases`,
         # requires `lifecycle`, and has no None zensical_target, so _old_tag_overrides
