@@ -170,22 +170,25 @@ _migrations:
   # region Turn On Dependabot Alerts (once)
   # Dependabot alerts are free on every plan, and Renovate reads them to open
   # vulnerability fix PRs. Creating the repo turns them on (see _tasks); this does the
-  # same for a project created before that. It runs before the update and acts only
-  # while .github/settings.yml lacks the header line naming the vulnerability-alerts
-  # endpoint, which the update adds, so it runs once, and a project that turns alerts
-  # off afterwards stays that way. Without `gh`, or when the call fails, it prints how
-  # to turn them on by hand, so the update still runs.
+  # same for a project created before that. It acts only while the last commit's
+  # .github/settings.yml lacks the header line naming the vulnerability-alerts endpoint,
+  # which the update adds, so it runs once, and a project that turns alerts off
+  # afterwards stays that way. It runs after the update, since Copier renders a
+  # before-stage `when:` without the answers; Copier won't update a dirty repo and
+  # doesn't commit, so the last commit is the project before this update. Without `gh`,
+  # or when the call fails, it prints how to turn them on by hand, so the update still
+  # runs.
   - command:
       - "{{ _copier_python }}"
       - -c
       - |
         import shutil, subprocess, sys
-        from pathlib import Path
 
-        settings = Path(".github/settings.yml")
-        if not settings.is_file() or "vulnerability-alerts" in settings.read_text(
-            encoding="utf-8"
-        ):
+        old = subprocess.run(
+            ["git", "show", "HEAD:./.github/settings.yml"],
+            capture_output=True, text=True, encoding="utf-8", check=False,
+        )
+        if old.returncode != 0 or "vulnerability-alerts" in old.stdout:
             sys.exit(0)
         manual = (
             "Settings > Advanced Security > Dependabot alerts, or "
@@ -210,28 +213,28 @@ _migrations:
                 f"Couldn't turn on Dependabot alerts ({result.stderr.strip()}). "
                 f"Turn them on by hand: {manual}."
             )
-    when: "{{ _stage == 'before' and using_github }}"
+    when: "{{ _stage == 'after' and using_github }}"
   # endregion Turn On Dependabot Alerts (once)
 
   # region Add Template Topics (once)
   # A Template project's .github/settings.yml lists the topics that mark it as a Copier
   # template, and creating the repo applies them; this does the same for a project
-  # created before that. It runs before the update and acts only while settings.yml has
-  # no top-level `topics:` list, which the update adds, so it runs once, and a topic
-  # removed afterwards stays removed. `gh repo edit --add-topic` keeps the repo's other
-  # topics. Without `gh`, or when the call fails, it prints how to add them by hand, so
-  # the update still runs.
+  # created before that. It acts only while the last commit's settings.yml has no
+  # top-level `topics:` list, which the update adds, so it runs once, and a topic removed
+  # afterwards stays removed. It runs after the update for the reason Turn On Dependabot
+  # Alerts does. `gh repo edit --add-topic` keeps the repo's other topics. Without `gh`,
+  # or when the call fails, it prints how to add them by hand, so the update still runs.
   - command:
       - "{{ _copier_python }}"
       - -c
       - |
         import re, shutil, subprocess, sys
-        from pathlib import Path
 
-        settings = Path(".github/settings.yml")
-        if not settings.is_file() or re.search(
-            r"(?m)^topics:", settings.read_text(encoding="utf-8")
-        ):
+        old = subprocess.run(
+            ["git", "show", "HEAD:./.github/settings.yml"],
+            capture_output=True, text=True, encoding="utf-8", check=False,
+        )
+        if old.returncode != 0 or re.search(r"(?m)^topics:", old.stdout):
             sys.exit(0)
         topics = "ci-cd,copier-template,template"
         manual = f"`gh repo edit --add-topic {topics}`, or the gear icon beside About"
@@ -253,7 +256,7 @@ _migrations:
                 f"Couldn't add this repo's topics ({result.stderr.strip()}). "
                 f"Add them by hand: {manual}."
             )
-    when: "{{ _stage == 'before' and using_github and is_template }}"
+    when: "{{ _stage == 'after' and using_github and is_template }}"
   # endregion Add Template Topics (once)
 
   # region Upstream Change to Changeset Generator (all versions)

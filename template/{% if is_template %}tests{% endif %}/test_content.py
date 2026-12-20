@@ -690,3 +690,32 @@ def test_key_vault_wiring(rendered, answers):
     errors = _check_key_vault_wiring(rendered, key_vault=key_vault)
     # S101: `assert` is the normal, expected way to fail a pytest test.
     assert not errors, "\n".join(errors)  # noqa: S101
+
+
+_BEFORE_STAGE = re.compile(r"""_stage\s*==\s*["']before["']""")
+_JINJA_KEYWORDS = {"and", "or", "not", "in", "is", "true", "false", "none"}
+
+
+def test_before_migrations_read_no_answers(template_source):
+    """Verify no before-stage migration's `when:` reads an answer.
+
+    Copier renders a before-stage migration's `when:` without the project's answers, so
+    a condition that reads one is always false and the migration never runs. Only
+    Copier's own `_`-prefixed variables, such as `_stage`, are set there.
+    """
+    data = yaml.safe_load((template_source / "copier.yml").read_text(encoding="utf-8"))
+    errors = []
+    for migration in data.get("_migrations") or []:
+        when = migration.get("when", "") if isinstance(migration, dict) else ""
+        if not _BEFORE_STAGE.search(when):
+            continue
+        unquoted = re.sub(r"""(["']).*?\1""", "", when)
+        answers = {
+            name
+            for name in re.findall(r"\b[A-Za-z_]\w*\b", unquoted)
+            if not name.startswith("_") and name.lower() not in _JINJA_KEYWORDS
+        }
+        if answers:
+            errors.append(f"{when!r} reads {sorted(answers)}")
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n".join(errors)  # noqa: S101
