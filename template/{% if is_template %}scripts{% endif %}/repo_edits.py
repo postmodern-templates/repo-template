@@ -55,6 +55,13 @@ OLDER_VERSION_BRANCH = "integration-test/older-recorded-version"
 BROKEN_LINK_BRANCH = "integration-test/broken-link"
 BROKEN_LINK_URL = "https://httpbin.org/status/404"
 
+# The Repo Health Check's two steps, and what its audit step logs when `mise audit`
+# finds an advisory against a pinned tool ("1 known vulnerability", "2 known
+# vulnerabilities").
+LINK_CHECK_STEP = "Check for Broken Links"
+TOOL_AUDIT_STEP = "Check Tools for Vulnerabilities"
+TOOL_AUDIT_REPORT = re.compile(r"\d+ known (?:vulnerability|vulnerabilities)")
+
 # Repo A's branch for checking that a docs change reaches the docs site, and the line
 # it adds to docs/index.md.
 DOCS_CHANGE_BRANCH = "integration-test/docs-change"

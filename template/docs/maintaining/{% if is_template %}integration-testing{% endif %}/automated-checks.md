@@ -45,7 +45,7 @@ In `scripts/integration_test_github.py`.
 | A `copier update` to the commit Repo A was copied at changes nothing | `check_noop_update()` |
 | A docs-only merge releases nothing; a `feat:` merge opens a release PR; merging it creates a tag, a GitHub Release, and a Pages deploy of `latest` | `check_release_flow()` |
 | A docs merge deploys the site; its `dev` version shows the change, `latest` is the newest release, and the site root serves `latest` | `check_docs_publish()` |
-| Repo Health Check passes | `check_repo_health_check()` |
+| Repo Health Check's link check passes, and its tool audit runs (an audit that reports advisories still passes) | `check_repo_health_check()` |
 | Abandoned Dependencies opens an issue for `pytest-runner`'s archived repository | `check_abandoned_dependencies()` |
 | On a branch with a broken link, Repo Health Check fails and names the link | `check_broken_link_fails()` |
 | Prerelease runs tag `alpha` and `beta`, and the same label twice at one commit is blocked | `check_prerelease_flow()` |
@@ -69,7 +69,7 @@ In `scripts/integration_test_azdo.py`.
 | Every link in the setup checklist opens, and every image README.md embeds loads | `check_setup_links_and_images()` |
 | Copier Update Check reports no update on Repo A | `check_copier_update_check()` |
 | A `copier update` to the commit Repo A was copied at changes nothing | `check_noop_update()` |
-| Repo Health Check passes | `check_repo_health_check()` |
+| Repo Health Check's link check passes, and its tool audit runs (an audit that reports advisories still passes) | `check_repo_health_check()` |
 | On a branch with a broken link, Repo Health Check fails and names the link; a push to that branch's open PR starts PR Validation again | `check_broken_link_fails()` |
 | A bad PR title fails PR Validation | `check_bad_title_blocks_merge()` |
 | A failing test fails PR Validation and blocks completing the PR | `check_failing_tests_block_merge()` |
@@ -90,4 +90,4 @@ CI secrets from a vault, under names that start with the repo's.
 | Check | Function |
 | --- | --- |
 | GitHub: PR Validation reads `CODECOV_TOKEN` through a federated credential for pull requests, and Copier Update Check reads `APPRISE_URL` through one for `main` | `run_github()` |
-| Azure DevOps: PR Validation, and Monthly Maintenance's Copier Update Check, Renovate, and Repo Health Check jobs, each read their secrets through a workload identity service connection and succeed | `run_azdo()` |
+| Azure DevOps: PR Validation, and Monthly Maintenance's Copier Update Check and Renovate jobs, each read their secrets through a workload identity service connection and succeed; the Repo Health Check passes as above | `run_azdo()` |

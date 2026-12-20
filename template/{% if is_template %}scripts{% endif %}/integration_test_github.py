@@ -47,10 +47,13 @@ from repo_edits import (
     BROKEN_LINK_URL,
     DOCS_CHANGE_BRANCH,
     DOCS_CHANGE_TEXT,
+    LINK_CHECK_STEP,
     MISE_ACTION_LOCKED_MESSAGE,
     OLD_EXTRA_PACKAGE,
     PREK_ALL_FILES_MESSAGE,
     RELOCK_COMMIT,
+    TOOL_AUDIT_REPORT,
+    TOOL_AUDIT_STEP,
     VULNERABLE_PACKAGE,
     add_docs_change,
     local_clone_dir,
@@ -1121,29 +1124,44 @@ def check_broken_link_fails(repo: str, dest: str, failures: list[str]) -> None:
     check(
         failures,
         "Repo Health Check names the broken link",
-        BROKEN_LINK_URL in step_log(repo, run_id, "Check for Broken Links"),
-        f"the Check for Broken Links step's log doesn't name {BROKEN_LINK_URL}",
+        BROKEN_LINK_URL in step_log(repo, run_id, LINK_CHECK_STEP),
+        f"the {LINK_CHECK_STEP} step's log doesn't name {BROKEN_LINK_URL}",
     )
     run("git", "checkout", "main", cwd=dest)
     run("git", "push", "origin", "--delete", branch, cwd=dest)
 
 
 def check_repo_health_check(repo: str, failures: list[str]) -> None:
-    """Run Monthly Maintenance's Repo Health Check job and confirm it completes clean.
+    """Run Monthly Maintenance's Repo Health Check job and check its two steps.
 
-    workflow-keepalive is gated `if: github.event_name == 'schedule'`, so a manual
-    dispatch here only exercises the link check and the tool vulnerability audit;
-    the overall run conclusion covers both.
+    The link check must pass, and the tool audit must run to the end. `mise audit`
+    fails on any advisory against a pinned tool, even one no release fixes yet, so a
+    failed audit still passes this check when its log reports those advisories: that
+    result tracks OSV.dev, not the template. workflow-keepalive is gated
+    `if: github.event_name == 'schedule'`, so a manual dispatch skips it.
     """
     step("Checking Maint (Auto): Monthly Maintenance's Repo Health Check")
     run_id = monthly_maintenance_run(repo, "repo_health_check")
-    conclusion = wait_for_run(repo, run_id)
+    wait_for_run(repo, run_id)
+    links = step_conclusion(repo, run_id, LINK_CHECK_STEP)
     check(
         failures,
-        "Repo Health Check job succeeds",
-        conclusion == "success",
-        conclusion,
+        "Repo Health Check's link check passes",
+        links == "success",
+        f"the {LINK_CHECK_STEP} step's conclusion was {links!r}",
     )
+    audit = step_conclusion(repo, run_id, TOOL_AUDIT_STEP)
+    reported = audit == "failure" and bool(
+        TOOL_AUDIT_REPORT.search(step_log(repo, run_id, TOOL_AUDIT_STEP))
+    )
+    check(
+        failures,
+        "Repo Health Check's tool audit runs",
+        audit == "success" or reported,
+        f"the {TOOL_AUDIT_STEP} step's conclusion was {audit!r}",
+    )
+    if reported:
+        say(f"  The tool audit reports advisories; see run {run_id}'s log.")
 
 
 def check_abandoned_dependencies(repo: str, failures: list[str]) -> None:
