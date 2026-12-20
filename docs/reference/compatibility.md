@@ -2,8 +2,16 @@
 
 ## Workstations
 
-Windows, macOS, and Linux are all supported. `mise run` tasks and Git hooks work from any shell
-mise is activated in, including PowerShell, Bash, and zsh.
+Supported platforms:
+
+- Windows 11 on x64
+- macOS 15 or later on arm64
+- Linux on x64
+
+Supported shells are Bash, zsh, and PowerShell 7 or later, in a release Microsoft
+[still supports](https://learn.microsoft.com/powershell/scripting/install/powershell-support-lifecycle).
+Windows PowerShell 5.1 isn't supported. `mise run` tasks and Git hooks work from any of these
+shells once mise is activated in it.
 
 ## Tools
 
