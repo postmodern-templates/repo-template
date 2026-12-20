@@ -1703,6 +1703,10 @@ lists combinations the questions' validators must reject.</p>
 <td><code>test_key_vault_wiring</code></td>
 <td>Each job that reads a secret fetches it from Key Vault, or none does</td>
 </tr>
+<tr>
+<td><code>test_before_migrations_read_no_answers</code></td>
+<td>No before-stage migration's <code>when:</code> reads an answer, which Copier leaves unset there</td>
+</tr>
 </tbody>
 </table>
 <h2 id="teststest_validatorspy"><code>tests/test_validators.py</code><a class="headerlink" href="#teststest_validatorspy" title="Permanent link">&para;</a></h2>
