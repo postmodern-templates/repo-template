@@ -82,8 +82,8 @@ up the store and its secrets before the first run: see
         ```
     1. Set up Git authentication over HTTPS, with either:
         - `gh auth setup-git`, so Git reuses the GitHub CLI's credentials.
-        - [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager), which
-          also handles Azure DevOps. Git for Windows includes it; on macOS and Linux, install it
+        - [Git Credential Manager](https://github.com/git-ecosystem/git-credential-manager){% if covers_azdo %}, which
+          also handles Azure DevOps{% endif %}. Git for Windows includes it; on macOS and Linux, install it
           separately.
 {%- endif %}
 {%- if covers_azdo %}

@@ -65,11 +65,19 @@ Run any of these with `mise run <task>`.
 {%- if is_template %}
 | `test` | Runs the render tests; see [Render Tests](render-tests.md) |
 | `template-docs-server` | Previews the template's docs rendered under every answer combination |
+{%- if covers_azdo %}
 | `integration-test-gh` / `integration-test-azdo` | Creates real throwaway repos from this template and checks them; see [Integration Testing](integration-testing/index.md) |
 | `integration-test-verify-update-gh` / `integration-test-verify-update-azdo` | Verifies a manually updated integration-test repo |
 | `integration-test-cleanup-gh` / `integration-test-cleanup-azdo` | Deletes every integration-test repo (and, on Azure DevOps, pipeline), including those of a run that stopped partway |
 | `integration-test-key-vault-gh` / `integration-test-key-vault-azdo` | Creates a throwaway repo that reads its CI secrets from Azure Key Vault, and checks them, on demand; see [the Key Vault runbook](integration-testing/runbook-key-vault.md) |
 | `integration-test-key-vault-cleanup-gh` / `integration-test-key-vault-cleanup-azdo` | Deletes every Key Vault integration-test repo, and the Azure resources and secrets its runs created |
+{%- else %}
+| `integration-test-gh` | Creates real throwaway repos from this template and checks them; see [Integration Testing](integration-testing/index.md) |
+| `integration-test-verify-update-gh` | Verifies a manually updated integration-test repo |
+| `integration-test-cleanup-gh` | Deletes every integration-test repo, including those of a run that stopped partway |
+| `integration-test-key-vault-gh` | Creates a throwaway repo that reads its CI secrets from Azure Key Vault, and checks them, on demand; see [the Key Vault runbook](integration-testing/runbook-key-vault.md) |
+| `integration-test-key-vault-cleanup-gh` | Deletes every Key Vault integration-test repo, and the Azure resources and secrets its runs created |
+{%- endif %}
 {%- endif %}
 
 ## Adding a Dependency or Tool

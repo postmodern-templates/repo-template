@@ -59,7 +59,7 @@ FOLD_SCRIPT = (
     REPO_ROOT
     / "template"
     / "{% if is_template %}scripts{% endif %}"
-    / "{% if is_extensible %}fold_leaf_gates.py{% endif %}"
+    / "{% if is_extensible %}fold_gates.py{% endif %}"
 )
 
 # The files only a project that publishes releases gets (`releases: true`), as rendered.
@@ -228,6 +228,8 @@ def _assemble_source(repo_root: Path, dest: Path) -> None:
             repo_name="test-parent-template",
             # The test source is an extensible template, so it asks project_type.
             is_extensible=True,
+            covers_github=True,
+            covers_azdo=True,
         )
         (dest / "copier.yml").write_text(rendered, encoding="utf-8")
     else:
@@ -388,7 +390,7 @@ def _leaf_template(template_dir: Path, dest: Path) -> None:
             name for name in names if any(gate in name for gate in TEMPLATE_ONLY_GATES)
         ],
     )
-    result = _run([sys.executable, str(FOLD_SCRIPT), str(dest)])
+    result = _run([sys.executable, str(FOLD_SCRIPT), str(dest), "--leaf"])
     # S101: `assert` is the normal, expected way to fail a pytest test.
     assert result.returncode == 0, result.stderr  # noqa: S101
 

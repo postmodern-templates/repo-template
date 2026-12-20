@@ -64,7 +64,7 @@ shouldn't inherit it; then add it to root `tests/` only. Run each copy before co
 
 A hook's tool entry in `mise.toml.jinja` and its gate in `prek.toml.jinja` must use the same
 condition. `test_hook_tools_available` checks that every local prek hook's tool is installed
-for each answer combination, and relies on that match.{% if is_extensible %} `jactionlint` needs
+for each answer combination, and relies on that match.{% if is_extensible and covers_azdo %} `jactionlint` needs
 `covers_github`, not `using_github`: `copy-template-files` copies all of `template/`,
 workflows included, into every Template project, so an Azure DevOps Template project still
 runs jactionlint. Gate other platform content on `covers_github` or `covers_azdo` for the same
@@ -98,9 +98,9 @@ function that runs it. **When a script gains, drops, or changes a check, update
 check.**
 
 `runbook-key-vault.md` tests an external secret store on demand, not every release, and records
-each run. **When a change touches the Key Vault wiring (the `key-vault-*` actions and pipeline
+each run. **When a change touches the Key Vault wiring (the `key-vault-*` actions{% if covers_azdo %} and pipeline
 templates, or a workflow's or pipeline's Key Vault steps) or bumps `azure/login` or the
-`AzureKeyVault` task a major version, say that the Key Vault test needs a run.**
+`AzureKeyVault` task{% else %}, or a workflow's Key Vault steps) or bumps `azure/login`{% endif %} a major version, say that the Key Vault test needs a run.**
 Record each run as a row in root `docs/`'s Test Records table only; `template/`'s copy of the
 table stays empty, so descendants don't inherit this project's runs. `copier update` keeps the
 root rows (see [Managed files](#managed-files)).

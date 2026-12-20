@@ -19,7 +19,8 @@ lists combinations the questions' validators must reject.
 | `test_update_from_release_line` | A copy at a maintenance line's release updates to a newer major on main, and its changesets list main's changes since the line branched, less the fixes the line already backported |
 | `test_author_prestaged_as_contributor` | A public project's first copy credits its author in `.all-contributorsrc` and README.md |
 | `test_leaf_fold_keeps_output` | A leaf template's folded `template/` renders the same Standard project as this template |
-| `test_nested_template` | A Template child copies with its tasks, and a project copies from that child |
+| `test_github_only_fold_keeps_output` | A GitHub-only template's folded `template/` renders the same GitHub Standard project as this template |
+| `test_nested_template` | A Template child copies with its tasks, and a project copies from that child; a leaf child and a GitHub-only child also get folded gates and pass their own suite |
 
 The structural checks, in `_check_all()`:
 
@@ -42,6 +43,7 @@ Checks the rendered content and config agree with each other, per `ANSWER_MATRIX
 | `test_nav_completeness` | `zensical.toml`'s nav and the `docs/` tree list the same pages |
 | `test_hook_tools_available` | Every prek hook's tool is installed by mise |
 | `test_prek_pins_renovate_can_update` | Every prek hook is local or builtin, so `mise.toml` pins its tool where Renovate can update it |
+| `test_github_only_template_omits_azdo` | A template whose projects are always on GitHub (`template_offers_azdo: false`) documents GitHub alone in its README and docs |
 | `test_python_lint_clean` | Every Python file passes the render's own `ruff check` and `ruff format` |
 | `test_azdo_pipelines_registered` | Every Azure Pipelines file has a matching `_tasks` entry that registers it |
 | `test_azdo_api_urls_use_project_id` | Azure Pipelines REST calls name the project by ID, not by name |

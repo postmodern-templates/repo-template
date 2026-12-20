@@ -11,9 +11,9 @@ manual action after `copier update` to keep working the way it did. That include
 
 - Removing or renaming a question, or changing what an existing answer does.
 - Moving, renaming, or removing a generated file that projects commonly reference or customize,
-  such as a workflow or pipeline file, or a CI job whose name a branch protection rule or
+  such as a workflow{% if covers_azdo %} or pipeline{% endif %} file, or a CI job whose name a branch protection rule or
   required check points at.
-- Removing a supported option, such as a `developer_platform`.
+- Removing a supported option{% if covers_azdo %}, such as a `developer_platform`{% endif %}.
 - Moving or removing a page in these docs, since generated projects' docs link into them.
 
 A change that a `_migrations` step in `copier.yml` handles completely, with nothing left for
@@ -34,10 +34,12 @@ Docs-only changes don't trigger a release on their own; see
 Something slated for removal is deprecated first, in a minor release: the question's help text,
 these docs, and the changelog say so. It keeps working for the rest of that major version and is
 removed in the next one.
+{%- if covers_azdo %}
 
 Azure DevOps support is deprecated (see
 [`developer_platform`](template-questions.md#developer_platform-github-azure-devops)). It stays
 supported for every 1.x release and is removed in 2.0.0.
+{%- endif %}
 
 ## Updating across a major version
 

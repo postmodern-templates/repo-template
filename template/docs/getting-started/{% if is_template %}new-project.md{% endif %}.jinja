@@ -19,7 +19,7 @@ See [Template Questions](../reference/template-questions.md) for what each promp
 
 ## After Creation
 
-What's left to do depends on your `repo_setup_actions` answer and your platform.
+What's left to do depends on your `repo_setup_actions` answer{% if covers_azdo %} and your platform{% endif %}.
 
 === "Create Repo"
 
@@ -42,6 +42,8 @@ What's left to do depends on your `repo_setup_actions` answer and your platform.
            Tokens](../reference/token-permissions.md).
         1. Work through the setup checklist issue.
         1. Merge the first release PR once PR Validation passes; see [Releasing](../maintaining/releasing.md).
+{%- if covers_azdo %}
+{%- if covers_azdo %}
 
     === "Azure DevOps"
 
@@ -59,11 +61,14 @@ What's left to do depends on your `repo_setup_actions` answer and your platform.
            [Secrets and Tokens](../reference/token-permissions.md).
         1. Work through the printed setup checklist.
         1. Merge the first release PR once PR Validation passes; see [Releasing](../maintaining/releasing.md).
+{%- endif %}
 
 === "Set Repo Rules"
+{%- if covers_azdo %}
 
     (GitHub only; on Azure DevOps, choose `None` and follow
     [Manual Repo Settings](../reference/manual-repo-settings.md) once the generated files are pushed.)
+{%- endif %}
 
     Create the GitHub repo (empty is fine) before copying: the copy step configures it through
     GitHub's API, so it fails if the repo doesn't exist yet. It leaves committing and pushing to you,
@@ -111,3 +116,4 @@ What's left to do depends on your `repo_setup_actions` answer and your platform.
         1. Run `mise run provision-secrets` to set the pipeline variables CI needs; see
            [Secrets and Tokens](../reference/token-permissions.md).
         1. Work through the printed setup checklist.
+{%- endif %}

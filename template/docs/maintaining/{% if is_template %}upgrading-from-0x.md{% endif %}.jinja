@@ -102,8 +102,10 @@ questions have since been renamed, so update once with a command that supplies b
    [After either path](#after-either-path).
 
 ## After either path
+{%- if covers_azdo %}
 
 On GitHub:
+{%- endif %}
 
 - **Close the old release PR.** A project from before v0.8.0 released with release-please;
   close any open release-please PR and delete its branch. Knope opens its own.
@@ -122,6 +124,8 @@ On GitHub:
 - **Check the repo settings.** Code scanning and private vulnerability reporting, which a fresh
   copy enables when it creates a public repo, aren't applied by an update; see
   [Manual Repo Settings](../reference/manual-repo-settings.md).
+
+{%- if covers_azdo %}
 
 On Azure DevOps:
 
@@ -147,6 +151,7 @@ On Azure DevOps:
   [Manual Repo Settings](../reference/manual-repo-settings.md).
 
 Everywhere:
+{%- endif %}
 
 - **Set new secrets.** Run `mise run provision-secrets`; see
   [Secrets and Tokens](../reference/token-permissions.md).
@@ -173,8 +178,12 @@ These docs moved in 1.0.0. Update any links or bookmarks that point at their 0.8
 {%- endif %}
 | `integration-testing` | [`maintaining/integration-testing/`](integration-testing/index.md) |
 | `manual-verification-github` | [`maintaining/integration-testing/runbook-github`](integration-testing/runbook-github.md) |
+{%- if covers_azdo %}
 | `manual-verification-azdo` | [`maintaining/integration-testing/runbook-azdo`](integration-testing/runbook-azdo.md) |
+{%- endif %}
 | `template-questions`, `lifecycle-management`, `public-vs-private-repos` | [`reference/template-questions`](../reference/template-questions.md) |
 | `token-permissions` | [`reference/token-permissions`](../reference/token-permissions.md) |
 | `manual-repo-settings` | [`reference/manual-repo-settings`](../reference/manual-repo-settings.md) |
+{%- if covers_azdo %}
 | `platform-notes/azure-devops` | [`reference/azure-devops`](../reference/azure-devops.md) |
+{%- endif %}

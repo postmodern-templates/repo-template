@@ -1,8 +1,8 @@
 # Secrets and Tokens
 
-This page lists the credentials this project needs and why. No workflow or pipeline needs a
-Personal Access Token: CI runs as each platform's built-in identity (`GITHUB_TOKEN` /
-`$(System.AccessToken)`), and repo setup uses your own CLI session.
+This page lists the credentials this project needs and why. No {% if covers_github and covers_azdo %}workflow or pipeline{% elif covers_github %}workflow{% else %}pipeline{% endif %} needs a
+Personal Access Token: CI runs as {% if covers_github and covers_azdo %}each platform's built-in identity (`GITHUB_TOKEN` /
+`$(System.AccessToken)`){% elif covers_github %}GitHub's built-in `GITHUB_TOKEN`{% else %}Azure DevOps's built-in `$(System.AccessToken)`{% endif %}, and repo setup uses your own CLI session.
 
 ## CLI Session
 {%- if covers_github %}
@@ -33,11 +33,12 @@ CI reads no secrets: it neither sends update alerts nor publishes code coverage.
 
 ### APPRISE_URL
 
-{% if is_template %}With `template_update_alerts`, the Copier update check on both platforms needs a secret or
+{% if is_template and covers_azdo %}With `template_update_alerts`, the Copier update check on both platforms needs a secret or
 variable named **APPRISE_URL**. On Azure DevOps, the Monthly Maintenance pipeline's Renovate job
-needs it either way, to notify when it opens PRs{% elif using_github %}The Copier update check needs a secret named **APPRISE_URL**{% else %}{% if template_update_alerts %}The Copier update check, a job in the Monthly Maintenance pipeline, needs a variable named
+needs it either way, to notify when it opens PRs{% elif is_template %}With `template_update_alerts`, the Copier update check needs a secret named
+**APPRISE_URL**{% elif using_github %}The Copier update check needs a secret named **APPRISE_URL**{% else %}{% if template_update_alerts %}The Copier update check, a job in the Monthly Maintenance pipeline, needs a variable named
 **APPRISE_URL**, and that pipeline's Renovate job also notifies through it when it opens PRs{% else %}The Monthly Maintenance pipeline's Renovate job needs a variable named **APPRISE_URL**, to
-notify when it opens PRs{% endif %}{% endif %}{% if is_template or zensical_repo %}; the docs pipeline needs it too, since it merges its own PR and
+notify when it opens PRs{% endif %}{% endif %}{% if covers_azdo and (is_template or zensical_repo) %}; the docs pipeline needs it too, since it merges its own PR and
 notifies when that succeeds or PR validation fails{% endif %}.
 It's an [Apprise](https://github.com/caronc/apprise) URL for wherever the notifications should go:
 email, Slack, Discord, ntfy, Pushover, or one of 80+ other services. Apprise's docs give each

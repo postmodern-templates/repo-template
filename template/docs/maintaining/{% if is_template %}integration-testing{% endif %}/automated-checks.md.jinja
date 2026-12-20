@@ -58,6 +58,7 @@ In `scripts/integration_test_github.py`.
 | The author is credited in `.all-contributorsrc` and README.md, and the All Contributors bot opens a PR for a comment | `check_all_contributors()` |
 | On Repo B, Copier Update Check reports no update on `main`, detects the newest release on the older-version branch, and sends its notification | `check_copier_update_check()` |
 | After you update Repo B: the update commit is on `main`, no conflict markers remain, `.github/settings.yml` is applied, and PR Validation passes on a new PR | `check_post_update()`, `report_settings_checks()` |
+{%- if covers_azdo %}
 
 ## Azure DevOps
 
@@ -87,6 +88,7 @@ In `scripts/integration_test_azdo.py`.
 | On Renovate's `jinja2-shell-extension` PR, PR Validation passes and installs mise `--locked` | `check_renovate_pr_relocked()` |
 | On Repo B, Copier Update Check reports no update on `main` and detects the newest release on the older-version branch | `check_copier_update_check()` |
 | After you update Repo B: the update commit is on `main`, no conflict markers remain, each pipeline is registered only under its current name, and PR Validation passes on a new PR | `check_post_update()` |
+{%- endif %}
 
 ## Azure Key Vault
 
@@ -96,4 +98,6 @@ CI secrets from a vault, under names that start with the repo's.
 | Check | Function |
 | --- | --- |
 | GitHub: PR Validation reads `CODECOV_TOKEN` through a federated credential for pull requests, and Copier Update Check reads `APPRISE_URL` through one for `main` | `run_github()` |
+{%- if covers_azdo %}
 | Azure DevOps: PR Validation, and Monthly Maintenance's Copier Update Check and Renovate jobs, each read their secrets through a workload identity service connection and succeed; the Repo Health Check passes as above | `run_azdo()` |
+{%- endif %}

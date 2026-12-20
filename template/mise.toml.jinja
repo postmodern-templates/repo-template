@@ -179,6 +179,7 @@ usage = '''
 flag "--owner <owner>" help="User or organization for the test repos"{% if using_github %} default="{{ github_repo_owner }}"{% endif %}
 '''
 run = "python scripts/integration_test_github.py --cleanup --repo-prefix {{ repo_name }}"
+{%- if covers_azdo %}
 
 [tasks.integration-test-azdo]
 {%- set org_default = azdo_org if using_azdo else '' %}
@@ -229,6 +230,7 @@ flag "--org <org>" help="Azure DevOps organization" env="INTEGRATION_TEST_AZDO_O
 flag "--project <project>" help="Azure DevOps project" env="INTEGRATION_TEST_AZDO_PROJECT"{% if project_default %} default="{{ project_default }}"{% endif %}
 '''
 run = "python scripts/integration_test_azdo.py --cleanup --repo-prefix {{ repo_name }}"
+{%- endif %}
 {%- set source_url %}{% if using_github %}https://github.com/{{ github_repo_owner }}/{{ repo_name }}{% elif using_azdo %}git+https://dev.azure.com/{{ azdo_org }}/{{ azdo_project_encoded }}/_git/{{ repo_name }}{% endif %}{% endset %}
 
 [tasks.integration-test-key-vault-gh]
@@ -266,6 +268,7 @@ flag "--client-id <client_id>" help="With --vault: the app registration the runs
 flag "--owner <owner>" help="User or organization for the test repo"{% if using_github %} default="{{ github_repo_owner }}"{% endif %}
 '''
 run = "python scripts/integration_test_key_vault.py --platform gh --cleanup --repo-prefix {{ repo_name }}"
+{%- if covers_azdo %}
 
 [tasks.integration-test-key-vault-azdo]
 # Verifies Key Vault secrets on Azure DevOps, on demand, as
@@ -298,6 +301,7 @@ flag "--org <org>" help="Azure DevOps organization" env="INTEGRATION_TEST_AZDO_O
 flag "--project <project>" help="Azure DevOps project" env="INTEGRATION_TEST_AZDO_PROJECT"{% if project_default %} default="{{ project_default }}"{% endif %}
 '''
 run = "python scripts/integration_test_key_vault.py --platform azdo --cleanup --repo-prefix {{ repo_name }}"
+{%- endif %}
 {%- endif %}
 
 [tools]

@@ -6,6 +6,7 @@ What this project gets from its parent template, [{{ parent_template_name }}]({{
 
 ## Core
 {%- if is_template %}
+{%- if covers_azdo %}
 
 ### Support for Multiple CI/CD Platforms
 
@@ -13,6 +14,7 @@ What this project gets from its parent template, [{{ parent_template_name }}]({{
     - Creating repos under both users and orgs is supported
 - Azure DevOps **Deprecated**
     - See [Azure DevOps Limitations](azure-devops.md) for the features it lacks and why it's being phased out
+{%- endif %}
 
 ### Support for Public (Open-Source) and Private (Closed-Source) Repositories
 
@@ -25,7 +27,7 @@ The template can create a new project or apply to an existing repo. See [Applyin
 
 ### Support for Template Updates
 
-[Copier](https://github.com/copier-org/copier) keeps projects in sync with their parent template. A scheduled {% if is_template %}GitHub Actions workflow/Azure DevOps pipeline{% elif using_github %}GitHub Actions workflow{% else %}Azure DevOps pipeline{% endif %} checks for new template releases, and `mise run copier-update` applies them. See [Updating from the Parent Template](../maintaining/updating-from-template.md).
+[Copier](https://github.com/copier-org/copier) keeps projects in sync with their parent template. A scheduled {% if is_template and covers_azdo %}GitHub Actions workflow/Azure DevOps pipeline{% elif covers_github %}GitHub Actions workflow{% else %}Azure DevOps pipeline{% endif %} checks for new template releases, and `mise run copier-update` applies them. See [Updating from the Parent Template](../maintaining/updating-from-template.md).
 {%- if is_extensible %}
 
 ### Support for Child/Recursive Templates
@@ -48,13 +50,13 @@ Build your own template from this one; it can keep receiving this template's upd
 
 ### Code Coverage Reporting
 
-{% if is_template %}Optionally (via [`code_coverage`](template-questions.md#code_coverage-yes-no)), PR{% else %}PR{% endif %} validation publishes a Cobertura `coverage.xml` from the repo root{% if is_template %} to [Codecov](https://about.codecov.io/) on GitHub, or to Azure Pipelines' built-in coverage reporting on Azure DevOps{% elif using_github %} to [Codecov](https://about.codecov.io/){% else %} to Azure Pipelines' built-in coverage reporting{% endif %}. Your own test command produces the file.
+{% if is_template %}Optionally (via [`code_coverage`](template-questions.md#code_coverage-yes-no)), PR{% else %}PR{% endif %} validation publishes a Cobertura `coverage.xml` from the repo root{% if is_template and covers_azdo %} to [Codecov](https://about.codecov.io/) on GitHub, or to Azure Pipelines' built-in coverage reporting on Azure DevOps{% elif covers_github %} to [Codecov](https://about.codecov.io/){% else %} to Azure Pipelines' built-in coverage reporting{% endif %}. Your own test command produces the file.
 {%- endif %}
 {%- if is_template or using_key_vault %}
 
 ### Azure Key Vault Secrets
 
-{% if is_template %}Optionally (via [`secrets_store`](template-questions.md#secrets_store-platform-secrets-azure-key-vault)), CI{% else %}CI{% endif %} reads its secrets from an Azure Key Vault at run time instead of from platform secrets, signing in through a federated identity, so no Azure credential is stored {% if is_template %}on either platform{% elif using_github %}in GitHub{% else %}in Azure DevOps{% endif %}. See [Azure Key Vault](../secret-management/azure-key-vault.md).
+{% if is_template %}Optionally (via [`secrets_store`](template-questions.md#secrets_store-platform-secrets-azure-key-vault)), CI{% else %}CI{% endif %} reads its secrets from an Azure Key Vault at run time instead of from platform secrets, signing in through a federated identity, so no Azure credential is stored {% if is_template and covers_azdo %}on either platform{% elif covers_github %}in GitHub{% else %}in Azure DevOps{% endif %}. See [Azure Key Vault](../secret-management/azure-key-vault.md).
 {%- endif %}
 
 ## Repository Management
@@ -75,17 +77,17 @@ Build your own template from this one; it can keep receiving this template's upd
 {%- if is_template or is_public %}
 - Contributor management and crediting via [All Contributors](https://allcontributors.org/)
 {%- endif %}
-{%- if is_template %}
+{%- if is_template and covers_azdo %}
 - Dependency updates via [Renovate](https://www.mend.io/renovate/); the [GitHub Marketplace
   App](https://github.com/marketplace/renovate/) on GitHub, a self-hosted scheduled pipeline on
   Azure DevOps
-{%- elif using_github %}
+{%- elif covers_github %}
 - Dependency updates via the [Renovate](https://www.mend.io/renovate/) [GitHub Marketplace App](https://github.com/marketplace/renovate/)
 {%- else %}
 - Dependency updates via [Renovate](https://www.mend.io/renovate/), run by a self-hosted scheduled pipeline
 {%- endif %}
 - `mise run renovate-lookup`, a local Renovate dry run that shows which dependencies it detects before you push
-- Locked tool installs: `mise.lock` records each mise tool's download and checksum, CI installs with `--locked`, and each Renovate PR is relocked before it's validated{% if is_template %} (by a workflow on GitHub, by Renovate's own run on Azure DevOps){% endif %}
+- Locked tool installs: `mise.lock` records each mise tool's download and checksum, CI installs with `--locked`, and each Renovate PR is relocked before it's validated{% if is_template and covers_azdo %} (by a workflow on GitHub, by Renovate's own run on Azure DevOps){% endif %}
 - A monthly repo health check that link-checks the whole repo and checks each pinned tool version against [OSV.dev](https://osv.dev/) with `mise audit`
 {%- if covers_github %}
 - {% if is_template %}On GitHub, each{% else %}Each{% endif %} scheduled workflow re-enables itself on each scheduled run, so GitHub doesn't disable it after 60 days without repo activity
@@ -147,7 +149,7 @@ Documentation is set up with [Zensical](https://zensical.org/), the successor to
 {%- if releases %}
 - Version number calculation, changelog updating, releasing, and tagging via
   [Knope](https://knope.tech/): each push to `main` updates a release PR, and merging it publishes the release; see [Releasing](../maintaining/releasing.md)
-- A manually triggered prerelease (alpha, beta, or rc) {% if is_template %}workflow/pipeline{% elif using_github %}workflow{% else %}pipeline{% endif %}
+- A manually triggered prerelease (alpha, beta, or rc) {% if is_template and covers_azdo %}workflow/pipeline{% elif covers_github %}workflow{% else %}pipeline{% endif %}
 - Maintenance lines (`release/<major>.x` branches) that release fixes for an older major with their own release PR; see [Branching](../maintaining/branching.md#maintenance-lines)
 {%- endif %}
 {%- if covers_github %}
@@ -188,7 +190,7 @@ Choosing `project_type: Template` adds tooling for building and maintaining a te
 
 - An unrendered copy of the parent template's `template/` directory, so your template starts from (and can keep receiving) everything above. A leaf template (`extensible_template: No`) gets it without the template-only files or the project-type conditions in the rest, since its projects are never templates
 - A pytest render-validation suite that renders every answer combination in an answer matrix and checks the output (`mise run test`)
-- [Integration tests](../maintaining/integration-testing/index.md) that create real throwaway repos on GitHub or Azure DevOps (`mise run integration-test-gh` / `mise run integration-test-azdo`)
+- [Integration tests](../maintaining/integration-testing/index.md) that create real throwaway repos on GitHub{% if covers_azdo %} or Azure DevOps{% endif %} (`mise run integration-test-gh`{% if covers_azdo %} / `mise run integration-test-azdo`{% endif %})
 - `mise run template-docs-server`, a live preview of your template's docs rendered under every answer combination
 - Python linting and formatting via Ruff for the template's own scripts and tests
 - On every `copier update`, any parent template change worth releasing is turned into a Knope changeset, so it reaches your own changelog and version bump instead of disappearing into a single update commit

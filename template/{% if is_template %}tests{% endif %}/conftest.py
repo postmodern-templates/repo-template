@@ -8,6 +8,7 @@ should edit alongside its own copier.yml changes.
 import io
 import json
 import os
+import re
 import shutil
 
 # S404: drives real CLI tools below; no untrusted input, no shell=True.
@@ -52,6 +53,13 @@ IS_LEAF = not (
     REPO_ROOT / "template" / "{% if is_template %}copier.yml{% endif %}.jinja"
 ).is_file()
 
+# copy-template-files folds the Azure DevOps gates out of the template/ of a template
+# whose projects are always on GitHub (template_offers_azdo: false), and with them its
+# Azure Pipelines directory.
+OFFERS_AZDO = (
+    REPO_ROOT / "template" / "{% if using_azdo %}.azurepipelines{% endif %}"
+).is_dir()
+
 # copy-template-files leaves paths carrying these gates out of a leaf template's
 # template/, and folds the project-type gates out of the files it keeps.
 TEMPLATE_ONLY_GATES = ("{% if is_template %}", "{% if is_extensible %}")
@@ -59,7 +67,7 @@ FOLD_SCRIPT = (
     REPO_ROOT
     / "template"
     / "{% if is_template %}scripts{% endif %}"
-    / "{% if is_extensible %}fold_leaf_gates.py{% endif %}"
+    / "{% if is_extensible %}fold_gates.py{% endif %}"
 )
 
 # The files only a project that publishes releases gets (`releases: true`), as rendered.
@@ -75,11 +83,18 @@ RELEASE_FILES = (
     "docs/maintaining/releasing.md",
 )
 
-# The ANSWER_MATRIX entries this source can render: a leaf template renders only its
-# Standard ones.
-RENDERABLE_ANSWERS = [
+# The ANSWER_MATRIX entries on a platform this source offers. A child template keeps
+# the parent's entries in its copy of answer_matrix.py, Azure DevOps ones included.
+OFFERED_ANSWERS = [
     entry
     for entry in ANSWER_MATRIX
+    if OFFERS_AZDO or entry.get("developer_platform", "GitHub") == "GitHub"
+]
+
+# The entries this source can render: a leaf template renders only its Standard ones.
+RENDERABLE_ANSWERS = [
+    entry
+    for entry in OFFERED_ANSWERS
     if not (IS_LEAF and entry["project_type"] == "Template")
 ]
 
@@ -230,8 +245,11 @@ def _assemble_source(repo_root: Path, dest: Path) -> None:
             azdo_org="",
             azdo_project_encoded="",
             repo_name="test-parent-template",
-            # The test source is an extensible template, so it asks project_type.
+            # The test source is an extensible template, so it asks project_type, and
+            # offers Azure DevOps when its template/ still has the gates for it.
             is_extensible=True,
+            covers_github=True,
+            covers_azdo=OFFERS_AZDO,
         )
         (dest / "copier.yml").write_text(rendered, encoding="utf-8")
     else:
@@ -485,18 +503,52 @@ def rendered(_render_cache, answers) -> Path:
     return _render_cache(answers)
 
 
-def _leaf_template(template_dir: Path, dest: Path) -> None:
-    """Copy `template_dir` to `dest` the way copy-template-files does for a leaf."""
+def _folded_template(
+    template_dir: Path, dest: Path, *, leaf: bool = False, github_only: bool = False
+) -> None:
+    """Copy `template_dir` to `dest` the way copy-template-files does for a child.
+
+    A leaf child's copy leaves out the template-only paths; a leaf child's, and a
+    GitHub-only child's, has the gates they fix folded out.
+    """
     shutil.copytree(
         template_dir,
         dest,
         ignore=lambda _directory, names: [
-            name for name in names if any(gate in name for gate in TEMPLATE_ONLY_GATES)
+            name
+            for name in names
+            if leaf and any(gate in name for gate in TEMPLATE_ONLY_GATES)
         ],
     )
-    result = _run([sys.executable, str(FOLD_SCRIPT), str(dest)])
+    flags = ["--leaf"] * leaf + ["--github-only"] * github_only
+    result = _run([sys.executable, str(FOLD_SCRIPT), str(dest), *flags])
     # S101: `assert` is the normal, expected way to fail a pytest test.
     assert result.returncode == 0, result.stderr  # noqa: S101
+
+
+# Text naming Azure DevOps. Azure Key Vault, which GitHub projects use too, doesn't
+# match, and neither does `azdo` inside a name such as `template_offers_azdo`.
+AZDO_TEXT = re.compile(
+    r"Azure DevOps|Azure Pipelines|\.azurepipelines|\bazdo\b|integration_test_azdo"
+    r"|az pipelines|az repos|dev\.azure\.com"
+)
+
+
+def _azdo_mentions(root: Path) -> list[str]:
+    """List each line of a render's README and docs that names Azure DevOps.
+
+    Returns:
+        One `path:line: text` entry per matching line.
+
+    """
+    pages = [root / "README.md", *sorted((root / "docs").rglob("*.md"))]
+    return [
+        f"{page.relative_to(root).as_posix()}:{number}: {line.strip()}"
+        for page in pages
+        if page.is_file()
+        for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), 1)
+        if AZDO_TEXT.search(line)
+    ]
 
 
 def _answer_text(value) -> str:

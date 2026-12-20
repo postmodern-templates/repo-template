@@ -282,7 +282,7 @@ def test_leaf_fold_keeps_output(rendered, template_source, tmp_path, answers):
     """Render a Standard project from a leaf template's folded template/, and compare.
 
     copy-template-files folds the project-type gates out of a leaf template's copy of
-    template/ with fold_leaf_gates.py. A leaf's projects are always Standard, so every
+    template/ with fold_gates.py. A leaf's projects are always Standard, so every
     Standard project must render byte for byte the same from the folded copy.
     """
     folded = tmp_path / "folded"

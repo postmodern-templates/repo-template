@@ -16,6 +16,7 @@ import pytest
 import yaml
 from conftest import (
     RELEASE_FILES,
+    _azdo_mentions,
     _git,
     _git_commit_all,
     _git_init_repo,
@@ -247,6 +248,27 @@ def _check_python_lint_clean(dest: Path) -> list[str]:
             output = result.stdout + result.stderr
             errors.append(f"{' '.join(command[:2])} failed:\n{output}")
     return errors
+
+
+@pytest.mark.parametrize(
+    "answers",
+    rendered_params(
+        lambda entry: (
+            entry["project_type"] == "Template"
+            and not entry.get("template_offers_azdo", True)
+        )
+    ),
+)
+def test_github_only_template_omits_azdo(rendered, answers):
+    """Verify a template whose projects are always on GitHub documents GitHub alone.
+
+    With template_offers_azdo false, covers_azdo is false, so every page leaves out what
+    only Azure DevOps projects would read. A mention left gated on is_template alone
+    shows up here.
+    """
+    mentions = _azdo_mentions(rendered)
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not mentions, "\n".join(mentions)  # noqa: S101
 
 
 @pytest.mark.parametrize("answers", rendered_params())
