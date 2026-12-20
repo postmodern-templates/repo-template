@@ -51,6 +51,13 @@ ABANDONED_REPO = "pytest-dev/pytest-runner"
 # Repo B's branch for checking that the Copier Update Check detects a newer release.
 OLDER_VERSION_BRANCH = "integration-test/older-recorded-version"
 
+# Repo A's maintenance lines: OLD_LINE releases a fix after main reaches 1.0.0, and
+# NEW_LINE takes a breaking change its release PR must refuse. MISNAMED_LINE matches the
+# release workflows' `release/*` trigger without being named release/<major>.x.
+OLD_LINE = "release/0.x"
+NEW_LINE = "release/1.x"
+MISNAMED_LINE = "release/integration-test"
+
 # Repo A's branch for checking that the Repo Health Check fails on a broken link, and
 # the link it adds, which httpbin answers with a 404 on every request.
 BROKEN_LINK_BRANCH = "integration-test/broken-link"
@@ -540,3 +547,77 @@ def push_older_recorded_version(dest: str, source: str, tag: str) -> str:
     run("git", "push", "-u", "origin", OLDER_VERSION_BRANCH, cwd=dest)
     run("git", "switch", "main", cwd=dest)
     return OLDER_VERSION_BRANCH
+
+
+def newest_stable_tag(dest: str, major: int) -> str:
+    """Fetch `dest`'s tags, then return the newest `vX.Y.Z` tag of `major`.
+
+    Returns:
+        The tag, or "" if `major` has no stable release.
+
+    """
+    run("git", "fetch", "--tags", "--force", "origin", cwd=dest)
+    tags = run("git", "tag", "-l", f"v{major}.*", capture=True, cwd=dest).stdout.split()
+    stable = [tag for tag in tags if re.fullmatch(r"v\d+\.\d+\.\d+", tag)]
+    return max(
+        stable,
+        key=lambda tag: tuple(int(part) for part in tag[1:].split(".")),
+        default="",
+    )
+
+
+def next_patch(tag: str) -> str:
+    """Return the version one patch after `tag`, such as 0.2.1 for v0.2.0.
+
+    Returns:
+        The version, without a `v`.
+
+    """
+    major, minor, patch = tag.removeprefix("v").split(".")
+    return f"{major}.{minor}.{int(patch) + 1}"
+
+
+def push_branch_at(dest: str, branch: str, ref: str) -> None:
+    """Push a new branch named `branch` to `dest`'s remote at `ref`'s commit."""
+    commit = run(
+        "git", "rev-parse", f"{ref}^{{commit}}", capture=True, cwd=dest
+    ).stdout.strip()
+    run("git", "push", "origin", f"{commit}:refs/heads/{branch}", cwd=dest)
+
+
+def tag_on_branch(dest: str, tag: str, branch: str) -> bool:
+    """Report whether `tag`'s commit is in the history of `branch` on `dest`'s remote.
+
+    Returns:
+        True if the tag's commit is `branch`'s tip or one of its ancestors.
+
+    """
+    run("git", "fetch", "--tags", "--force", "origin", cwd=dest)
+    return (
+        run(
+            "git", "merge-base", "--is-ancestor", f"{tag}^{{commit}}",
+            f"origin/{branch}",
+            check=False, cwd=dest,
+        ).returncode
+        == 0
+    )  # fmt: skip
+
+
+def pin_release(version: str) -> Callable[[Path], None]:
+    """Return an edit that pins the next release to `version`.
+
+    It sets `.config/knope-release-override.json`'s version, as `mise run
+    set-lifecycle` does when a project turns Stable.
+
+    Returns:
+        The edit, for open_pr_wait_and_merge().
+
+    """
+
+    def edit(repo: Path) -> None:
+        path = repo / ".config" / "knope-release-override.json"
+        override = json.loads(path.read_text(encoding="utf-8"))
+        override["version"] = version
+        path.write_text(json.dumps(override, indent=2) + "\n", newline="\n")
+
+    return edit

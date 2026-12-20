@@ -49,6 +49,9 @@ In `scripts/integration_test_github.py`.
 | Abandoned Dependencies opens an issue for `pytest-runner`'s archived repository | `check_abandoned_dependencies()` |
 | On a branch with a broken link, Repo Health Check fails and names the link | `check_broken_link_fails()` |
 | Prerelease runs tag `alpha` and `beta`, and the same label twice at one commit is blocked | `check_prerelease_flow()` |
+| A new `release/0.x` line, from the newest 0.x release, opens no release PR, and pinning `1.0.0` then releases `v1.0.0` from `main` | `check_release_line_flow()` |
+| A `fix:` on `release/0.x` opens a release PR for the next 0.x patch; merging it tags a commit on the line, keeps GitHub's Latest release on `v1.0.0`, and deploys the line's docs under `0.x` with `latest` left on `v1.0.0` | `check_release_line_flow()` |
+| A `feat!:` on a new `release/1.x` fails its release run, and so does a push to a misnamed `release/*` branch | `check_release_line_flow()` |
 | Renovate opens a pinned Dependency Dashboard listing `pytest-runner` as abandoned, PRs bumping typos and `jinja2-shell-extension`, and a `[security]` PR for jinja2 | `check_renovate_app()` |
 | On Renovate's typos PR, PR Validation passes, runs prek on every file, and skips the PR title check | `check_renovate_app()` |
 | On Renovate's PRs, the relock workflow runs and commits a relock where Renovate left mise.lock stale, and PR Validation passes, installs mise `--locked`, and reports the required `tests` check | `check_renovate_pr()` |
@@ -75,6 +78,9 @@ In `scripts/integration_test_azdo.py`.
 | A failing test fails PR Validation and blocks completing the PR | `check_failing_tests_block_merge()` |
 | A docs-only merge releases nothing; a `feat:` merge opens a release PR whose validation passes; completing it creates a tag | `check_release_flow()` |
 | A `fix:` merge right after the release publishes nothing; prerelease runs tag `alpha` and `beta`, and the same label twice at one commit is blocked | `check_prerelease_flow()` |
+| A new `release/0.x` line, from the newest 0.x release, opens no release PR, and pinning `1.0.0` then releases `v1.0.0` from `main` | `check_release_line_flow()` |
+| A `fix:` on `release/0.x` opens a release PR for the next 0.x patch, and completing it tags a commit on the line | `check_release_line_flow()` |
+| A `feat!:` on a new `release/1.x` fails its release run, and so does a push to a misnamed `release/*` branch | `check_release_line_flow()` |
 | A docs merge's Zensical Build & Commit run commits the built site, and `docs-site/index.html` on `main` shows the change | `check_docs_site_commit()` |
 | The Renovate job succeeds, reports `pytest-runner` as abandoned, and opens PRs bumping typos and `jinja2-shell-extension`, and a `[security]` PR for jinja2 | `check_renovate()` |
 | On Renovate's typos PR, PR Validation passes, runs prek on every file, and skips the PR title check | `check_renovate_pr_validation()` |

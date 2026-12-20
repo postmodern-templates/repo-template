@@ -49,7 +49,10 @@ from repo_edits import (
     DOCS_CHANGE_TEXT,
     LINK_CHECK_STEP,
     MISE_ACTION_LOCKED_MESSAGE,
+    MISNAMED_LINE,
+    NEW_LINE,
     OLD_EXTRA_PACKAGE,
+    OLD_LINE,
     POST_UPDATE_BODY,
     POST_UPDATE_BRANCH,
     POST_UPDATE_TITLE,
@@ -61,14 +64,19 @@ from repo_edits import (
     add_docs_change,
     local_clone_dir,
     local_clones,
+    newest_stable_tag,
+    next_patch,
+    pin_release,
     prepare_repo_a,
     prepare_repo_b,
+    push_branch_at,
     push_broken_link,
     push_older_recorded_version,
     push_post_update_branch,
     remove_clones,
     repo_b_clone,
     source_head,
+    tag_on_branch,
     template_docs_root,
 )
 from web_checks import broken_images, broken_links, fetch_text, fetch_until, links
@@ -304,17 +312,21 @@ def list_tags(repo: str) -> set[str]:
     return tags
 
 
-def latest_run_id(repo: str, workflow_file: str, *, event: str) -> str:
+def latest_run_id(
+    repo: str, workflow_file: str, *, event: str, branch: str | None = None
+) -> str:
     """Return the most recent run's ID for a workflow and event, or "" if none exist.
 
     Filtering by event matters for a workflow with more than one trigger, such as
     release-auto-preparereleasepr.yml: a push from a merge and a manual dispatch each
-    start a run, and either can be the newest.
+    start a run, and either can be the newest. `branch` filters by the run's branch, so
+    a run on main can't pass for one on a maintenance line.
 
     Returns:
         The run ID as a string, or "".
 
     """
+    branch_args = ["--branch", branch] if branch else []
     return gh_value(
         "run",
         "list",
@@ -324,6 +336,7 @@ def latest_run_id(repo: str, workflow_file: str, *, event: str) -> str:
         workflow_file,
         "--event",
         event,
+        *branch_args,
         "--limit",
         "1",
         "--json",
@@ -334,7 +347,13 @@ def latest_run_id(repo: str, workflow_file: str, *, event: str) -> str:
 
 
 def wait_for_new_run(
-    repo: str, workflow_file: str, before_id: str, *, event: str, timeout: int = 60
+    repo: str,
+    workflow_file: str,
+    before_id: str,
+    *,
+    event: str,
+    branch: str | None = None,
+    timeout: int = 60,
 ) -> int:
     """Poll for a new run of `workflow_file` to appear after `before_id`.
 
@@ -350,7 +369,7 @@ def wait_for_new_run(
     """
     deadline = time.time() + timeout
     while time.time() < deadline:
-        current = latest_run_id(repo, workflow_file, event=event)
+        current = latest_run_id(repo, workflow_file, event=event, branch=branch)
         if current and current != before_id:
             return int(current)
         time.sleep(5)
@@ -388,10 +407,12 @@ def open_pr_wait_and_merge(
     filename: str = "",
     *,
     edit: Callable[[Path], None] | None = None,
+    base: str = "main",
 ) -> str:
     """Open a passing PR and merge it, the only way commits reach main.
 
-    The PR adds a scratch file named `filename`, or makes `edit`'s changes instead.
+    The PR adds a scratch file named `filename`, or makes `edit`'s changes instead. It
+    targets `base`, which can be a maintenance line instead of main.
 
     Branch protection requires every change to go through a PR, even from the repo
     owner, so a direct `git push` to main is rejected. Merging a PR also matches how
@@ -404,7 +425,8 @@ def open_pr_wait_and_merge(
     """
     run("git", "checkout", "main", cwd=dest)
     run("git", "pull", cwd=dest)
-    run("git", "switch", "-c", branch, cwd=dest)
+    run("git", "fetch", "origin", cwd=dest)
+    run("git", "switch", "-c", branch, f"origin/{base}", cwd=dest)
     if edit is None:
         Path(dest, filename).write_text(SCRATCH_FILE_CONTENT, newline="\n")
     else:
@@ -420,7 +442,7 @@ def open_pr_wait_and_merge(
         "--head",
         branch,
         "--base",
-        "main",
+        base,
         "--title",
         commit_message,
         "--body",
@@ -1979,6 +2001,228 @@ def check_prerelease_flow(repo: str, dest: str, failures: list[str]) -> None:
     )
 
 
+PREPARE_WORKFLOW = "release-auto-preparereleasepr.yml"
+PUBLISH_WORKFLOW = "release-auto-publishrelease.yml"
+DOCS_WORKFLOW = "docs-auto-zensical.yml"
+
+
+def release_pr(repo: str, head: str) -> dict | None:
+    """Return the open release PR from `head`, such as knope/release-0.x, if any.
+
+    Returns:
+        The PR's number and title, or None if none is open.
+
+    """
+    prs = json.loads(
+        gh_value(
+            "pr", "list", "--repo", repo, "--head", head, "--state", "open",
+            "--json", "number,title",
+        )
+        or "[]"
+    )  # fmt: skip
+    return prs[0] if prs else None
+
+
+def push_run(repo: str, branch: str, push: Callable[[], object]) -> tuple[int, str]:
+    """Push to `branch` with `push`, then wait for the Prepare Release PR run it starts.
+
+    Returns:
+        The run's ID and conclusion.
+
+    """
+    before = latest_run_id(repo, PREPARE_WORKFLOW, event="push", branch=branch)
+    push()
+    run_id = wait_for_new_run(
+        repo, PREPARE_WORKFLOW, before, event="push", branch=branch
+    )
+    return run_id, wait_for_run(repo, run_id)
+
+
+def merge_release_pr(repo: str, head: str, failures: list[str], what: str) -> set[str]:
+    """Merge the open release PR from `head`, then wait for its Publish Release run.
+
+    Returns:
+        The tags the release created.
+
+    """
+    pr = release_pr(repo, head)
+    check(failures, f"{what}: a release PR is open from {head}", pr is not None)
+    if pr is None:
+        return set()
+    before_tags = list_tags(repo)
+    before = latest_run_id(repo, PUBLISH_WORKFLOW, event="pull_request")
+    approve_pending_run(repo, head)
+    wait_for_pr_checks(repo, str(pr["number"]))
+    merge_pr(repo, str(pr["number"]))
+    run_id = wait_for_new_run(repo, PUBLISH_WORKFLOW, before, event="pull_request")
+    conclusion = wait_for_run(repo, run_id)
+    check(
+        failures,
+        f"{what}: merging the release PR publishes successfully",
+        conclusion == "success",
+        conclusion,
+    )
+    return list_tags(repo) - before_tags
+
+
+def check_release_line_flow(repo: str, dest: str, failures: list[str]) -> None:
+    """Release a fix from a maintenance line after main reaches 1.0.0.
+
+    Runs after check_prerelease_flow(), which leaves a 0.x release and an unreleased
+    fix on main. Also checks that a line refuses a breaking change and that a misnamed
+    `release/*` branch fails.
+    """
+    step("Checking a maintenance line's release flow")
+    line_tag = newest_stable_tag(dest, 0)
+    check(failures, "Repo A has a 0.x release to start a line from", bool(line_tag))
+    if not line_tag:
+        return
+
+    _, conclusion = push_run(
+        repo, OLD_LINE, lambda: push_branch_at(dest, OLD_LINE, line_tag)
+    )
+    check(
+        failures,
+        f"pushing {OLD_LINE} runs Prepare Release PR successfully",
+        conclusion == "success",
+        conclusion,
+    )
+    check(
+        failures,
+        f"a new {OLD_LINE} opens no release PR",
+        release_pr(repo, "knope/release-0.x") is None,
+    )
+
+    # main to 1.0.0, so the line has a newer major to stay out of the way of.
+    _, conclusion = push_run(
+        repo,
+        "main",
+        lambda: open_pr_wait_and_merge(
+            repo,
+            dest,
+            "integration-test/pin-1.0.0",
+            "chore: pin the next release to 1.0.0",
+            edit=pin_release("1.0.0"),
+        ),
+    )
+    title = (release_pr(repo, "knope/release") or {}).get("title", "")
+    check(
+        failures,
+        "pinning 1.0.0 makes main's release PR propose it",
+        conclusion == "success" and title.endswith("prepare release 1.0.0"),
+        f"{conclusion}; {title!r}",
+    )
+    new_tags = merge_release_pr(repo, "knope/release", failures, "main")
+    check(failures, "main releases v1.0.0", "v1.0.0" in new_tags, f"{new_tags}")
+    if "v1.0.0" not in new_tags:
+        return
+
+    expected = next_patch(line_tag)
+    _, conclusion = push_run(
+        repo,
+        OLD_LINE,
+        lambda: open_pr_wait_and_merge(
+            repo,
+            dest,
+            "integration-test/line-fix",
+            "fix: integration test maintenance line fix",
+            "INTEGRATION_TEST_LINE_FIX.md",
+            base=OLD_LINE,
+        ),
+    )
+    title = (release_pr(repo, "knope/release-0.x") or {}).get("title", "")
+    check(
+        failures,
+        f"a fix on {OLD_LINE} opens a release PR for {expected}, not 1.0.1",
+        conclusion == "success" and title.endswith(f"prepare release {expected}"),
+        f"{conclusion}; {title!r}",
+    )
+    docs_before = latest_run_id(
+        repo, DOCS_WORKFLOW, event="workflow_dispatch", branch=OLD_LINE
+    )
+    new_tags = merge_release_pr(repo, "knope/release-0.x", failures, OLD_LINE)
+    tag = f"v{expected}"
+    check(failures, f"{OLD_LINE} releases {tag}", tag in new_tags, f"{new_tags}")
+    if tag in new_tags:
+        check(
+            failures,
+            f"{tag} tags a commit on {OLD_LINE}, not on main",
+            tag_on_branch(dest, tag, OLD_LINE) and not tag_on_branch(dest, tag, "main"),
+        )
+    latest = gh_value(
+        "release", "view", "--repo", repo, "--json", "tagName", "-q", ".tagName"
+    )
+    check(
+        failures,
+        "GitHub's Latest release stays v1.0.0",
+        latest == "v1.0.0",
+        f"Latest is {latest!r}",
+    )
+    docs_run = wait_for_new_run(
+        repo, DOCS_WORKFLOW, docs_before, event="workflow_dispatch", branch=OLD_LINE
+    )
+    conclusion = wait_for_run(repo, docs_run)
+    check(
+        failures,
+        f"{OLD_LINE}'s release deploys its docs",
+        conclusion == "success",
+        conclusion,
+    )
+    site = gh_value("api", f"repos/{repo}/pages", "-q", ".html_url").rstrip("/") + "/"
+    try:
+        versions = json.loads(fetch_until(f"{site}versions.json", tag) or "[]")
+    except json.JSONDecodeError:
+        versions = []
+    aliases = {v.get("version"): v.get("aliases") or [] for v in versions}
+    check(
+        failures,
+        f"{tag}'s docs take the 0.x alias, and latest stays on v1.0.0",
+        "0.x" in aliases.get(tag, []) and "latest" in aliases.get("v1.0.0", []),
+        f"versions: {aliases}",
+    )
+
+    _, conclusion = push_run(
+        repo, NEW_LINE, lambda: push_branch_at(dest, NEW_LINE, "v1.0.0")
+    )
+    check(
+        failures,
+        f"pushing {NEW_LINE} runs Prepare Release PR successfully",
+        conclusion == "success",
+        conclusion,
+    )
+    run_id, conclusion = push_run(
+        repo,
+        NEW_LINE,
+        lambda: open_pr_wait_and_merge(
+            repo,
+            dest,
+            "integration-test/line-breaking",
+            "feat!: integration test breaking change",
+            "INTEGRATION_TEST_LINE_BREAKING.md",
+            base=NEW_LINE,
+        ),
+    )
+    check(
+        failures,
+        f"a breaking change on {NEW_LINE} fails its release run",
+        conclusion == "failure"
+        and "releases only 1.x versions"
+        in step_log(repo, run_id, "Prepare Release PR"),
+        conclusion,
+    )
+
+    run_id, conclusion = push_run(
+        repo, MISNAMED_LINE, lambda: push_branch_at(dest, MISNAMED_LINE, "origin/main")
+    )
+    check(
+        failures,
+        f"a misnamed {MISNAMED_LINE} fails its release run",
+        conclusion == "failure"
+        and "Name a maintenance branch" in step_log(repo, run_id, "Prepare Release PR"),
+        conclusion,
+    )
+
+
 def check_post_update(repo: str, dest: str, failures: list[str]) -> None:
     """Verify Repo B's state after a human has updated it to HEAD.
 
@@ -2292,6 +2536,7 @@ def main() -> None:
     check_abandoned_dependencies(repo_a, failures_a)
     check_broken_link_fails(repo_a, dest_a, failures_a)
     check_prerelease_flow(repo_a, dest_a, failures_a)
+    check_release_line_flow(repo_a, dest_a, failures_a)
     check_renovate_app(repo_a, failures_a)
     check_all_contributors(repo_a, dest_a, login, failures_a)
 
