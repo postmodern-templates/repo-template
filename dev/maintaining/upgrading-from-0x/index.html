@@ -1614,29 +1614,50 @@ questions have since been renamed, so update once with a command that supplies b
 </li>
 <li>
 <p>Template projects only: Copier doesn't manage <code>template/</code>, so remove the files the parent
-   deleted from it since your version yourself. From your project's root (in Git Bash on
-   Windows), with your answers file's <code>_commit</code> as <code>&lt;old-version&gt;</code> and the release you're
-   updating to as <code>&lt;new-version&gt;</code>:</p>
+   deleted from it since your version yourself. From your project's root, with your answers
+   file's <code>_commit</code> as <code>&lt;old-version&gt;</code> and the release you're updating to as <code>&lt;new-version&gt;</code>:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Bash/Zsh/etc</label><label for="__tabbed_1_2">PowerShell</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>git<span class="w"> </span>clone<span class="w"> </span>--branch<span class="w"> </span>&lt;new-version&gt;<span class="w"> </span>https://github.com/postmodern-templates/repo-template<span class="w"> </span>~/template-clone
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>-C<span class="w"> </span>~/template-clone<span class="w"> </span>diff<span class="w"> </span>--name-only<span class="w"> </span>--no-renames<span class="w"> </span>--diff-filter<span class="o">=</span>D<span class="w"> </span>&lt;old-version&gt;<span class="w"> </span>&lt;new-version&gt;<span class="w"> </span>--<span class="w"> </span>template<span class="w"> </span><span class="p">|</span><span class="w"> </span>xargs<span class="w"> </span>-I<span class="o">{}</span><span class="w"> </span>git<span class="w"> </span>rm<span class="w"> </span>-q<span class="w"> </span>--ignore-unmatch<span class="w"> </span><span class="s2">"{}"</span>
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"chore: remove files the parent template deleted"</span>
 </span></code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">git</span> <span class="n">clone</span> <span class="p">-</span><span class="n">-branch</span> <span class="p">&lt;</span><span class="nb">new-version</span><span class="p">&gt;</span> <span class="n">https</span><span class="p">://</span><span class="n">github</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">postmodern-templates</span><span class="p">/</span><span class="n">repo-template</span> <span class="nv">$HOME</span><span class="p">/</span><span class="n">template-clone</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">git</span> <span class="n">-C</span> <span class="nv">$HOME</span><span class="p">/</span><span class="n">template-clone</span> <span class="nb">diff </span><span class="p">-</span><span class="n">-name-only</span> <span class="p">-</span><span class="n">-no-renames</span> <span class="p">-</span><span class="n">-diff-filter</span><span class="p">=</span><span class="n">D</span> <span class="p">&lt;</span><span class="n">old-version</span><span class="p">&gt;</span> <span class="p">&lt;</span><span class="nb">new-version</span><span class="p">&gt;</span> <span class="p">--</span> <span class="n">template</span> <span class="p">|</span> <span class="k">ForEach</span><span class="n">-Object</span> <span class="p">{</span> <span class="n">git</span> <span class="nb">rm </span><span class="n">-q</span> <span class="p">-</span><span class="n">-ignore-unmatch</span> <span class="nv">$_</span> <span class="p">}</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">git</span> <span class="n">commit</span> <span class="n">-m</span> <span class="s2">"chore: remove files the parent template deleted"</span>
+</span></code></pre></div>
+</div>
+</div>
+</div>
 </li>
 <li>
 <p>From your project's root, run the update. If your answers file has
    <code>project_short_description</code>, add <code>-d project_description="&lt;same text&gt;"</code>; if it has
    <code>license: Provide Own</code>, add <code>-d license=None</code>.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>mise<span class="w"> </span>x<span class="w"> </span>uv<span class="w"> </span>--<span class="w"> </span>uvx<span class="w"> </span>--refresh<span class="w"> </span>--from<span class="w"> </span>copier@latest<span class="w"> </span>--with<span class="w"> </span>copier-templates-extensions<span class="w"> </span>--with<span class="w"> </span>copier-template-extensions<span class="w"> </span>--with<span class="w"> </span>jinja2-time<span class="w"> </span>--with<span class="w"> </span>jinja2-shell-extension<span class="w"> </span>--with<span class="w"> </span>githubkit<span class="w"> </span>--with<span class="w"> </span>requests<span class="w"> </span>--with<span class="w"> </span>python-slugify<span class="w"> </span>--with<span class="w"> </span>packaging<span class="w"> </span>copier<span class="w"> </span>update<span class="w"> </span>--trust<span class="w"> </span>--skip-tasks<span class="w"> </span>--skip-answered<span class="w"> </span>--answers-file<span class="w"> </span>.config/copier-answers.yml<span class="w"> </span>--vcs-ref<span class="w"> </span>&lt;new-version&gt;<span class="w"> </span>-d<span class="w"> </span><span class="nv">repo_setup_actions</span><span class="o">=</span>None
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>mise<span class="w"> </span>x<span class="w"> </span>uv<span class="w"> </span>--<span class="w"> </span>uvx<span class="w"> </span>--refresh<span class="w"> </span>--from<span class="w"> </span>copier@latest<span class="w"> </span>--with<span class="w"> </span>copier-templates-extensions<span class="w"> </span>--with<span class="w"> </span>copier-template-extensions<span class="w"> </span>--with<span class="w"> </span>jinja2-time<span class="w"> </span>--with<span class="w"> </span>jinja2-shell-extension<span class="w"> </span>--with<span class="w"> </span>githubkit<span class="w"> </span>--with<span class="w"> </span>requests<span class="w"> </span>--with<span class="w"> </span>python-slugify<span class="w"> </span>--with<span class="w"> </span>packaging<span class="w"> </span>copier<span class="w"> </span>update<span class="w"> </span>--trust<span class="w"> </span>--skip-tasks<span class="w"> </span>--skip-answered<span class="w"> </span>--answers-file<span class="w"> </span>.config/copier-answers.yml<span class="w"> </span>--vcs-ref<span class="w"> </span>&lt;new-version&gt;<span class="w"> </span>-d<span class="w"> </span><span class="nv">repo_setup_actions</span><span class="o">=</span>None
 </span></code></pre></div>
 <p><code>--skip-tasks</code> keeps your old version's setup tasks from rerunning; they'd try to create
 the repo again from your recorded answers. Copier's migrations still run, so the version
 file and changelog headings are handled the same way as on the other path.</p>
 </li>
 <li>
-<p>Template projects only: copy the parent's current <code>template/</code> into yours (in Git Bash on
-   Windows), which the skipped tasks would otherwise have done:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>cp<span class="w"> </span>-r<span class="w"> </span>~/template-clone/template/.<span class="w"> </span>template/
+<p>Template projects only: copy the parent's current <code>template/</code> into yours, which the skipped
+   tasks would otherwise have done:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Bash/Zsh/etc</label><label for="__tabbed_2_2">PowerShell</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>cp<span class="w"> </span>-r<span class="w"> </span>~/template-clone/template/.<span class="w"> </span>template/
 </span></code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nb">Get-ChildItem</span> <span class="n">-Force</span> <span class="nv">$HOME</span><span class="p">/</span><span class="n">template-clone</span><span class="p">/</span><span class="n">template</span> <span class="p">|</span> <span class="nb">Copy-Item</span> <span class="n">-Destination</span> <span class="n">template</span> <span class="n">-Recurse</span> <span class="n">-Force</span>
+</span></code></pre></div>
+</div>
+</div>
+</div>
 </li>
 <li>
 <p>Resolve conflicts and review <code>.changeset/</code> as for any update, then work through
