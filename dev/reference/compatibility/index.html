@@ -1551,8 +1551,16 @@
 
 <h1 id="compatibility">Compatibility<a class="headerlink" href="#compatibility" title="Permanent link">&para;</a></h1>
 <h2 id="workstations">Workstations<a class="headerlink" href="#workstations" title="Permanent link">&para;</a></h2>
-<p>Windows, macOS, and Linux are all supported. <code>mise run</code> tasks and Git hooks work from any shell
-mise is activated in, including PowerShell, Bash, and zsh.</p>
+<p>Supported platforms:</p>
+<ul>
+<li>Windows 11 on x64</li>
+<li>macOS 15 or later on arm64</li>
+<li>Linux on x64</li>
+</ul>
+<p>Supported shells are Bash, zsh, and PowerShell 7 or later, in a release Microsoft
+<a href="https://learn.microsoft.com/powershell/scripting/install/powershell-support-lifecycle">still supports</a>.
+Windows PowerShell 5.1 isn't supported. <code>mise run</code> tasks and Git hooks work from any of these
+shells once mise is activated in it.</p>
 <h2 id="tools">Tools<a class="headerlink" href="#tools" title="Permanent link">&para;</a></h2>
 <p>mise installs every tool this project uses, at the version pinned in <code>mise.toml</code>. Two minimums
 apply on top of that:</p>
