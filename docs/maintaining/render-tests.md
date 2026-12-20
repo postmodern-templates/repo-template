@@ -47,6 +47,7 @@ Checks the rendered content and config agree with each other, per `ANSWER_MATRIX
 | `test_renovate_parent_dependencies_listed` | Renovate's parent-dependencies rule lists every dependency the template pins |
 | `test_no_release_tooling_without_releases` | A project that doesn't publish releases gets no release tooling and no mike |
 | `test_key_vault_wiring` | Each job that reads a secret fetches it from Key Vault, or none does |
+| `test_before_migrations_read_no_answers` | No before-stage migration's `when:` reads an answer, which Copier leaves unset there |
 
 ## `tests/test_validators.py`
 
