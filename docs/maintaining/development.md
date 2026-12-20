@@ -24,20 +24,9 @@ mise x -- prek run -c .config/prek.toml --all-files
 
 ## Branching
 
-This project uses [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow):
-one long-lived branch, `main`, plus a short-lived branch for each change.
-
-- **`main` is always releasable.** Everything on it has passed PR Validation, and any push to
-  it can become the next release; see [Releasing](releasing.md). Nothing lands on `main` except
-  through a pull request; branch protection on GitHub and branch policies on
-  Azure DevOps enforce that.
-- **One change per branch, branched from the latest `main`.** Keep it short-lived: open the pull
-  request early, merge it once it's green, and delete the branch.
-- **Branches stay independent.** Branch from `main`, not from another unmerged branch, so pull
-  requests can merge in any order. If `main` moves on, rebase onto it.
-- **There are no `develop`, release, or hotfix branches.** A fix for something already released
-  is just another branch from `main`, and the release PR picks up whatever has merged since the
-  last release.
+This project uses GitHub Flow: one long-lived branch, `main`, plus a short-lived branch for each
+change. [Branching](branching.md) covers the workflow, including maintenance lines for older
+majors.
 
 ## Commits and Pull Requests
 

@@ -7,6 +7,8 @@ trigger:
   branches:
     include:
       - main
+      # Maintenance lines, named release/<major>.x; see Releasing.
+      - release/*
 
 # A run from "Run pipeline" with a label cuts a prerelease instead (see Releasing).
 parameters:
@@ -70,13 +72,31 @@ stages:
                 env:
                   AZURE_DEVOPS_EXT_PAT: $(System.AccessToken)
               - bash: |
+                  # main's release PR comes from knope/release; a maintenance line's, such as
+                  # release/1.x, from knope/release-1.x, and it may only release its own major.
+                  base=${BUILD_SOURCEBRANCH#refs/heads/}
+                  head=knope/release
+                  line_major=""
+                  if [ "$base" != main ]; then
+                    if [[ ! "$base" =~ ^release/([0-9]+)\.x$ ]]; then
+                      echo "##vso[task.logissue type=error]Name a maintenance branch release/<major>.x, such as release/1.x, not '$base'."
+                      exit 1
+                    fi
+                    line_major=${BASH_REMATCH[1]}
+                    head=knope/release-$line_major.x
+                  fi
+                  echo "##vso[task.setvariable variable=RELEASE_BASE]$base"
+                  echo "##vso[task.setvariable variable=RELEASE_HEAD]$head"
+                  echo "##vso[task.setvariable variable=LINE_MAJOR]$line_major"
+                displayName: Resolve Release Branches
+              - bash: |
                   # The commit message can't tell this run apart: a regular (non-squash)
                   # merge's message is "Merge pull request NNN from knope/release into main",
                   # not the PR title. Instead, ask the API whether the merge commit of the last
-                  # completed PR from knope/release into main is the commit that started this
-                  # run. That's true exactly once, right after the PR completes, whatever the
-                  # merge strategy.
-                  MERGE_COMMIT=$(az repos pr list --source-branch knope/release --target-branch main --status completed --top 1 --query "[0].lastMergeCommit.commitId" -o tsv)
+                  # completed release PR into this branch is the commit that started this run.
+                  # That's true exactly once, right after the PR completes, whatever the merge
+                  # strategy.
+                  MERGE_COMMIT=$(az repos pr list --source-branch "$RELEASE_HEAD" --target-branch "$RELEASE_BASE" --status completed --top 1 --query "[0].lastMergeCommit.commitId" -o tsv)
                   if [[ "$MERGE_COMMIT" == "$(Build.SourceVersion)" ]]; then
                     echo "##vso[task.setvariable variable=IS_RELEASE_MERGE]true"
                   else
@@ -91,12 +111,12 @@ stages:
                 env:
                   AZURE_DEVOPS_EXT_PAT: $(System.AccessToken)
               - bash: |
-                  # .config/knope-release-override.json can pin the next release's version (such
-                  # as 1.0.0), and is ignored once the released version reaches it. Nothing to
+                  # .config/knope-release-override.json can pin main's next version (such as
+                  # 1.0.0), and is ignored once the released version reaches it. Nothing to
                   # release is a normal outcome, so that one knope error is tolerated.
                   args=()
                   override=""
-                  if [ -f .config/knope-release-override.json ]; then
+                  if [ -z "$LINE_MAJOR" ] && [ -f .config/knope-release-override.json ]; then
                     override=$(mise x -- jq -r '.version // empty' .config/knope-release-override.json) || {
                       echo "##vso[task.logissue type=error]Couldn't read .config/knope-release-override.json."
                       exit 1
@@ -113,6 +133,7 @@ stages:
                       args=(--override-version "$override")
                     fi
                   fi
+                  git switch -C "$RELEASE_HEAD"
                   log=$(mktemp)
                   set +e
                   mise x -- knope autoupdate-knope-pr "${args[@]}" --verbose 2>&1 | tee "$log"
@@ -125,20 +146,24 @@ stages:
                     fi
                     exit "$status"
                   fi
-                  # Knope only pushes knope/release. This step opens the PR, or updates it once
-                  # it exists, instead of a knope Command step, so the changelog goes in as one
+                  version=$(mise x -- jq -r .version .config/knope-current-version.json)
+                  if [ -n "$LINE_MAJOR" ] && [ "${version%%.*}" != "$LINE_MAJOR" ]; then
+                    echo "##vso[task.logissue type=error]$RELEASE_BASE releases only $LINE_MAJOR.x versions, but its commits since the last release make $version. Revert the breaking change on $RELEASE_BASE, or release it from main."
+                    exit 1
+                  fi
+                  git push --force --set-upstream origin "$RELEASE_HEAD"
+                  # Opens the PR, or updates it once it exists, with the changelog passed as one
                   # argument that no shell parses. Azure DevOps caps PR descriptions at 4000
                   # characters.
-                  version=$(mise x -- jq -r .version .config/knope-current-version.json)
                   notes=$(awk '/^## /{n++; next} n==1' CHANGELOG.md | sed '/./,$!d')
                   title="chore: prepare release $version"
                   description=$(printf 'This PR was created by Knope. Merging it will create a new release (v%s).\n\n%s\n\n- [ ] Integration tests have been run and passed (or N/A)' "$version" "$notes")
                   description=${description:0:4000}
-                  pr_id=$(az repos pr list --source-branch knope/release --target-branch main --status active --query "[0].pullRequestId" -o tsv)
+                  pr_id=$(az repos pr list --source-branch "$RELEASE_HEAD" --target-branch "$RELEASE_BASE" --status active --query "[0].pullRequestId" -o tsv)
                   if [ -n "$pr_id" ]; then
                     az repos pr update --id "$pr_id" --title "$title" --description "$description" --output none
                   else
-                    az repos pr create --source-branch knope/release --target-branch main --title "$title" --description "$description" --squash true --auto-complete false --output none
+                    az repos pr create --source-branch "$RELEASE_HEAD" --target-branch "$RELEASE_BASE" --title "$title" --description "$description" --squash true --auto-complete false --output none
                   fi
                 displayName: Prepare Release PR
                 condition: eq(variables['IS_RELEASE_MERGE'], 'false')
@@ -166,6 +191,11 @@ stages:
                   secrets:
                     GITHUB_COM_TOKEN: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %}
 {%- endif %}
+              - bash: |
+                  echo "##vso[task.logissue type=error]Prereleases run from main only, not from '${BUILD_SOURCEBRANCH#refs/heads/}'."
+                  exit 1
+                displayName: Require main
+                condition: ne(variables['Build.SourceBranch'], 'refs/heads/main')
               - checkout: self
                 fetchDepth: 0
                 persistCredentials: true

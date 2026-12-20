@@ -68,7 +68,7 @@ Documentation is set up with [Zensical](https://zensical.org/), the successor to
     - None (Standard projects only): no site; `docs/` stays as Markdown in the repo
 - Local preview via `mise run docs-server`
 - Fonts served from the docs site itself, so readers' browsers never contact Google
-- Starter pages for prerequisites, releasing, updating from the parent template, secrets, and manual repo settings
+- Starter pages for prerequisites, branching, releasing, updating from the parent template, secrets, and manual repo settings
 
 ## Code Management and Formatting
 
@@ -93,6 +93,7 @@ Documentation is set up with [Zensical](https://zensical.org/), the successor to
 - Version number calculation, changelog updating, releasing, and tagging via
   [Knope](https://knope.tech/): each push to `main` updates a release PR, and merging it publishes the release; see [Releasing](../maintaining/releasing.md)
 - A manually triggered prerelease (alpha, beta, or rc) workflow/pipeline
+- Maintenance lines (`release/<major>.x` branches) that release fixes for an older major with their own release PR; see [Branching](../maintaining/branching.md#maintenance-lines)
 - On GitHub, third-party actions are pinned to commit SHAs, and Renovate keeps those pins current
 
 ## Support Files
