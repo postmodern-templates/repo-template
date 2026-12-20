@@ -1685,6 +1685,9 @@ def check_broken_link_fails(
     pr_id = str(pr.get("pullRequestId"))
     try:
         first = wait_for_new_pipeline_run(org_url, project, pipeline, before)
+        # A push in the seconds after the PR opens, before its first run starts, can
+        # queue no run at all, so push only once the first run is done.
+        wait_for_pipeline_run(org_url, project, first)
         run("git", "commit", "--allow-empty", "-m", "docs: push again", cwd=dest)
         run("git", "push", cwd=dest)
         second = wait_for_new_pipeline_run(org_url, project, pipeline, first)
