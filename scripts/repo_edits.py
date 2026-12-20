@@ -6,6 +6,7 @@ import re
 import shutil
 import stat
 import tempfile
+import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -62,6 +63,14 @@ LINK_CHECK_STEP = "Check for Broken Links"
 TOOL_AUDIT_STEP = "Check Tools for Vulnerabilities"
 TOOL_AUDIT_REPORT = re.compile(r"\d+ known (?:vulnerability|vulnerabilities)")
 
+# Repo B's branch for the PR that checks PR Validation still passes after the update,
+# and the PR's title and description.
+POST_UPDATE_BRANCH = "integration-test/post-update-check"
+POST_UPDATE_TITLE = "chore: integration test post-update check"
+POST_UPDATE_BODY = (
+    "Integration test: confirms PR Validation still works after `copier update`."
+)
+
 # Repo A's branch for checking that a docs change reaches the docs site, and the line
 # it adds to docs/index.md.
 DOCS_CHANGE_BRANCH = "integration-test/docs-change"
@@ -72,6 +81,27 @@ DOCS_CHANGE_TEXT = "Integration test docs change."
 PREK_ALL_FILES_MESSAGE = (
     "A mise config or .config/ file changed; running prek on every file."
 )
+
+
+def push_post_update_branch(dest: str) -> None:
+    """Push POST_UPDATE_BRANCH from Repo B's main, changing one scratch file.
+
+    A verify-update run that stops partway leaves the branch behind, locally and on the
+    remote, and a finished run leaves the file on main. So this resets the branch to
+    main, writes the time into the file so every run changes it, and force-pushes, and a
+    rerun works.
+    """
+    run("git", "checkout", "main", cwd=dest)
+    run("git", "pull", cwd=dest)
+    run("git", "switch", "-C", POST_UPDATE_BRANCH, cwd=dest)
+    Path(dest, "INTEGRATION_TEST_POST_UPDATE.md").write_text(
+        "# Integration Test Scratch File\n\nSafe to ignore or delete. Written "
+        f"{time.strftime('%Y-%m-%d %H:%M:%S')}.\n",
+        newline="\n",
+    )
+    run("git", "add", "-A", cwd=dest)
+    run("git", "commit", "-m", POST_UPDATE_TITLE, cwd=dest)
+    run("git", "push", "--force", "-u", "origin", POST_UPDATE_BRANCH, cwd=dest)
 
 
 def local_clone_dir(repo_name: str) -> str:

@@ -50,6 +50,9 @@ from repo_edits import (
     LINK_CHECK_STEP,
     MISE_ACTION_LOCKED_MESSAGE,
     OLD_EXTRA_PACKAGE,
+    POST_UPDATE_BODY,
+    POST_UPDATE_BRANCH,
+    POST_UPDATE_TITLE,
     PREK_ALL_FILES_MESSAGE,
     RELOCK_COMMIT,
     TOOL_AUDIT_REPORT,
@@ -62,6 +65,7 @@ from repo_edits import (
     prepare_repo_b,
     push_broken_link,
     push_older_recorded_version,
+    push_post_update_branch,
     remove_clones,
     repo_b_clone,
     source_head,
@@ -2025,30 +2029,18 @@ def check_post_update(repo: str, dest: str, failures: list[str]) -> None:
         dependabot_alerts=turns_on_dependabot_alerts(dest),
         topics=settings_topics(dest),
     )
-    branch = "integration-test/post-update-check"
-    run("git", "switch", "-c", branch, cwd=dest)
-    Path(dest, "INTEGRATION_TEST_POST_UPDATE.md").write_text(
-        SCRATCH_FILE_CONTENT, newline="\n"
-    )
-    run("git", "add", "-A", cwd=dest)
-    title = "chore: integration test post-update check"
-    run("git", "commit", "-m", title, cwd=dest)
-    run("git", "push", "-u", "origin", branch, cwd=dest)
-    pr_url = gh_value(
-        "pr",
-        "create",
-        "--repo",
-        repo,
-        "--head",
-        branch,
-        "--base",
-        "main",
-        "--title",
-        title,
-        "--body",
-        "Integration test: confirms PR Validation still works after `copier update`.",
-    )
-    pr_number = pr_url.rstrip("/").rsplit("/", 1)[-1]
+    push_post_update_branch(dest)
+    # A run that stopped partway can leave the branch's PR open; reuse it.
+    pr_number = gh_value(
+        "pr", "list", "--repo", repo, "--head", POST_UPDATE_BRANCH,
+        "--state", "open", "--json", "number", "--jq", ".[].number",
+    ).partition("\n")[0]  # fmt: skip
+    if not pr_number:
+        pr_url = gh_value(
+            "pr", "create", "--repo", repo, "--head", POST_UPDATE_BRANCH,
+            "--base", "main", "--title", POST_UPDATE_TITLE, "--body", POST_UPDATE_BODY,
+        )  # fmt: skip
+        pr_number = pr_url.rstrip("/").rsplit("/", 1)[-1]
     rollup: list[dict] = []
     for _ in range(24):
         rollup = json.loads(
