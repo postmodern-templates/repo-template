@@ -1683,7 +1683,10 @@ majors.</p>
 <p>PR Validation checks that the PR title is a Conventional Commit, except on Renovate's PRs, whose
 titles can run past the length limit. It also runs the prek hooks against every file the PR
 changes, or against every file when the PR changes a mise config or anything under <code>.config/</code>,
-since a new tool version or setting can fail files the PR doesn't touch. On GitHub, PRs are squash-merged, so the PR title becomes the
+since a new tool version or setting can fail files the PR doesn't touch. The lychee link check
+is the exception: it checks every file only when the PR changes lychee's pin or
+<code>.config/lychee.toml</code>, so an outage on an unrelated linked site can't fail the PR. Monthly
+Maintenance checks every link. On GitHub, PRs are squash-merged, so the PR title becomes the
 commit message on <code>main</code>.</p>
 <h2 id="tasks">Tasks<a class="headerlink" href="#tasks" title="Permanent link">&para;</a></h2>
 <p>Run any of these with <code>mise run &lt;task&gt;</code>.</p>
