@@ -1,13 +1,17 @@
 # region Copier Settings
 _answers_file: .config/copier-answers.yml
 
-# mise's lockfiles resolve dependencies when they're written, so the copy an update
-# replays never matches a project's, and merging them conflicts. Copier leaves them out
-# of an update's merge instead, and the Relock mise migration rewrites them afterwards.
+# Files a copy creates but an update leaves alone. mise's lockfiles resolve dependencies
+# when they're written, so the copy an update replays never matches a project's, and
+# merging them conflicts; the Relock mise migration rewrites them after the update
+# instead. The README images are placeholders a project replaces: an update can't merge a
+# binary file, so it would otherwise reset them to the template's.
 _skip_if_exists:
   - mise.lock
   - mise.ci.lock
   - .mise/locks/**
+  - docs/assets/images/readme-logo.png
+  - docs/assets/images/readme-screenshot.png
 
 _jinja_extensions:
   - jinja2_shell_extension.ShellExtension
