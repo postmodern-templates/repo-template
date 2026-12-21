@@ -8,6 +8,7 @@ should edit alongside its own copier.yml changes.
 import io
 import json
 import os
+import re
 import shutil
 
 # S404: drives real CLI tools below; no untrusted input, no shell=True.
@@ -52,6 +53,13 @@ IS_LEAF = not (
     REPO_ROOT / "template" / "{% if is_template %}copier.yml{% endif %}.jinja"
 ).is_file()
 
+# copy-template-files folds the Azure DevOps gates out of the template/ of a template
+# whose projects are always on GitHub (template_offers_azdo: false), and with them its
+# Azure Pipelines directory.
+OFFERS_AZDO = (
+    REPO_ROOT / "template" / "{% if using_azdo %}.azurepipelines{% endif %}"
+).is_dir()
+
 # copy-template-files leaves paths carrying these gates out of a leaf template's
 # template/, and folds the project-type gates out of the files it keeps.
 TEMPLATE_ONLY_GATES = ("{% if is_template %}", "{% if is_extensible %}")
@@ -68,17 +76,25 @@ RELEASE_FILES = (
     "CHANGELOG.md",
     ".config/knope-current-version.json",
     ".config/knope-release-override.json",
+    "scripts/start_release_line.py",
     ".github/workflows/release-auto-preparereleasepr.yml",
     ".github/workflows/release-auto-publishrelease.yml",
     ".azurepipelines/release-auto-release.yml",
     "docs/maintaining/releasing.md",
 )
 
-# The ANSWER_MATRIX entries this source can render: a leaf template renders only its
-# Standard ones.
-RENDERABLE_ANSWERS = [
+# The ANSWER_MATRIX entries on a platform this source offers. A child template keeps
+# the parent's entries in its copy of answer_matrix.py, Azure DevOps ones included.
+OFFERED_ANSWERS = [
     entry
     for entry in ANSWER_MATRIX
+    if OFFERS_AZDO or entry.get("developer_platform", "GitHub") == "GitHub"
+]
+
+# The entries this source can render: a leaf template renders only its Standard ones.
+RENDERABLE_ANSWERS = [
+    entry
+    for entry in OFFERED_ANSWERS
     if not (IS_LEAF and entry["project_type"] == "Template")
 ]
 
@@ -172,6 +188,9 @@ def _git_init_repo(path: Path) -> None:
     _git(["init", "-q"], path)
     _git(["config", "user.email", "template-tests@example.invalid"], path)
     _git(["config", "user.name", "Template Tests"], path)
+    # On Windows, a leaf template's own copy of this suite runs under the parent
+    # suite's temp directory, deep enough to pass Git's 260-character path limit.
+    _git(["config", "core.longpaths", "true"], path)
 
 
 def _git_commit_all(path: Path, message: str) -> None:
@@ -226,10 +245,11 @@ def _assemble_source(repo_root: Path, dest: Path) -> None:
             azdo_org="",
             azdo_project_encoded="",
             repo_name="test-parent-template",
-            # The test source is an extensible template, so it asks project_type.
+            # The test source is an extensible template, so it asks project_type, and
+            # offers Azure DevOps when its template/ still has the gates for it.
             is_extensible=True,
             covers_github=True,
-            covers_azdo=True,
+            covers_azdo=OFFERS_AZDO,
         )
         (dest / "copier.yml").write_text(rendered, encoding="utf-8")
     else:
@@ -244,7 +264,12 @@ def _latest_tag(repo_root: Path) -> str | None:
         template before its first release).
 
     """
-    result = _run(["git", "tag", "--sort=-v:refname"], cwd=repo_root)
+    # Without versionsort.suffix, git ranks a prerelease (v1.0.1-beta.0) above its
+    # release (v1.0.1).
+    result = _run(
+        ["git", "-c", "versionsort.suffix=-", "tag", "--sort=-v:refname"],
+        cwd=repo_root,
+    )
     tags = [line for line in result.stdout.splitlines() if line.strip()]
     return tags[0] if tags else None
 
@@ -298,6 +323,77 @@ def _assemble_update_scratch_repo(repo_root: Path, old_tag: str, dest: Path) -> 
     _git_commit_all(dest, "feat: current template")
 
 
+PRERELEASE_TAG = "v1.0.1-beta.0"
+RELEASE_TAG = "v1.0.1"
+
+
+def _assemble_prerelease_scratch_repo(repo_root: Path, dest: Path) -> None:
+    """Build a copier source with a release, a prerelease, and the release after it.
+
+    All three render the current template/. Each tag after the first adds a commit
+    with a `fix:` or `feat:` subject and a file outside template/, so the commits
+    change no render, and the changesets an update writes show which commits it
+    counted.
+    """
+    _git_init_repo(dest)
+    _assemble_source(repo_root, dest)
+    for rel in UPDATE_SOURCE_ROOT_FILES:
+        (dest / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(repo_root / rel, dest / rel)
+    _git_commit_all(dest, "chore: current template")
+    _git(["tag", "v1.0.0"], dest)
+    for subject, tag in (
+        ("fix: change in the prerelease", PRERELEASE_TAG),
+        ("feat: change after the prerelease", RELEASE_TAG),
+    ):
+        (dest / f"{tag}.txt").write_text(subject, encoding="utf-8")
+        _git_commit_all(dest, subject)
+        _git(["tag", tag], dest)
+
+
+LINE_RELEASE_TAG = "v1.0.1"
+NEXT_MAJOR_TAG = "v2.0.0"
+
+
+def _assemble_release_lines_scratch_repo(repo_root: Path, dest: Path) -> None:
+    """Build a copier source with a maintenance line and a newer major on main.
+
+    main has a change before v1.0.0, then a fix, a feature, and a breaking change
+    tagged NEXT_MAJOR_TAG. release/1.x branches at v1.0.0 and backports the fix, as
+    `git cherry-pick -x` and a squash-merged PR leave it, tagged LINE_RELEASE_TAG. Like
+    _assemble_prerelease_scratch_repo(), each commit adds a file outside template/, so
+    every tag renders the same, and the changesets an update writes show which commits
+    it counted.
+    """
+    _git_init_repo(dest)
+    _assemble_source(repo_root, dest)
+    for rel in UPDATE_SOURCE_ROOT_FILES:
+        (dest / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(repo_root / rel, dest / rel)
+    _git_commit_all(dest, "chore: current template")
+
+    def commit(name: str, message: str) -> None:
+        (dest / name).write_text(message, encoding="utf-8")
+        _git_commit_all(dest, message)
+
+    commit("before.txt", "feat: change before the line (#5)")
+    _git(["tag", "v1.0.0"], dest)
+    main = _git(["branch", "--show-current"], dest).stdout.strip()
+    commit("fix.txt", "fix: fix backported to the line (#11)")
+    fix = _git(["rev-parse", "HEAD"], dest).stdout.strip()
+    commit("feature.txt", "feat: feature only on main (#12)")
+    commit("breaking.txt", "feat!: breaking change on main (#13)")
+    _git(["tag", NEXT_MAJOR_TAG], dest)
+    _git(["switch", "-q", "-c", "release/1.x", "v1.0.0"], dest)
+    commit(
+        "fix.txt",
+        "fix: fix backported to the line (#11) (#21)\n\n"
+        f"(cherry picked from commit {fix})",
+    )
+    _git(["tag", LINE_RELEASE_TAG], dest)
+    _git(["switch", "-q", main], dest)
+
+
 # The tests that each take several times longer than any other.
 SLOWEST_TESTS = ("test_nested_template", "test_update_from_last_tag")
 
@@ -336,6 +432,32 @@ def update_source(tmp_path_factory):
     src = tmp_path_factory.mktemp("update-source")
     _assemble_update_scratch_repo(REPO_ROOT, old_tag, src)
     return src, old_tag
+
+
+@pytest.fixture(scope="session")
+def prerelease_source(tmp_path_factory):
+    """Build a copier source tagged v1.0.0, PRERELEASE_TAG, then RELEASE_TAG.
+
+    Returns:
+        Path to the source directory.
+
+    """
+    src = tmp_path_factory.mktemp("prerelease-source")
+    _assemble_prerelease_scratch_repo(REPO_ROOT, src)
+    return src
+
+
+@pytest.fixture(scope="session")
+def release_lines_source(tmp_path_factory):
+    """Build a copier source with release/1.x at LINE_RELEASE_TAG and main at v2.0.0.
+
+    Returns:
+        Path to the source directory.
+
+    """
+    src = tmp_path_factory.mktemp("release-lines-source")
+    _assemble_release_lines_scratch_repo(REPO_ROOT, src)
+    return src
 
 
 @pytest.fixture(scope="session")
@@ -381,18 +503,52 @@ def rendered(_render_cache, answers) -> Path:
     return _render_cache(answers)
 
 
-def _leaf_template(template_dir: Path, dest: Path) -> None:
-    """Copy `template_dir` to `dest` the way copy-template-files does for a leaf."""
+def _folded_template(
+    template_dir: Path, dest: Path, *, leaf: bool = False, github_only: bool = False
+) -> None:
+    """Copy `template_dir` to `dest` the way copy-template-files does for a child.
+
+    A leaf child's copy leaves out the template-only paths; a leaf child's, and a
+    GitHub-only child's, has the gates they fix folded out.
+    """
     shutil.copytree(
         template_dir,
         dest,
         ignore=lambda _directory, names: [
-            name for name in names if any(gate in name for gate in TEMPLATE_ONLY_GATES)
+            name
+            for name in names
+            if leaf and any(gate in name for gate in TEMPLATE_ONLY_GATES)
         ],
     )
-    result = _run([sys.executable, str(FOLD_SCRIPT), str(dest), "--leaf"])
+    flags = ["--leaf"] * leaf + ["--github-only"] * github_only
+    result = _run([sys.executable, str(FOLD_SCRIPT), str(dest), *flags])
     # S101: `assert` is the normal, expected way to fail a pytest test.
     assert result.returncode == 0, result.stderr  # noqa: S101
+
+
+# Text naming Azure DevOps. Azure Key Vault, which GitHub projects use too, doesn't
+# match, and neither does `azdo` inside a name such as `template_offers_azdo`.
+AZDO_TEXT = re.compile(
+    r"Azure DevOps|Azure Pipelines|\.azurepipelines|\bazdo\b|integration_test_azdo"
+    r"|az pipelines|az repos|dev\.azure\.com"
+)
+
+
+def _azdo_mentions(root: Path) -> list[str]:
+    """List each line of a render's README and docs that names Azure DevOps.
+
+    Returns:
+        One `path:line: text` entry per matching line.
+
+    """
+    pages = [root / "README.md", *sorted((root / "docs").rglob("*.md"))]
+    return [
+        f"{page.relative_to(root).as_posix()}:{number}: {line.strip()}"
+        for page in pages
+        if page.is_file()
+        for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), 1)
+        if AZDO_TEXT.search(line)
+    ]
 
 
 def _answer_text(value) -> str:

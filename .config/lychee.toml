@@ -11,6 +11,10 @@ exclude = [
   'https://github\.com//\(', # A jq-interpolated repository in a URL, in Monthly Maintenance's abandoned dependencies check; not a real URL
   "^https://github/$", # The start of a github.com URL pattern in that check's regexes; not a real URL
   'https://api\.github\.com/repos/\$\(', # A PowerShell-interpolated repository in a URL, in the Renovate job's abandoned dependencies step; not a real URL
+  # This project's own GitHub Pages site, which 404s until its first docs deploy: a PR
+  # that runs every hook would fail on it before then. lychee checks the docs/ files the
+  # site is built from instead.
+  '(?i)^https://postmodern-templates\.github\.io/repo-template(/|$)',
   '^https://token\.actions\.githubusercontent\.com', # GitHub's OIDC issuer, which federated-credential setup names, not a page
   '^https://management\.azure\.com/$', # Azure Resource Manager's endpoint, in the integration tests' service connection settings; not a page
   'https://dev\.azure\.com', # This errors frequently, easier to just ignore

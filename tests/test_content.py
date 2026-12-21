@@ -6,6 +6,7 @@ repo-specific piece, which a child template should edit alongside its own copier
 changes.
 """
 
+import importlib.util
 import json
 import re
 import tomllib
@@ -13,7 +14,15 @@ from pathlib import Path
 
 import pytest
 import yaml
-from conftest import RELEASE_FILES, _run, rendered_params
+from conftest import (
+    RELEASE_FILES,
+    _azdo_mentions,
+    _git,
+    _git_commit_all,
+    _git_init_repo,
+    _run,
+    rendered_params,
+)
 
 
 def _extract_nav_paths(nav: list) -> list[str]:
@@ -124,7 +133,7 @@ def _check_hook_tools_available(prek_toml: Path, mise_toml: Path) -> list[str]:
 
     prek.toml.jinja gates each hook on the same condition as its tool's entry in
     mise.toml.jinja (ruff-check and ruff-format on `is_template`, jactionlint on
-    `is_template or using_github`), so every hook present in a render must have its
+    `covers_github`), so every hook present in a render must have its
     tool, without guessing whether the hook would match a file. This catches a tool
     missing from mise.toml for one answer combination, such as jactionlint for an Azure
     DevOps Template project. Each hook names its tool as mise.toml does, so `mise x`
@@ -173,6 +182,45 @@ def test_hook_tools_available(rendered, answers):
     assert not errors, "\n\n".join(errors)  # noqa: S101
 
 
+def _check_prek_pins_renovate_can_update(prek_toml: Path) -> list[str]:
+    """Verify prek.toml pins nothing Renovate would leave stale.
+
+    Renovate has no prek.toml manager (renovatebot/renovate#42254), so it never updates
+    a remote hook repo's `rev` or a hook's `additional_dependencies`. A `local` hook
+    running a tool mise pins, or a `builtin` hook that ships with prek, stays current
+    through mise.toml instead.
+
+    Returns:
+        One error string per remote repo or hook with additional_dependencies.
+
+    """
+    if not prek_toml.is_file():
+        return []
+    errors = []
+    for repo in tomllib.load(prek_toml.open("rb")).get("repos", []):
+        name = repo.get("repo")
+        if name not in ("local", "builtin"):
+            errors.append(
+                f"repo {name!r} isn't local or builtin, so Renovate can't update "
+                "its rev"
+            )
+        errors += [
+            f"hook {hook.get('id')!r} has additional_dependencies, which Renovate "
+            "can't update"
+            for hook in repo.get("hooks", [])
+            if hook.get("additional_dependencies")
+        ]
+    return errors
+
+
+@pytest.mark.parametrize("answers", rendered_params())
+def test_prek_pins_renovate_can_update(rendered, answers):
+    """Verify every prek hook is local or builtin, so mise.toml pins its tool."""
+    errors = _check_prek_pins_renovate_can_update(rendered / ".config" / "prek.toml")
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n\n".join(errors)  # noqa: S101
+
+
 def _check_python_lint_clean(dest: Path) -> list[str]:
     """Run the render's own ruff hooks over its rendered Python files.
 
@@ -200,6 +248,27 @@ def _check_python_lint_clean(dest: Path) -> list[str]:
             output = result.stdout + result.stderr
             errors.append(f"{' '.join(command[:2])} failed:\n{output}")
     return errors
+
+
+@pytest.mark.parametrize(
+    "answers",
+    rendered_params(
+        lambda entry: (
+            entry["project_type"] == "Template"
+            and not entry.get("template_offers_azdo", True)
+        )
+    ),
+)
+def test_github_only_template_omits_azdo(rendered, answers):
+    """Verify a template whose projects are always on GitHub documents GitHub alone.
+
+    With template_offers_azdo false, covers_azdo is false, so every page leaves out what
+    only Azure DevOps projects would read. A mention left gated on is_template alone
+    shows up here.
+    """
+    mentions = _azdo_mentions(rendered)
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not mentions, "\n".join(mentions)  # noqa: S101
 
 
 @pytest.mark.parametrize("answers", rendered_params())
@@ -288,9 +357,14 @@ _PARENT_PINNED_FILE = re.compile(
     r"|\.azurepipelines/.+\.ya?ml)(\.jinja)?$"
 )
 _RENOVATE_MARKER = re.compile(r"renovate: datasource=\S+ depName=(\S+)")
-_PIP_WITH = re.compile(r"--with ([A-Za-z0-9_.-]+)(?:\[[^\]]*\])?==")
-# The [:] keeps lychee from reading the pattern as a URL.
-_GIT_WITH = re.compile(r"--with git\+https[:]//github\.com/([^/\s]+/[^@\s\"]+?)\.git@")
+# A pipx tool's with or expose list, then each pinned package in it.
+_PIP_EXTRAS = re.compile(r'(?:with|expose) = \[((?:[^\]"]|"[^"]*")*)\]')
+_PIP_EXTRA = re.compile(r'"([A-Za-z0-9_.-]+)(?:\[[^\]]*\])?==')
+# A git-sourced pipx tool, which its custom manager names by repo. The [:] keeps
+# lychee from reading the pattern as a URL.
+_GIT_TOOL = re.compile(
+    r'\[tools\."pipx:git\+https[:]//github\.com/([^/\s]+/[^"]+?)\.git"\]'
+)
 _ACTION_USES = re.compile(r"^\s*-?\s*uses:\s*([^./\s][^@\s]*)@", re.MULTILINE)
 _PIPELINE_TASK = re.compile(r"^\s*-?\s*task:\s*([A-Za-z0-9_.-]+)@", re.MULTILINE)
 _MISE_TABLE = re.compile(r'^(?:tools|tasks\.[\w-]+\.tools)\."?([^"\]]+)"?$')
@@ -346,12 +420,13 @@ def _pinned_dependencies(root: Path) -> set[str]:
         text = path.read_text(encoding="utf-8")
         for pattern in (
             _RENOVATE_MARKER,
-            _PIP_WITH,
-            _GIT_WITH,
+            _GIT_TOOL,
             _ACTION_USES,
             _PIPELINE_TASK,
         ):
             names.update(pattern.findall(text))
+        for extras in _PIP_EXTRAS.findall(text):
+            names.update(_PIP_EXTRA.findall(extras))
         if re.search(r"(^|/)mise[^/]*\.toml(\.jinja)?$", relative):
             names.update(_mise_tool_names(text))
     # An action's subdirectory (owner/repo/path) shares its repo's package name.
@@ -404,22 +479,37 @@ def test_renovate_parent_dependencies_listed(rendered, template_source, answers)
 def test_no_release_tooling_without_releases(rendered, answers):
     """Verify a project that doesn't publish releases gets none of the release tooling.
 
-    The release files are gated by name, but Knope, the lifecycle question, and the
-    release pipeline also appear inside shared files, each behind its own condition.
-    renovate.json's parent-dependencies rule still names Knope's packages, which is
-    harmless.
+    The release files are gated by name, but Knope, the lifecycle question, the
+    release pipeline, and maintenance lines also appear inside shared files, each
+    behind its own condition.
+    With a single docs version to publish, mike and its version selector go too.
+    renovate.json's parent-dependencies rule still names Knope's and mike's packages,
+    which is harmless.
     """
     errors = [f"{path} exists" for path in RELEASE_FILES if (rendered / path).exists()]
+    if (rendered / ".config" / "zensical-overrides" / "main.html").exists():
+        errors.append(".config/zensical-overrides/main.html exists")
     recorded = yaml.safe_load(
         (rendered / ".config" / "copier-answers.yml").read_text(encoding="utf-8")
     )
     if "lifecycle" in recorded:
         errors.append("copier-answers.yml records a lifecycle answer")
     needles = {
-        "mise.toml": ("knope", "set-lifecycle", "Release (Auto)"),
+        "mise.toml": (
+            "knope",
+            "set-lifecycle",
+            "start-release-line",
+            "Release (Auto)",
+            "mike",
+        ),
         "mise.ci.toml": ("knope",),
         "renovate.json": ("Dependency-Update",),
         "README.md": ("lifecycle",),
+        "zensical.toml": ("mike",),
+        ".config/lychee.toml": ("mike",),
+        ".github/workflows/docs-auto-zensical.yml": ("mike", "gh-pages"),
+        ".github/settings.yml": ("release/",),
+        "docs/maintaining/branching.md": ("maintenance line", "release/"),
     }
     for name, words in needles.items():
         path = rendered / name
@@ -429,6 +519,220 @@ def test_no_release_tooling_without_releases(rendered, answers):
         errors.extend(
             f"{name} mentions {word!r}" for word in words if word.lower() in text
         )
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n".join(errors)  # noqa: S101
+
+
+def _on(workflow: dict) -> dict:
+    """Return a GitHub workflow's triggers.
+
+    YAML 1.1 reads a bare `on` key as the boolean True, as PyYAML does.
+
+    Returns:
+        The workflow's `on` mapping.
+
+    """
+    return workflow.get("on", workflow.get(True)) or {}
+
+
+def _load_yaml(rendered: Path, name: str) -> dict | None:
+    """Load a rendered YAML file, if it exists.
+
+    Returns:
+        Its contents, or None if the file wasn't rendered.
+
+    """
+    path = rendered / name
+    return yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
+def _release_line_ci_errors(rendered: Path) -> list[str]:
+    """Check the release workflows or pipeline and branch protection cover release/*.
+
+    Returns:
+        A description of each gap.
+
+    """
+    errors = []
+    prepare = _load_yaml(
+        rendered, ".github/workflows/release-auto-preparereleasepr.yml"
+    )
+    if prepare and "release/*" not in _on(prepare).get("push", {}).get("branches", []):
+        errors.append("Prepare Release PR doesn't run on pushes to release/*")
+    publish = _load_yaml(rendered, ".github/workflows/release-auto-publishrelease.yml")
+    if publish and "release/*" not in _on(publish).get("pull_request", {}).get(
+        "branches", []
+    ):
+        errors.append("Publish Release doesn't run on PRs into release/*")
+    if settings := _load_yaml(rendered, ".github/settings.yml"):
+        includes = [
+            ref
+            for ruleset in settings.get("rulesets", [])
+            for ref in ruleset.get("conditions", {})
+            .get("ref_name", {})
+            .get("include", [])
+        ]
+        if "refs/heads/release/*" not in includes:
+            errors.append("no ruleset in .github/settings.yml covers release/*")
+    pipeline = _load_yaml(rendered, ".azurepipelines/release-auto-release.yml")
+    if pipeline and "release/*" not in pipeline.get("trigger", {}).get(
+        "branches", {}
+    ).get("include", []):
+        errors.append("the release pipeline doesn't run on pushes to release/*")
+    return errors
+
+
+def _release_line_knope_errors(rendered: Path) -> list[str]:
+    """Check knope.toml leaves the release branch and PR to the workflow or pipeline.
+
+    Which branch and PR base apply depends on whether the run is on main or a line,
+    and Knope's steps take neither as a variable.
+
+    Returns:
+        A description of each problem.
+
+    """
+    knope = tomllib.loads((rendered / "knope.toml").read_text(encoding="utf-8"))
+    steps = next(
+        (w["steps"] for w in knope["workflows"] if w["name"] == "autoupdate-knope-pr"),
+        [],
+    )
+    commands = [step.get("command", "") for step in steps]
+    if any(step["type"] == "CreatePullRequest" for step in steps) or any(
+        "git push" in command or "git switch" in command for command in commands
+    ):
+        return [
+            "knope.toml's autoupdate-knope-pr picks the release branch or opens the PR"
+        ]
+    return []
+
+
+@pytest.mark.parametrize(
+    "answers", rendered_params(lambda entry: entry.get("releases", True))
+)
+def test_release_lines_wired(rendered, answers):
+    """Verify a project that publishes releases can release from maintenance lines.
+
+    Template and Standard projects render the same release tooling, so every entry
+    that publishes releases checks the same wiring: the release workflows or pipeline
+    run on `release/*`, branch protection covers it, knope.toml leaves the branch and
+    PR to them, `mise run start-release-line` starts a line, and the docs describe
+    lines.
+    """
+    errors = _release_line_ci_errors(rendered) + _release_line_knope_errors(rendered)
+    tasks = tomllib.loads((rendered / "mise.toml").read_text(encoding="utf-8"))["tasks"]
+    if "start_release_line.py" not in tasks.get("start-release-line", {}).get(
+        "run", ""
+    ):
+        errors.append("mise.toml has no start-release-line task running the script")
+    pages = {
+        "docs/maintaining/branching.md": "## Maintenance Lines",
+        "docs/maintaining/releasing.md": "## Releasing from a Line",
+    }
+    for name, heading in pages.items():
+        path = rendered / name
+        if path.is_file() and heading not in path.read_text(encoding="utf-8"):
+            errors.append(f"{name} has no {heading!r} section")
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n".join(errors)  # noqa: S101
+
+
+def _stand_in_parent(path: Path) -> Path:
+    """Build a stand-in parent template with releases in two majors and a prerelease.
+
+    Returns:
+        The parent's path, a git repo tagged v1.0.0 through v2.1.0.
+
+    """
+    _git_init_repo(path)
+    for tag in ("v1.0.0", "v1.2.0", "v1.10.0", "v1.11.0-rc.0", "v2.0.0", "v2.1.0"):
+        (path / "VERSION").write_text(tag, encoding="utf-8")
+        _git_commit_all(path, tag)
+        _git(["tag", tag], path)
+    return path
+
+
+def _copier_update_script(rendered: Path):
+    """Load a render's scripts/copier_update.py as a module.
+
+    Returns:
+        The module.
+
+    """
+    spec = importlib.util.spec_from_file_location(
+        "copier_update", rendered / "scripts" / "copier_update.py"
+    )
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    return script
+
+
+@pytest.mark.parametrize("answers", rendered_params())
+def test_copier_update_stays_within_major(rendered, answers, tmp_path):
+    """Verify `mise run copier-update` resolves the parent release it updates to.
+
+    Runs the rendered scripts/copier_update.py's argument resolution against a
+    stand-in parent. Every project gets the script, Template or Standard, since every
+    project updates from a parent.
+    """
+    source = _stand_in_parent(tmp_path / "parent")
+    script = _copier_update_script(rendered)
+    answers_text = f"_commit: v1.0.0-3-gabc1234\n_src_path: {source.as_posix()}\n"
+
+    cases = {
+        "newest release": ([], "main", []),
+        "within the major": (["--within-major"], "main", ["--vcs-ref=v1.10.0"]),
+        "on a line": (["--pretend"], "release/3.x", ["--vcs-ref=v1.10.0", "--pretend"]),
+        "explicit ref": (
+            ["--within-major", "--vcs-ref=v2.0.0"],
+            "main",
+            ["--vcs-ref=v2.0.0"],
+        ),
+    }
+    errors = [
+        f"{name}: {result!r}, not {expected!r}"
+        for name, (args, branch, expected) in cases.items()
+        if (result := script.update_args(args, branch, answers_text)) != expected
+    ]
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n".join(errors)  # noqa: S101
+
+
+@pytest.mark.parametrize("answers", rendered_params())
+def test_copier_update_report(rendered, answers, tmp_path):
+    """Verify the Copier Update Check's report names a new major apart from the rest.
+
+    Runs the rendered scripts/copier_update.py's report against a stand-in parent,
+    from a version with newer releases in its major and a new major, one with only a
+    new major, and one with only a newer release in its major.
+    """
+    source = _stand_in_parent(tmp_path / "parent")
+    script = _copier_update_script(rendered)
+    cases = {
+        "v1.0.0": (
+            (
+                "v1.10.0 is the newest 1.x release",
+                "--within-major",
+                "v2.1.0 is a new major",
+            ),
+            (),
+        ),
+        "v1.10.0": (
+            ("no newer 1.x release", "v2.1.0 is a new major"),
+            ("--within-major",),
+        ),
+        "v2.0.0": (
+            ("v2.1.0 is the newest 2.x release",),
+            ("new major", "--within-major"),
+        ),
+    }
+    errors = []
+    for commit, (present, absent) in cases.items():
+        text = script.report(f"_commit: {commit}\n_src_path: {source.as_posix()}\n")
+        errors += [
+            f"{commit}: no {part!r} in {text!r}" for part in present if part not in text
+        ]
+        errors += [f"{commit}: {part!r} in {text!r}" for part in absent if part in text]
     # S101: `assert` is the normal, expected way to fail a pytest test.
     assert not errors, "\n".join(errors)  # noqa: S101
 
@@ -511,6 +815,22 @@ def _check_azdo_key_vault(pipelines: list[Path]) -> list[str]:
                 errors.append(f"{where} doesn't start with Key Vault")
             elif missing := sorted(needed - set(fetched)):
                 errors.append(f"{where} doesn't fetch {missing}")
+            # A steps template can't read the job's variables in its own expressions, so
+            # the job passes the vault settings in.
+            errors.extend(
+                f"{where} doesn't pass {key} as {value!r}"
+                for key, value in _AZDO_VAULT_PARAMETERS.items()
+                if (first.get("parameters") or {}).get(key) != value
+            )
+            # task.setvariable drops a secret's value, so a job variable maps each
+            # secret's vault name to the name the pipeline's steps read.
+            variables = job.get("variables") or []
+            errors.extend(
+                f"{where} doesn't map {name} to its vault variable"
+                for name in fetched
+                if {"name": name, "value": f"$({_vault_name_expression(name)})"}
+                not in variables
+            )
             errors.extend(
                 f"{where} reads {name} from {value!r}"
                 for name, value in fetched.items()
@@ -520,6 +840,10 @@ def _check_azdo_key_vault(pipelines: list[Path]) -> list[str]:
 
 
 _AZDO_SETTINGS = {"template": "templates/key-vault-settings.yml"}
+_AZDO_VAULT_PARAMETERS = {
+    "vaultName": "${{ variables.KEY_VAULT_NAME }}",
+    "serviceConnection": "${{ variables.KEY_VAULT_SERVICE_CONNECTION }}",
+}
 _GITHUB_SETTINGS = Path(".github", "actions", "key-vault-settings", "action.yml")
 _AZDO_SETTINGS_PATH = Path(".azurepipelines", "templates", "key-vault-settings.yml")
 
@@ -617,5 +941,34 @@ def test_key_vault_wiring(rendered, answers):
     """Verify each job that reads a secret fetches it from Key Vault, or none does."""
     key_vault = answers.get("secrets_store") == "Azure Key Vault"
     errors = _check_key_vault_wiring(rendered, key_vault=key_vault)
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n".join(errors)  # noqa: S101
+
+
+_BEFORE_STAGE = re.compile(r"""_stage\s*==\s*["']before["']""")
+_JINJA_KEYWORDS = {"and", "or", "not", "in", "is", "true", "false", "none"}
+
+
+def test_before_migrations_read_no_answers(template_source):
+    """Verify no before-stage migration's `when:` reads an answer.
+
+    Copier renders a before-stage migration's `when:` without the project's answers, so
+    a condition that reads one is always false and the migration never runs. Only
+    Copier's own `_`-prefixed variables, such as `_stage`, are set there.
+    """
+    data = yaml.safe_load((template_source / "copier.yml").read_text(encoding="utf-8"))
+    errors = []
+    for migration in data.get("_migrations") or []:
+        when = migration.get("when", "") if isinstance(migration, dict) else ""
+        if not _BEFORE_STAGE.search(when):
+            continue
+        unquoted = re.sub(r"""(["']).*?\1""", "", when)
+        answers = {
+            name
+            for name in re.findall(r"\b[A-Za-z_]\w*\b", unquoted)
+            if not name.startswith("_") and name.lower() not in _JINJA_KEYWORDS
+        }
+        if answers:
+            errors.append(f"{when!r} reads {sorted(answers)}")
     # S101: `assert` is the normal, expected way to fail a pytest test.
     assert not errors, "\n".join(errors)  # noqa: S101

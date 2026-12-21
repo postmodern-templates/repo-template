@@ -29,6 +29,8 @@ ANSWER_MATRIX = [
         "github_username": "octocat",
         "project_type": "Template",
         "extensible_template": True,
+        # Explicit, since it's also the default, so both answers appear here.
+        "template_offers_azdo": True,
         "project_visibility": "Public",
         "license": "MIT",
         "zensical_target": "GitHub Pages",
@@ -55,9 +57,11 @@ ANSWER_MATRIX = [
     },
     {
         # The only GitHub Template that builds docs into the repo (docs_base()'s
-        # blob/main/docs/ branch), the only entry with a GitHub organization, and the
-        # only leaf template. On update, extensible_template isn't asked and defaults to
-        # true for an existing project, so _old_tag_overrides passes false back in.
+        # blob/main/docs/ branch), the only entry with a GitHub organization, the only
+        # leaf template, and the only template whose projects are always on GitHub.
+        # On update, extensible_template and template_offers_azdo aren't asked and
+        # default to true for an existing project, so _old_tag_overrides passes false
+        # back in.
         "id": "github-template-public-mit-docs-site-beta",
         **COMMON,
         "developer_platform": "GitHub",
@@ -65,7 +69,11 @@ ANSWER_MATRIX = [
         "github_org": "test-org",
         "project_type": "Template",
         "extensible_template": False,
-        "_old_tag_overrides": {"extensible_template": False},
+        "template_offers_azdo": False,
+        "_old_tag_overrides": {
+            "extensible_template": False,
+            "template_offers_azdo": False,
+        },
         "project_visibility": "Public",
         "license": "MIT",
         "zensical_target": "docs-site Directory in Repo",
@@ -85,6 +93,44 @@ ANSWER_MATRIX = [
         # The only entry that keeps Renovate on the parent's dependencies; every other
         # entry is a new copy, which defaults to no.
         "renovate_parent_dependencies": True,
+        # Without code_coverage, this leaves GitHub CI no secrets to read, so
+        # secrets_store isn't asked.
+        "template_update_alerts": False,
+    },
+    {
+        # The only GitHub Pages entry without releases, so its site has one version and
+        # deploys without mike. The last release doesn't ask `releases` and requires
+        # `lifecycle`, so _old_tag_overrides copies it as a releasing Alpha project, and
+        # the update has to remove mike along with the release tooling.
+        "id": "github-standard-public-none-ghpages-noreleases",
+        **COMMON,
+        "developer_platform": "GitHub",
+        "github_username": "octocat",
+        "project_type": "Standard",
+        "project_visibility": "Public",
+        "license": "None",
+        "zensical_target": "GitHub Pages",
+        "releases": False,
+        "_old_tag_overrides": {
+            "lifecycle": "Alpha",
+            "releases": False,
+        },
+    },
+    {
+        # The only GitHub entries without a docs site and at Alpha, so a template whose
+        # projects are always on GitHub, which skips the Azure DevOps entries, still
+        # covers every zensical_target and lifecycle choice. The last release doesn't
+        # accept zensical_target None, so _old_tag_overrides copies it with a docs site.
+        "id": "github-standard-private-none-nodocs-alpha",
+        **COMMON,
+        "developer_platform": "GitHub",
+        "github_username": "octocat",
+        "project_type": "Standard",
+        "project_visibility": "Private",
+        "license": "None",
+        "zensical_target": "None",
+        "_old_tag_overrides": {"zensical_target": "docs-site Directory in Repo"},
+        "lifecycle": "Alpha",
     },
     {
         # The Azure DevOps entry that reads secrets from Azure Key Vault; see the GitHub
@@ -107,11 +153,27 @@ ANSWER_MATRIX = [
         },
     },
     {
-        # The only entry that doesn't publish releases, so it has no lifecycle, and the
-        # only one with no docs site. The last release doesn't ask `releases`, requires
-        # `lifecycle`, and has no None zensical_target, so _old_tag_overrides copies it
-        # as a releasing Alpha project with docs-site, and the update has to remove the
-        # release tooling and the docs site.
+        # The Azure DevOps Standard entry that publishes releases, so a Standard
+        # project's release-line wiring and docs render on both platforms, and the only
+        # Azure DevOps entry with Platform Secrets.
+        "id": "azdo-standard-private-docs-site-stable",
+        **COMMON,
+        "developer_platform": "Azure DevOps",
+        "azdo_org": "test-org",
+        "azdo_project": "Test Project",
+        "project_type": "Standard",
+        "project_visibility": "Private",
+        "license": "None",
+        "zensical_target": "docs-site Directory in Repo",
+        "lifecycle": "Stable",
+        "secrets_store": "Platform Secrets",
+    },
+    {
+        # The Azure DevOps entry that doesn't publish releases, so it has no lifecycle,
+        # and the only one with no docs site. The last release doesn't ask `releases`,
+        # requires `lifecycle`, and has no None zensical_target, so _old_tag_overrides
+        # copies it as a releasing Alpha project with docs-site, and the update has to
+        # remove the release tooling and the docs site.
         "id": "azdo-standard-private-nodocs-noreleases",
         **COMMON,
         "developer_platform": "Azure DevOps",
@@ -122,8 +184,10 @@ ANSWER_MATRIX = [
         "license": "None",
         "zensical_target": "None",
         "releases": False,
-        # The Standard entry that reads Key Vault.
+        # The Standard entry that reads Key Vault, and the Azure DevOps entry without
+        # the Copier Update Check job; APPRISE_URL stays for the Renovate job.
         "secrets_store": "Azure Key Vault",
+        "template_update_alerts": False,
         "_old_tag_overrides": {
             "lifecycle": "Alpha",
             "releases": False,

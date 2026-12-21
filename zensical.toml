@@ -116,6 +116,15 @@ toggle.icon = "lucide/moon"
 toggle.name = "Switch to system preference"
 
 # ── Plugins ────────────────────────────────────────────────────────────────────
+
+# privacy downloads the Google Fonts above at build time and serves them from the site,
+# so readers' browsers never contact Google. assets_include limits it to the fonts: the
+# theme's scripts name CDN libraries it loads only on demand (Mermaid, a lightbox, and
+# the lightbox's video player, ad SDK included), and downloading those adds 7.5 MB the
+# site never uses. It caches the downloads in .cache/plugin/privacy.
+[project.plugins]
+privacy = { assets_include = ["fonts.googleapis.com/*", "fonts.gstatic.com/*"] }
+
 [project.plugins.mike]
 canonical_version = "latest" # Canonical URLs point at latest, so search engines index only current docs
 deploy_prefix = "" # Deploys versions at the root of gh-pages

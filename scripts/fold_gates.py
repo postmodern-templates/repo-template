@@ -1,17 +1,23 @@
-"""Fold the project-type gates out of a leaf template's template/ directory.
+"""Fold gates whose values a child template fixes out of its template/ directory.
 
-A leaf template's projects are always Standard, so in its template/ sources
-`is_template` and `is_extensible` are always false and `is_standard` always true.
-This rewrites every `{% if %}`/`{% elif %}` that tests them: a branch that can't
-render goes, a branch that always renders loses its tags, and a mixed condition
-keeps only the part that still varies (`is_template or using_github` becomes
-`using_github`). Path names fold the same way. Rendering a folded file gives
-the same output as rendering the original, whitespace control included.
+copy-template-files runs this on a child template's copy of template/. In a leaf
+template, whose projects are always Standard, `is_template` and `is_extensible` are
+always false and `is_standard` always true (LEAF). In a template whose projects are
+always on GitHub (`template_offers_azdo: false`), `using_github` and `covers_github`
+are always true and `using_azdo` and `covers_azdo` always false (GITHUB_ONLY).
 
-Usage: python fold_leaf_gates.py <template directory>
+This rewrites every `{% if %}`/`{% elif %}` that tests a known name: a branch that
+can't render goes, a branch that always renders loses its tags, and a mixed
+condition keeps only the part that still varies: with LEAF, `covers_github and
+(is_template or is_public)` becomes `covers_github and is_public`. Path names fold
+the same way, and a path whose name folds to nothing goes. Rendering a folded file
+gives the same output as rendering the original, whitespace control included.
+
+Usage: python fold_gates.py <template directory> [--leaf] [--github-only]
 """
 
 import re
+import shutil
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -19,7 +25,13 @@ from pathlib import Path
 import jinja2
 from jinja2 import nodes
 
-KNOWN = {"is_template": False, "is_extensible": False, "is_standard": True}
+LEAF = {"is_template": False, "is_extensible": False, "is_standard": True}
+GITHUB_ONLY = {
+    "using_github": True,
+    "covers_github": True,
+    "using_azdo": False,
+    "covers_azdo": False,
+}
 TEMPLATE_SUFFIX = ".jinja"
 
 # A raw block, a comment, a statement, or an expression, with its whitespace-control
@@ -120,29 +132,29 @@ def _parse(items: list) -> list:
     return root
 
 
-def _tests_known(node: nodes.Node) -> bool:
+def _tests_known(node: nodes.Node, known: dict[str, bool]) -> bool:
     names = [node, *node.find_all(nodes.Name)]
-    return any(isinstance(n, nodes.Name) and n.name in KNOWN for n in names)
+    return any(isinstance(n, nodes.Name) and n.name in known for n in names)
 
 
-def _simplify(node: nodes.Node) -> bool | nodes.Node:
-    """Substitute KNOWN into a condition.
+def _simplify(node: nodes.Node, known: dict[str, bool]) -> bool | nodes.Node:
+    """Substitute `known` into a condition.
 
     Returns:
         True or False when the condition no longer varies, else the reduced node.
 
     Raises:
-        ValueError: if a project-type name sits inside anything but and/or/not.
+        ValueError: if a known name sits inside anything but and/or/not.
 
     """
-    if isinstance(node, nodes.Name) and node.name in KNOWN:
-        return KNOWN[node.name]
+    if isinstance(node, nodes.Name) and node.name in known:
+        return known[node.name]
     if isinstance(node, nodes.Not):
-        inner = _simplify(node.node)
+        inner = _simplify(node.node, known)
         return (not inner) if isinstance(inner, bool) else nodes.Not(inner)
     if isinstance(node, (nodes.And, nodes.Or)):
         absorbing = isinstance(node, nodes.Or)  # True absorbs `or`; False absorbs `and`
-        left, right = _simplify(node.left), _simplify(node.right)
+        left, right = _simplify(node.left, known), _simplify(node.right, known)
         if absorbing in (left, right):
             return absorbing
         if isinstance(left, bool):
@@ -150,8 +162,8 @@ def _simplify(node: nodes.Node) -> bool | nodes.Node:
         if isinstance(right, bool):
             return left
         return type(node)(left, right)
-    if _tests_known(node):
-        raise ValueError(f"can't fold a project-type gate inside {node!r}")
+    if _tests_known(node, known):
+        raise ValueError(f"can't fold a known gate inside {node!r}")
     return node
 
 
@@ -167,18 +179,18 @@ def _emit(node: nodes.Node, parent: type | None = None) -> str:
     raise ValueError(f"can't write {node!r} back as a condition")
 
 
-def _condition(text: str) -> bool | str | None:
+def _condition(text: str, known: dict[str, bool]) -> bool | str | None:
     """Fold one condition.
 
     Returns:
         True or False when it no longer varies, the reduced condition text when
-        it changed, or None when it tests none of KNOWN.
+        it changed, or None when it tests no known name.
 
     """
     test = _ENV.parse("{% if " + text + " %}{% endif %}").body[0].test
-    if not _tests_known(test):
+    if not _tests_known(test, known):
         return None
-    folded = _simplify(test)
+    folded = _simplify(test, known)
     return folded if isinstance(folded, bool) else _emit(folded)
 
 
@@ -202,7 +214,7 @@ def _retag(tag: Tag, keyword: str, condition: str | None) -> Tag:
     )
 
 
-def _choose(block: IfBlock) -> list[tuple[Tag | None, list]]:
+def _choose(block: IfBlock, known: dict[str, bool]) -> list[tuple[Tag | None, list]]:
     """Fold each branch condition of `block`.
 
     Returns:
@@ -212,7 +224,7 @@ def _choose(block: IfBlock) -> list[tuple[Tag | None, list]]:
     """
     kept: list[tuple[Tag | None, list]] = []
     for tag, branch in block.branches:
-        value = True if tag.keyword == "else" else _condition(tag.condition)
+        value = True if tag.keyword == "else" else _condition(tag.condition, known)
         if value is False:
             continue
         if value is True:
@@ -228,7 +240,7 @@ def _choose(block: IfBlock) -> list[tuple[Tag | None, list]]:
     return kept
 
 
-def _fold(body: list, dropped: list[Tag]) -> list:
+def _fold(body: list, dropped: list[Tag], known: dict[str, bool]) -> list:
     """Fold every IfBlock in `body`, recording each tag it removes in `dropped`.
 
     Returns:
@@ -240,17 +252,17 @@ def _fold(body: list, dropped: list[Tag]) -> list:
         if not isinstance(item, IfBlock):
             out.append(item)
             continue
-        kept = _choose(item)
+        kept = _choose(item, known)
         kept_ids = {id(tag) for tag, _ in kept}
         dropped.extend(tag for tag, _ in item.branches if id(tag) not in kept_ids)
         if not kept or kept[0][0] is None:
             dropped.append(item.endif)
             for _, branch in kept:
-                out.extend(_fold(branch, dropped))
+                out.extend(_fold(branch, dropped, known))
             continue
         for tag, branch in kept:
             out.append(tag)
-            out.extend(_fold(branch, dropped))
+            out.extend(_fold(branch, dropped, known))
         out.append(item.endif)
     return out
 
@@ -287,8 +299,8 @@ def _at(items: list, index: int) -> object:
     return items[index] if 0 <= index < len(items) else None
 
 
-def fold(source: str) -> str:
-    """Fold the project-type gates out of one template file's source.
+def fold(source: str, known: dict[str, bool]) -> str:
+    """Fold the `known` gates out of one template file's source.
 
     Jinja strips at lex time, so a `{%-` always strips its own left piece, whatever
     renders. A dropped tag's stripping is applied to its pieces by hand. A kept tag
@@ -301,7 +313,7 @@ def fold(source: str) -> str:
     """
     items = _lex(source)
     dropped: list[Tag] = []
-    out = _fold(_parse(items), dropped)
+    out = _fold(_parse(items), dropped, known)
     dropped_ids = {id(tag) for tag in dropped}
     strip_left: set[int] = set()
     strip_right: set[int] = set()
@@ -330,28 +342,96 @@ def fold(source: str) -> str:
             else:
                 strip_left.add(id(item.right))
                 item.raw = item.raw[:-3] + item.raw[-2:]
-    return "".join(
+    parts = [
         item.raw
         if isinstance(item, Tag)
         else _strip(
             item.text, left=id(item) in strip_left, right=id(item) in strip_right
         )
         for item in out
-    )
+    ]
+    return "".join(_separate(parts, out))
 
 
-def fold_directory(root: Path) -> None:
-    """Fold every template file's contents and every path name under `root`."""
+def _separate(parts: list[str], items: list) -> list[str]:
+    """Keep text that ends in `{` from merging with the tag after it.
+
+    Stripping by hand can leave a `{` against a tag, as in `{` and `{#- ... #}`,
+    which would read as `{{#- ...`. A newline between them keeps them apart, and a
+    left strip marker on the tag, added if folding removed it, strips the newline
+    again when the file renders. The `{` isn't whitespace, so the marker strips
+    nothing else.
+
+    Returns:
+        The parts, with a newline and marker added where they're needed.
+
+    """
+    out: list[str] = []
+    last = ""  # the last non-empty part, whatever empty ones follow it
+    for part, item in zip(parts, items, strict=True):
+        if isinstance(item, Tag) and last.endswith("{"):
+            out.append("\n")
+            if part[2] != "-":
+                part = part[:2] + "-" + part[2:]  # noqa: PLW2901
+        out.append(part)
+        last = part or last
+    return out
+
+
+def known_values(*, leaf: bool, github_only: bool) -> dict[str, bool]:
+    """Combine the known values for a child template's answers.
+
+    Returns:
+        The names to fold and their values; empty when nothing folds.
+
+    """
+    return {**(LEAF if leaf else {}), **(GITHUB_ONLY if github_only else {})}
+
+
+def _merge(source: Path, target: Path) -> None:
+    """Move `source` to `target`, keeping what `target` already holds on a clash."""
+    if not target.exists():
+        source.rename(target)
+    elif source.is_dir() and target.is_dir():
+        for child in source.iterdir():
+            _merge(child, target / child.name)
+        source.rmdir()
+    elif source.is_dir():
+        shutil.rmtree(source)
+    else:
+        source.unlink()
+
+
+def fold_directory(root: Path, known: dict[str, bool]) -> None:
+    """Fold every template file's contents and every path name under `root`.
+
+    A path whose name folds to nothing, or to just `.jinja`, never renders, so it
+    goes. One whose name folds to a name already there, as in a copy folded before,
+    merges into it.
+    """
     for path in sorted(root.rglob("*"), key=lambda p: len(p.parts), reverse=True):
         if path.is_file() and path.name.endswith(TEMPLATE_SUFFIX):
             source = path.read_bytes().decode("utf-8")
-            folded = fold(source)
+            folded = fold(source, known)
             if folded != source:
                 path.write_bytes(folded.encode("utf-8"))
-        name = fold(path.name)
-        if name != path.name:
-            path.rename(path.with_name(name))
+        name = fold(path.name, known)
+        if name == path.name:
+            continue
+        if name in ("", TEMPLATE_SUFFIX):
+            shutil.rmtree(path) if path.is_dir() else path.unlink()
+        else:
+            _merge(path, path.with_name(name))
 
 
 if __name__ == "__main__":
-    fold_directory(Path(sys.argv[1]))
+    arguments = sys.argv[1:]
+    directory = [a for a in arguments if not a.startswith("--")]
+    if len(directory) != 1 or set(arguments) - {*directory, "--leaf", "--github-only"}:
+        sys.exit(__doc__)
+    fold_directory(
+        Path(directory[0]),
+        known_values(
+            leaf="--leaf" in arguments, github_only="--github-only" in arguments
+        ),
+    )
