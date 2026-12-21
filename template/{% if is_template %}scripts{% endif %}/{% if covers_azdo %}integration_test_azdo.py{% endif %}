@@ -188,6 +188,24 @@ def az_value(*args: str, echo: bool = True) -> str:
     return run("az", *args, capture=True, echo=echo).stdout.strip()
 
 
+def az_poll(*args: str) -> str | None:
+    """Run `az <args>` for one round of a polling loop.
+
+    Azure DevOps sometimes fails a call it answers a moment later, such as reporting
+    that an open PR doesn't exist, so a failed call means "poll again", not the end of
+    the run. The loop's own deadline still bounds how long it waits.
+
+    Returns:
+        The command's trimmed stdout, or None if it failed.
+
+    """
+    try:
+        return az_value(*args, echo=False)
+    except subprocess.CalledProcessError as error:
+        print(f"  az {args[0]} {args[1]} failed (exit {error.returncode}); retrying")
+        return None
+
+
 def confirm(prompt: str, *, yes: bool) -> bool:
     """Ask a yes/no question, unless `yes` already answered it.
 
@@ -769,14 +787,14 @@ def wait_for_pipeline_run(
     print(f"Waiting for pipeline run {run_id}...")
     deadline = time.time() + timeout
     while time.time() < deadline:
-        info = json.loads(
-            az_value(
-                "pipelines", "runs", "show", "--id", run_id,
-                "--org", org_url, "--project", project,
-                echo=False,
-            )
-            or "{}"
+        output = az_poll(
+            "pipelines", "runs", "show", "--id", run_id,
+            "--org", org_url, "--project", project,
         )  # fmt: skip
+        if output is None:
+            time.sleep(10)
+            continue
+        info = json.loads(output or "{}")
         if info.get("status") == "completed":
             save_pipeline_log(org_url, project, run_id)
             return info.get("result", "unknown")
@@ -947,9 +965,13 @@ def wait_for_new_pipeline_run(
     """
     deadline = time.time() + timeout
     while time.time() < deadline:
-        current = latest_pipeline_run_id(
-            org_url, project, pipeline_numeric_id_, branch=branch
-        )
+        try:
+            current = latest_pipeline_run_id(
+                org_url, project, pipeline_numeric_id_, branch=branch
+            )
+        except subprocess.CalledProcessError as error:
+            print(f"  az pipelines runs failed (exit {error.returncode}); retrying")
+            current = ""
         if current and current != before_id:
             return current
         time.sleep(5)
@@ -1397,13 +1419,13 @@ def wait_for_pr_policy(
     statuses: set[str] = set()
     deadline = time.time() + timeout
     while time.time() < deadline:
-        evaluations = json.loads(
-            az_value(
-                "repos", "pr", "policy", "list", "--id", pr_id, "--org", org_url,
-                echo=False,
-            )
-            or "[]"
+        output = az_poll(
+            "repos", "pr", "policy", "list", "--id", pr_id, "--org", org_url,
         )  # fmt: skip
+        if output is None:
+            time.sleep(10)
+            continue
+        evaluations = json.loads(output or "[]")
         build_evals = [
             e
             for e in evaluations
@@ -1627,10 +1649,9 @@ def wait_for_pr_completed(org_url: str, pr_id: str, *, timeout: int = 180) -> No
     """
     deadline = time.time() + timeout
     while time.time() < deadline:
-        status = az_value(
+        status = az_poll(
             "repos", "pr", "show", "--id", pr_id, "--org", org_url,
             "--query", "status", "-o", "tsv",
-            echo=False,
         )  # fmt: skip
         if status == "completed":
             return
