@@ -4,14 +4,20 @@ _answers_file: .config/copier-answers.yml
 # Files a copy creates but an update leaves alone. mise's lockfiles resolve dependencies
 # when they're written, so the copy an update replays never matches a project's, and
 # merging them conflicts; the Relock mise migration rewrites them after the update
-# instead. The README images are placeholders a project replaces: an update can't merge a
-# binary file, so it would otherwise reset them to the template's.
+# instead. The README images are placeholders a project replaces or removes: an update
+# can't merge a binary file, so it would otherwise reset them to the template's.
 _skip_if_exists:
   - mise.lock
   - mise.ci.lock
   - .mise/locks/**
   - docs/assets/images/readme-logo.png
   - docs/assets/images/readme-screenshot.png
+
+# An update recreates a _skip_if_exists file a project deleted, so it leaves out the README
+# images entirely: a removed image stays removed. Only a first copy creates them.
+_exclude:
+  - "{% if _copier_operation == 'update' %}docs/assets/images/readme-logo.png{% endif %}"
+  - "{% if _copier_operation == 'update' %}docs/assets/images/readme-screenshot.png{% endif %}"
 
 _jinja_extensions:
   - jinja2_shell_extension.ShellExtension
