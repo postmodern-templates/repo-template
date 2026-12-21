@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.8 (2026-12-21)
+
+### Fixes
+
+- keep removed README images from coming back on update (#1523)
+
 ## 0.8.7 (2026-12-21)
 
 ### Fixes
