@@ -81,9 +81,17 @@ jobs:
         # Through env rather than ${{ }} in the script, since inputs.tag is free text.
         env:
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        # Only the newest release takes `latest` and becomes the site's default. An older
+        # one, from a maintenance line, takes its major's alias (such as 1.x) instead.
         run: |
-          mike deploy --push --update-aliases "$TAG" latest
-          mike set-default --push latest
+          newest=$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+          if [ "$(printf '%s\n%s\n' "$TAG" "$newest" | sort -V | tail -n 1)" = "$TAG" ]; then
+            mike deploy --push --update-aliases "$TAG" latest
+            mike set-default --push latest
+          else
+            major=${TAG#v}
+            mike deploy --push --update-aliases "$TAG" "${major%%.*}.x"
+          fi
         if: ${{ github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.tag != '') }}
   # Uploads gh-pages as the Pages artifact in its own job: deploy-pages looks the artifact
   # up by name, and run in the same job right after the upload, it sometimes doesn't find

@@ -53,10 +53,11 @@ shouldn't inherit it; then add it to root `tests/` only. Run each copy before co
 
 A hook's tool entry in `mise.toml.jinja` and its gate in `prek.toml.jinja` must use the same
 condition. `test_hook_tools_available` checks that every local prek hook's tool is installed
-for each answer combination, and relies on that match. `actionlint` needs
-`is_template or using_github`, not `using_github` alone: `copy-template-files` copies all of
-`template/`, workflows included, into every Template project, so an Azure DevOps Template
-project still runs actionlint.
+for each answer combination, and relies on that match. `jactionlint` needs
+`covers_github`, not `using_github`: `copy-template-files` copies all of `template/`,
+workflows included, into every Template project, so an Azure DevOps Template project still
+runs jactionlint. Gate other platform content on `covers_github` or `covers_azdo` for the same
+reason.
 
 ## Content for the first copy only
 

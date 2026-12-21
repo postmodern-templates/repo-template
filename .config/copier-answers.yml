@@ -1,5 +1,5 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
-_commit: v0.8.5
+_commit: v0.8.6
 _src_path: gh:postmodern-templates/repo-template
 agent_instructions: true
 author_name: Nate Scherer
@@ -20,4 +20,7 @@ project_visibility: Public
 renovate_parent_dependencies: true
 repo_name: repo-template
 repo_setup_actions: None
+secrets_store: Platform Secrets
+template_offers_azdo: true
+template_update_alerts: true
 zensical_target: GitHub Pages

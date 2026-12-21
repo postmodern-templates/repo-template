@@ -11,6 +11,9 @@
   "prConcurrentLimit": 0,
   "prHourlyLimit": 0,
   "rebaseWhen": "conflicted",
+  "gitIgnoredAuthors": [
+    "41898282+github-actions[bot]@users.noreply.github.com"
+  ],
   "minimumReleaseAge": "7 days",
   "osvVulnerabilityAlerts": true,
   "dependencyDashboard": {
@@ -27,7 +30,7 @@
     ]
   },
   "copier": {
-    "description": "Copier template updates are handled by the Monthly Maintenance workflow or pipeline's Copier Update Check job",
+    "description": "Copier template updates come through `mise run copier-update`, prompted by the Monthly Maintenance workflow or pipeline's Copier Update Check job",
     "enabled": false
   },
   "github-actions": {
@@ -43,6 +46,14 @@
         "pipx:apprise"
       ],
       "groupName": "apprise"
+    },
+    {
+      "description": "Group betterleaks",
+      "matchPackageNames": [
+        "betterleaks/betterleaks",
+        "aqua:betterleaks/betterleaks"
+      ],
+      "groupName": "betterleaks"
     },
     {
       "description": "Group cli",
@@ -232,7 +243,6 @@
         "jinja2-ansible-filters",
         "pipx:pytest",
         "pytest",
-        "pytest-azurepipelines",
         "pytest-github-actions-annotate-failures",
         "pytest-xdist",
         "pyyaml"
