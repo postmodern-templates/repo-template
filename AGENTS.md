@@ -133,6 +133,12 @@ change to the same or adjacent lines touches it, and that surfaces as a conflict
 not a silent loss. Check Copier's docs before asserting how an update treats a file; don't
 reason from memory.
 
+An update can add questions. **Ask the user to answer each one; never accept a default for
+them.** Don't pass `--defaults` to an update. Before committing one, treat each answer it added
+to `.config/copier-answers.yml` as a new question: show the user its help text and default
+from the parent template's `copier.yml`, and confirm it. If they choose differently, rerun the
+update with `-d <question>=<answer>`.
+
 ## Documentation
 
 Docs live in `docs/` and are built with Zensical. Add every new page to `nav` in
