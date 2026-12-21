@@ -36,7 +36,10 @@ Commit messages and PR titles follow [Conventional Commits](https://www.conventi
 PR Validation checks that the PR title is a Conventional Commit, except on Renovate's PRs, whose
 titles can run past the length limit. It also runs the prek hooks against every file the PR
 changes, or against every file when the PR changes a mise config or anything under `.config/`,
-since a new tool version or setting can fail files the PR doesn't touch. On GitHub, PRs are squash-merged, so the PR title becomes the
+since a new tool version or setting can fail files the PR doesn't touch. The lychee link check
+is the exception: it checks every file only when the PR changes lychee's pin or
+`.config/lychee.toml`, so an outage on an unrelated linked site can't fail the PR. Monthly
+Maintenance checks every link. On GitHub, PRs are squash-merged, so the PR title becomes the
 commit message on `main`.
 
 ## Tasks
