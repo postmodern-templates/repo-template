@@ -55,7 +55,20 @@ jobs:
             # A tool pin or a tool's config changed, which can change the verdict on
             # files this PR doesn't touch.
             echo "A mise config or .config/ file changed; running prek on every file."
-            mise x -- prek run -c .config/prek.toml --all-files
+            if grep -qx '.config/lychee.toml' <<< "$CHANGED_FILES" \
+              || grep -qE '^[-+].*lychee' < <(git diff -U0 "origin/$BASE_REF...HEAD" -- 'mise*.toml'); then
+              mise x -- prek run -c .config/prek.toml --all-files
+            else
+              # Only a lychee pin or lychee's config changes its verdict on files this PR
+              # doesn't touch, and checking every link fails the PR whenever any linked
+              # host is down. Monthly Maintenance checks every link.
+              echo "Checking links only in the files this PR changes."
+              mapfile -t FILES <<< "$CHANGED_FILES"
+              STATUS=0
+              SKIP=lychee mise x -- prek run -c .config/prek.toml --all-files || STATUS=$?
+              mise x -- prek run -c .config/prek.toml lychee --files "${FILES[@]}" || STATUS=$?
+              exit "$STATUS"
+            fi
           else
             echo "$CHANGED_FILES"
             mapfile -t FILES <<< "$CHANGED_FILES"
