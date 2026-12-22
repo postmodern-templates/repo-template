@@ -9,6 +9,7 @@ changes.
 import importlib.util
 import json
 import re
+import subprocess  # noqa: S404
 import tomllib
 from pathlib import Path
 
@@ -665,6 +666,65 @@ def _copier_update_script(rendered: Path):
     script = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(script)
     return script
+
+
+@pytest.mark.parametrize(
+    "answers", rendered_params(lambda entry: entry.get("project_type") == "Template")
+)
+def test_cli_retries_transient_errors(rendered, answers, monkeypatch):
+    """Verify the integration-test scripts retry a gh or az call that fails transiently.
+
+    Runs the rendered scripts/console.py's run() with subprocess stubbed out. A 5xx or
+    499 from GitHub or Azure DevOps, or a dropped connection, is retried until the
+    retries run out; any other failure, or a failure from another command, isn't.
+    """
+    spec = importlib.util.spec_from_file_location(
+        "console_under_test", rendered / "scripts" / "console.py"
+    )
+    console = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(console)
+    monkeypatch.setattr(console.time, "sleep", lambda _seconds: None)
+    attempts = len(console._RETRY_DELAYS) + 1
+
+    def calls(command: str, outputs: list[str]) -> tuple[int, int]:
+        """Run `command` against stubbed outputs, the last of which succeeds.
+
+        Returns:
+            How many times it ran, and its final exit code.
+
+        """
+        made = []
+
+        def fake_run(args, **_kwargs):
+            made.append(args)
+            failing = len(made) < len(outputs)
+            return subprocess.CompletedProcess(
+                args, int(failing), "", outputs[len(made) - 1]
+            )
+
+        monkeypatch.setattr(console.subprocess, "run", fake_run)
+        result = console.run(command, "api", "user", capture=True, check=False)
+        return len(made), result.returncode
+
+    bad_gateway = "non-200 OK status code: 502 Bad Gateway"
+    cases = {
+        "gh 502, then success": (("gh", [bad_gateway, ""]), (2, 0)),
+        "gh 499, then success": (("gh", ["HTTP 499: 499", ""]), (2, 0)),
+        "az reset, then success": (("az", ["Connection reset by peer", ""]), (2, 0)),
+        "gh 502 every time": (
+            ("gh", [bad_gateway] * (attempts + 1)),
+            (attempts, 1),
+        ),
+        "gh 404": (("gh", ["HTTP 404: Not Found", ""]), (1, 1)),
+        "git 502": (("git", [bad_gateway, ""]), (1, 1)),
+    }
+    errors = [
+        f"{name}: ran {result[0]}x, exit {result[1]}; expected {expected}"
+        for name, (args, expected) in cases.items()
+        if (result := calls(*args)) != expected
+    ]
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n".join(errors)  # noqa: S101
 
 
 @pytest.mark.parametrize("answers", rendered_params())
