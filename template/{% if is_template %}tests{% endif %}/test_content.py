@@ -797,6 +797,40 @@ def test_azdo_requeues_expired_pr_policy(rendered, answers, monkeypatch):
     assert queues(waiting_for_an_agent) == ("approved", 0)  # noqa: S101
 
 
+@pytest.mark.parametrize(
+    "answers", rendered_params(lambda entry: entry.get("project_type") == "Template")
+)
+def test_key_vault_passes_data_answers(rendered, answers, monkeypatch):
+    """Verify the Key Vault integration test adds each --data answer to its copy.
+
+    A descendant template passes its own required answers this way. Runs the rendered
+    copy_answers(): it keeps the Key Vault answer first, adds each --data value as a -d
+    argument, and rejects one that isn't QUESTION=ANSWER.
+    """
+    scripts = rendered / "scripts"
+    if not (scripts / "integration_test_azdo.py").is_file():
+        pytest.skip("the Key Vault script imports the Azure DevOps one")
+    monkeypatch.syspath_prepend(str(scripts))
+    for name in (
+        "console", "azure_cli", "docs_links", "repo_edits", "web_checks",
+        "integration_test_azdo", "integration_test_github",
+    ):  # fmt: skip
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    spec = importlib.util.spec_from_file_location(
+        "key_vault_under_test", scripts / "integration_test_key_vault.py"
+    )
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    key_vault = ("-d", "secrets_store=Azure Key Vault")
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert script.copy_answers([]) == key_vault  # noqa: S101
+    assert script.copy_answers(["acr_name=kvtest", "note=a=b"]) == (  # noqa: S101
+        *key_vault, "-d", "acr_name=kvtest", "-d", "note=a=b",
+    )  # fmt: skip
+    with pytest.raises(SystemExit, match="QUESTION=ANSWER"):
+        script.copy_answers(["acr_name"])
+
+
 @pytest.mark.parametrize("answers", rendered_params())
 def test_copier_update_stays_within_major(rendered, answers, tmp_path):
     """Verify `mise run copier-update` resolves the parent release it updates to.
