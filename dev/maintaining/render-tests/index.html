@@ -1716,6 +1716,10 @@ lists combinations the questions' validators must reject.</p>
 <td>A project that publishes releases, Template or Standard, runs its release workflows or pipeline on <code>release/*</code>, protects those branches on GitHub, leaves the release branch and PR out of <code>knope.toml</code>, has a <code>start-release-line</code> task, and documents maintenance lines</td>
 </tr>
 <tr>
+<td><code>test_cli_retries_transient_errors</code></td>
+<td>A Template project's integration-test scripts retry a <code>gh</code> or <code>az</code> call that fails with a 5xx or 499 response or a dropped connection, and no other failure</td>
+</tr>
+<tr>
 <td><code>test_copier_update_stays_within_major</code></td>
 <td>Every project's <code>scripts/copier_update.py</code> updates to the newest parent release by default, to the newest in the parent's current major with <code>--within-major</code> or on a <code>release/&lt;major&gt;.x</code> branch, and to an explicit <code>--vcs-ref</code> as given</td>
 </tr>
