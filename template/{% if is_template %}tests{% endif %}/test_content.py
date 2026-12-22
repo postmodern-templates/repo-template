@@ -10,6 +10,7 @@ import importlib.util
 import json
 import re
 import subprocess  # noqa: S404
+import sys
 import tomllib
 from pathlib import Path
 
@@ -725,6 +726,75 @@ def test_cli_retries_transient_errors(rendered, answers, monkeypatch):
     ]
     # S101: `assert` is the normal, expected way to fail a pytest test.
     assert not errors, "\n".join(errors)  # noqa: S101
+
+
+@pytest.mark.parametrize(
+    "answers", rendered_params(lambda entry: entry.get("project_type") == "Template")
+)
+def test_azdo_requeues_expired_pr_policy(rendered, answers, monkeypatch):
+    """Verify the Azure DevOps integration test requeues an expired PR Validation.
+
+    A merge to main while PR Validation runs expires its result, and Azure DevOps can
+    leave the evaluation queued without starting a new build. Runs the rendered
+    wait_for_pr_policy() against stubbed `az` output: an expired evaluation is queued
+    again once per stale build, and a fresh queued one isn't.
+    """
+    script_path = rendered / "scripts" / "integration_test_azdo.py"
+    if not script_path.is_file():
+        pytest.skip("this template's projects are always on GitHub")
+    monkeypatch.syspath_prepend(str(rendered / "scripts"))
+    for name in ("console", "azure_cli", "docs_links", "repo_edits", "web_checks"):
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    spec = importlib.util.spec_from_file_location("azdo_under_test", script_path)
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    monkeypatch.setattr(script.time, "sleep", lambda _seconds: None)
+    monkeypatch.setattr(script, "save_pipeline_log", lambda *_args: None)
+
+    def evaluation(status: str, build_id: int | None, *, expired: bool = False):
+        context = {} if build_id is None else {"buildId": build_id}
+        if expired:
+            context["isExpired"] = True
+        return {
+            "evaluationId": "eval-1",
+            "status": status,
+            "context": context,
+            "configuration": {"type": {"displayName": "Build"}},
+        }
+
+    def queues(states: list[dict]) -> tuple[str, int]:
+        """Wait on a PR whose policy passes through `states`.
+
+        Returns:
+            The wait's result, and how many times it queued the evaluation.
+
+        """
+        remaining = list(states)
+        queued = []
+
+        def fake_az_poll(*args: str) -> str:
+            if args[:4] == ("repos", "pr", "policy", "queue"):
+                queued.append(args)
+                return ""
+            return json.dumps(
+                [remaining.pop(0) if len(remaining) > 1 else remaining[0]]
+            )
+
+        monkeypatch.setattr(script, "az_poll", fake_az_poll)
+        result = script.wait_for_pr_policy("https://dev.azure.com/org/", "proj", "7")
+        return result, len(queued)
+
+    expired_mid_run = [
+        evaluation("running", 1),
+        evaluation("queued", 1, expired=True),
+        evaluation("queued", 1, expired=True),
+        evaluation("running", 2),
+        evaluation("approved", 2),
+    ]
+    waiting_for_an_agent = [evaluation("queued", None), evaluation("approved", 1)]
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert queues(expired_mid_run) == ("approved", 1)  # noqa: S101
+    assert queues(waiting_for_an_agent) == ("approved", 0)  # noqa: S101
 
 
 @pytest.mark.parametrize("answers", rendered_params())
