@@ -26,6 +26,7 @@ from conftest import (
     _answer_text,
     _azdo_mentions,
     _folded_template,
+    _git,
     _git_commit_all,
     _git_init_repo,
     _render,
@@ -344,6 +345,39 @@ def test_update_from_prerelease(prerelease_source, tmp_path):
     ]
     assert len(changesets) == 1, output  # noqa: S101
     assert "change after the prerelease" in changesets[0], changesets  # noqa: S101
+
+
+def test_update_from_own_history(prerelease_source, tmp_path):
+    """Update a project whose history has the source's commits, as a template's own is.
+
+    The project's changelog already lists those commits, so the changeset migration
+    writes none.
+    """
+    dest = tmp_path / "out"
+    answers = next(entry for entry in RENDERABLE_ANSWERS if entry.get("releases", True))
+    _render(prerelease_source, dest, answers, vcs_ref=PRERELEASE_TAG)
+    _git_init_repo(dest)
+    _git_commit_all(dest, "initial render")
+    _git(["fetch", "--quiet", "--no-tags", str(prerelease_source), "HEAD"], dest)
+
+    result = _run(
+        [
+            "copier",
+            "update",
+            "--trust",
+            "--defaults",
+            "--skip-tasks",
+            "-a",
+            ".config/copier-answers.yml",
+        ],
+        cwd=dest,
+    )
+    output = result.stdout + result.stderr
+    assert result.returncode == 0, f"copier update failed:\n{output}"  # noqa: S101
+
+    answers_file = (dest / ".config/copier-answers.yml").read_text(encoding="utf-8")
+    assert f"\n_commit: {RELEASE_TAG}\n" in answers_file, answers_file  # noqa: S101
+    assert not list((dest / ".changeset").glob("template-update-*.md")), output  # noqa: S101
 
 
 def test_update_from_release_line(release_lines_source, tmp_path):

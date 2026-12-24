@@ -342,6 +342,18 @@ _migrations:
                 sys.exit(0)
             run("git", "checkout", "--quiet", version_to, cwd=scratch)
 
+            # A project whose own history has the upstream commits, such as a template
+            # updating from itself, already lists their changes in its changelog.
+            target = run("git", "rev-parse", "HEAD", cwd=scratch).stdout.strip()
+            if not run(
+                "git", "cat-file", "-e", target + "^{commit}", check=False
+            ).returncode:
+                print(
+                    f"Note: this project's history already has {version_to}, so no "
+                    "changesets were generated for this update."
+                )
+                sys.exit(0)
+
             def subject_summary(subject):
                 subject = re.sub(r"^[A-Za-z]+(\([^)]*\))?!?:\s*", "", subject.strip())
                 return re.sub(r"(\s*\(#\d+\))+\s*$", "", subject).strip().lower()
