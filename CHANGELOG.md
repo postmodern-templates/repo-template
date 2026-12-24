@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.9 (2026-12-24)
+
+### Fixes
+
+- retry gh and az calls that fail with a transient error (#1526)
+- requeue PR Validation when a merge to main expires its result (#1528)
+- let the Key Vault integration test pass a descendant's answers (#1529)
+
 ## 0.8.8 (2026-12-21)
 
 ### Fixes
