@@ -1724,6 +1724,10 @@ lists combinations the questions' validators must reject.</p>
 <td>A Template project's Azure DevOps integration test queues a new PR Validation build when a merge to main expires the last one's result, once per stale build</td>
 </tr>
 <tr>
+<td><code>test_key_vault_passes_data_answers</code></td>
+<td>A Template project's Key Vault integration test adds each <code>--data QUESTION=ANSWER</code> answer to its test repo's copy, after the Key Vault one, and rejects a malformed one</td>
+</tr>
+<tr>
 <td><code>test_copier_update_stays_within_major</code></td>
 <td>Every project's <code>scripts/copier_update.py</code> updates to the newest parent release by default, to the newest in the parent's current major with <code>--within-major</code> or on a <code>release/&lt;major&gt;.x</code> branch, and to an explicit <code>--vcs-ref</code> as given</td>
 </tr>
