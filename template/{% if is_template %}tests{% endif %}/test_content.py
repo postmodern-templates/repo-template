@@ -281,6 +281,32 @@ def test_python_lint_clean(rendered, answers):
     assert not errors, "\n\n".join(errors)  # noqa: S101
 
 
+@pytest.mark.parametrize(
+    "answers", rendered_params(lambda entry: entry["project_type"] == "Template")
+)
+def test_typos_skips_test_records_hashes(rendered, answers, tmp_path):
+    """Verify typos skips a Test Records row's commit hash but checks the rest of it.
+
+    typos can read part of a short hash as a misspelled word, so a run's row would
+    fail the typos hook by chance.
+    """
+    config = rendered / ".config" / "typos.toml"
+    # Split so this file passes this repo's own typos hook.
+    commit, typo = "6b" + "a3c1d", "te" + "h"
+    row = f"| 2026-12-25 | {commit} | GitHub | Temporary | Azure RBAC | Passed |"
+    rows = {"hash": f"{row} |\n", "notes": f"{row} {typo} |\n"}
+    results = {}
+    for name, text in rows.items():
+        page = tmp_path / f"{name}.md"
+        page.write_text(text, encoding="utf-8")
+        results[name] = _run(
+            ["typos", "--config", str(config), str(page)], cwd=rendered
+        )
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert results["hash"].returncode == 0, results["hash"].stdout  # noqa: S101
+    assert results["notes"].returncode != 0, results["notes"].stdout  # noqa: S101
+
+
 def _task_command_text(task: dict | str) -> str:
     """Flatten one _tasks entry's command into a single searchable string.
 

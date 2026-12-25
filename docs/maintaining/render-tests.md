@@ -46,6 +46,7 @@ Checks the rendered content and config agree with each other, per `ANSWER_MATRIX
 | `test_prek_pins_renovate_can_update` | Every prek hook is local or builtin, so `mise.toml` pins its tool where Renovate can update it |
 | `test_github_only_template_omits_azdo` | A template whose projects are always on GitHub (`template_offers_azdo: false`) documents GitHub alone in its README and docs |
 | `test_python_lint_clean` | Every Python file passes the render's own `ruff check` and `ruff format` |
+| `test_typos_skips_test_records_hashes` | A Template project's typos config skips the commit hash in an integration-test Test Records row and still checks the rest of the row |
 | `test_azdo_pipelines_registered` | Every Azure Pipelines file has a matching `_tasks` entry that registers it |
 | `test_azdo_api_urls_use_project_id` | Azure Pipelines REST calls name the project by ID, not by name |
 | `test_renovate_parent_dependencies_listed` | Renovate's parent-dependencies rule lists every dependency the template pins |
