@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.10 (2026-12-25)
+
+### Fixes
+
+- skip changesets when a project updates from its own history (#1530)
+- skip Test Records commit hashes in typos (#1534)
+
 ## 0.8.9 (2026-12-24)
 
 ### Fixes
