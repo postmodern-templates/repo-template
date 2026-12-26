@@ -59,12 +59,8 @@ update.
     git switch main
     git pull
     git switch -C integration-test/copier-update
-    mise x -- uvx --refresh --from copier@latest --with jinja2-shell-extension copier update --answers-file .config/copier-answers.yml --skip-answered --trust --vcs-ref=HEAD
+    mise run copier-update --vcs-ref=HEAD
     ```
-
-    This is the [upgrade guide](../upgrading-from-0x.md)'s command, not Repo B's
-    `copier-update` task: Repo B starts at a 0.x release, whose task runs a Copier older than
-    this template's `_min_copier_version`.
 
 - [ ] The update finishes without an error or the warning "mise couldn't update its
   lockfiles", and its lockfiles match the pins it wrote:
@@ -90,17 +86,14 @@ update.
     gh pr merge --squash --auto --delete-branch
     ```
 
-- [ ] Once the update's PR merges, apply its `.github/settings.yml` with gh-settings, as the
-  [upgrade guide](../upgrading-from-0x.md) has a 0.x project do, and answer yes when it asks:
+- [ ] Once the update's PR merges, apply its `.github/settings.yml` with gh-settings, and
+  answer yes when it asks:
 
     ```sh title="In Repo B's clone"
     git switch main
     git pull
     mise run sync-repo-settings
     ```
-
-    A Repo B copied at a release before gh-settings has none of its settings applied until now,
-    so the run shows its settings checks as `[SKIP]`.
 
 - [ ] Verify the update:
 

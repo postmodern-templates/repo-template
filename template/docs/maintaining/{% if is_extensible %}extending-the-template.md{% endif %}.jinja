@@ -185,8 +185,8 @@ it gained, like any other change.
 !!! warning "Live registered objects aren't files"
     Copier's diff only reaches files. An Azure DevOps pipeline registration exists only as a
     remote API object, and `_tasks` runs only on `copier copy`, so renaming a pipeline's file
-    leaves its registration pointing at the old path. `migrate_pipeline_names.py` repoints the
-    registration in place, keeping its ID, run history, and variables; see its docstring.
+    leaves its registration pointing at the old path. List the rename in the release's
+    **Breaking Changes**, with the registration each project has to repoint.
 {%- endif %}
 
 ### Testing what you add

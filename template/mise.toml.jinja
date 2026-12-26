@@ -125,14 +125,6 @@ trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"]
 raw = true
 run = "gh-settings sync"
 {%- endif %}
-{%- if using_azdo %}
-
-[tasks.migrate-azdo-pipeline-names]
-# Repoints existing pipeline registrations after an update renames files under
-# .azurepipelines/. It's a task, not a _tasks entry, because _tasks runs only on
-# `copier copy`; see the script's docstring.
-run = "python .azurepipelines/migrate_pipeline_names.py"
-{%- endif %}
 {%- if is_template %}
 
 [tasks.test]

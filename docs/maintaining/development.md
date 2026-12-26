@@ -54,7 +54,6 @@ Run any of these with `mise run <task>`.
 | `docs-server` | Serves these docs locally with live reload |
 | `provision-secrets` | Sets the secrets CI needs, via masked prompts; see [Platform Secrets](../secret-management/platform-secrets.md) (not with Azure Key Vault) |
 | `renovate-lookup` | Runs Renovate locally in dry-run mode to show what it detects, without pushing anything; see [Adding a Dependency or Tool](#adding-a-dependency-or-tool) |
-| `migrate-azdo-pipeline-names` | (Azure DevOps only) Brings existing pipeline registrations in line after a template update renames or merges their files |
 | `test` | Runs the render tests; see [Render Tests](render-tests.md) |
 | `template-docs-server` | Previews the template's docs rendered under every answer combination |
 | `integration-test-gh` / `integration-test-azdo` | Creates real throwaway repos from this template and checks them; see [Integration Testing](integration-testing/index.md) |
