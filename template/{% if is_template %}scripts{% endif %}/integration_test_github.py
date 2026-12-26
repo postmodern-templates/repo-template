@@ -87,11 +87,6 @@ REQUIRED_SCOPES = ("repo", "workflow")
 
 MONTHLY_MAINTENANCE = "maint-auto-monthlymaintenance.yml"
 
-# The workflow Monthly Maintenance's Copier Update Check job replaced. Repo B starts at
-# the last release, so it has this until you update it. Remove once the last release
-# has Monthly Maintenance.
-LEGACY_COPIER_UPDATE_CHECK = "maint-auto-copierupdatecheck.yml"
-
 # The status check settings.yml.jinja's ruleset requires before a PR can merge: PR
 # Validation's `tests` job.
 REQUIRED_CHECK = "tests"
@@ -609,7 +604,6 @@ def report_settings_checks(
     failures: list[str],
     *,
     zensical_ghpages: bool,
-    dependabot_alerts: bool,
     topics: list[str],
 ) -> None:
     """Report each part of .github/settings.yml the copy should have applied.
@@ -617,9 +611,8 @@ def report_settings_checks(
     Covers the `repository`, `topics`, `actions`, `labels`, `rulesets`, and
     `environments` blocks; every top-level key that file sets, not just a sample of
     them. verify() checks `pages`. The `github-pages` environment only exists when
-    `zensical_ghpages` is true: settings.yml.jinja only declares it in that case. With
-    `dependabot_alerts`, also checks the Dependabot alerts that creating the repo, or
-    the update that adds them, turns on alongside the file.
+    `zensical_ghpages` is true: settings.yml.jinja only declares it in that case. Also
+    checks the Dependabot alerts that creating the repo turns on alongside the file.
     """
     repo_data = json.loads(
         run("gh", "api", f"repos/{repo}", check=False, capture=True).stdout or "{}"
@@ -678,14 +671,11 @@ def report_settings_checks(
         "default-branch-protection" in rulesets.stdout.split(),
     )
 
-    if dependabot_alerts:
-        # 204 when alerts are on, 404 when they're off.
-        alerts = run(
-            "gh", "api", f"repos/{repo}/vulnerability-alerts", check=False, capture=True
-        )
-        check(
-            failures, "Dependabot alerts are on", alerts.returncode == 0, alerts.stderr
-        )
+    # 204 when alerts are on, 404 when they're off.
+    alerts = run(
+        "gh", "api", f"repos/{repo}/vulnerability-alerts", check=False, capture=True
+    )
+    check(failures, "Dependabot alerts are on", alerts.returncode == 0, alerts.stderr)
 
     workflow_permissions = json.loads(
         run(
@@ -729,10 +719,7 @@ def verify(
 
     `zensical_ghpages` gates the Pages-specific check: GitHub Pages is only enabled
     (and `/pages` only returns anything) when the repo was created with
-    `zensical_target: GitHub Pages`. A copy at a release before gh-settings skips the
-    settings checks: that release relied on the Settings GitHub App, which the upgrade
-    guide has users remove, so check_post_update() checks them once
-    `mise run sync-repo-settings` has applied the updated file.
+    `zensical_target: GitHub Pages`.
 
     Raises:
         SystemExit: only if the repo itself can't be found; every other assertion
@@ -778,48 +765,13 @@ def verify(
     run("gh", "api", f"repos/{repo}/contents/.github/workflows", capture=True)
 
     # The copy's gh-settings task applies .github/settings.yml before create() returns.
-    if not uses_gh_settings(dest):
-        say(
-            "  [SKIP] settings.yml checks: this release applied it with the Settings "
-            "GitHub App; they run after the update, once sync-repo-settings applies it"
-        )
-        return
     report_settings_checks(
         repo,
         settings_homepage(dest),
         failures,
         zensical_ghpages=zensical_ghpages,
-        dependabot_alerts=turns_on_dependabot_alerts(dest),
         topics=settings_topics(dest),
     )
-
-
-def uses_gh_settings(dest: str) -> bool:
-    """Check whether a repo's .github/settings.yml is in gh-settings' format.
-
-    Releases before gh-settings wrote one for the Settings GitHub App instead; only
-    gh-settings' format has a `version: 1` line.
-
-    Returns:
-        True if gh-settings applies the file.
-
-    """
-    text = Path(dest, ".github", "settings.yml").read_text(encoding="utf-8")
-    return re.search(r"(?m)^version: 1$", text) is not None
-
-
-def turns_on_dependabot_alerts(dest: str) -> bool:
-    """Check whether a repo's release turns on Dependabot alerts.
-
-    Releases that do say so in .github/settings.yml's header, which the migration that
-    turns them on for an existing project also reads.
-
-    Returns:
-        True if the release turns on Dependabot alerts.
-
-    """
-    text = Path(dest, ".github", "settings.yml").read_text(encoding="utf-8")
-    return "vulnerability-alerts" in text
 
 
 def publishes_to_ghpages(dest: str) -> bool:
@@ -851,8 +803,8 @@ def settings_homepage(dest: str) -> str:
 def settings_topics(dest: str) -> list[str]:
     """Read the topics a repo's own .github/settings.yml sets.
 
-    Reading them, as settings_homepage() reads the homepage, keeps verify() right for
-    a repo copied at a release before settings.yml set any.
+    Reading them, as settings_homepage() reads the homepage, keeps verify() right for a
+    repo copied at any release, and for a Standard project, which sets none.
 
     Returns:
         The top-level `topics:` list, or [] if settings.yml sets none.
@@ -1007,17 +959,13 @@ def approve_pending_run(repo: str, branch: str, *, timeout: int = 60) -> None:
     )
 
 
-def monthly_maintenance_run(
-    repo: str, job: str, *, legacy: str = "", ref: str | None = None
-) -> int:
-    """Dispatch one of Monthly Maintenance's jobs alone, or the workflow it replaced.
+def monthly_maintenance_run(repo: str, job: str, *, ref: str | None = None) -> int:
+    """Dispatch one of Monthly Maintenance's jobs alone.
 
     Returns:
         The run's ID.
 
     """
-    if legacy:
-        return dispatch_workflow(repo, legacy, ref=ref)
     return dispatch_workflow(repo, MONTHLY_MAINTENANCE, inputs={"job": job}, ref=ref)
 
 
@@ -1027,12 +975,8 @@ def check_copier_update_check(
     *,
     expect_update_available: bool,
     ref: str | None = None,
-    legacy: bool = False,
 ) -> None:
     """Run Monthly Maintenance's Copier Update Check job and verify it ran correctly.
-
-    `legacy` runs the separate Copier Update Check workflow of a release before Monthly
-    Maintenance instead, as Repo B has until it's updated.
 
     Whether it detected a pending update is read from whether the "Notify if Update is
     Available" step ran (its own `if:` is gated on that) rather than by scraping log
@@ -1041,12 +985,7 @@ def check_copier_update_check(
     """
     on = f" on {ref}" if ref else ""
     step(f"Checking Maint (Auto): Monthly Maintenance's Copier Update Check{on}")
-    run_id = monthly_maintenance_run(
-        repo,
-        "copier_update_check",
-        legacy=LEGACY_COPIER_UPDATE_CHECK if legacy else "",
-        ref=ref,
-    )
+    run_id = monthly_maintenance_run(repo, "copier_update_check", ref=ref)
     conclusion = wait_for_run(repo, run_id)
     check(
         failures,
@@ -2287,14 +2226,13 @@ def check_post_update(repo: str, dest: str, failures: list[str]) -> None:
 
     run("git", "checkout", "main", cwd=dest)
     run("git", "pull", cwd=dest)
-    # The runbook has you run `mise run sync-repo-settings` once the update merges, as
-    # the upgrade guide does: copy tasks don't run on update.
+    # The runbook has you run `mise run sync-repo-settings` once the update merges,
+    # since copy tasks don't run on update.
     report_settings_checks(
         repo,
         settings_homepage(dest),
         failures,
         zensical_ghpages=publishes_to_ghpages(dest),
-        dependabot_alerts=turns_on_dependabot_alerts(dest),
         topics=settings_topics(dest),
     )
     push_post_update_branch(dest)
@@ -2599,14 +2537,11 @@ def main() -> None:
         )
     # Repo B is at the newest release, so main has no update; a branch recording
     # the commit before that release does.
-    legacy_b = not Path(dest_b, ".github", "workflows", MONTHLY_MAINTENANCE).exists()
-    check_copier_update_check(
-        repo_b, failures_b, expect_update_available=False, legacy=legacy_b
-    )
+    check_copier_update_check(repo_b, failures_b, expect_update_available=False)
     step("Pushing a branch that records an older template version")
     older = push_older_recorded_version(dest_b, args.source, old_ref)
     check_copier_update_check(
-        repo_b, failures_b, expect_update_available=True, ref=older, legacy=legacy_b
+        repo_b, failures_b, expect_update_available=True, ref=older
     )
     # The runbook as of main, which this run tests; latest is the last release's.
     runbook = docs_page_url(
