@@ -1925,6 +1925,7 @@
   <a href="https://knope.tech/">Knope</a>: each push to <code>main</code> updates a release PR, and merging it publishes the release; see <a href="../../maintaining/releasing/">Releasing</a></li>
 <li>A manually triggered prerelease (alpha, beta, or rc) workflow/pipeline</li>
 <li>Maintenance lines (<code>release/&lt;major&gt;.x</code> branches) that release fixes for an older major with their own release PR; see <a href="../../maintaining/branching/#maintenance-lines">Branching</a></li>
+<li>On GitHub, immutable releases: each published release's tag and assets are locked, and GitHub signs a release attestation that <code>gh release verify</code> checks; see <a href="../../maintaining/releasing/#verifying-a-release">Verifying a Release</a></li>
 <li>On GitHub, third-party actions are pinned to commit SHAs, and Renovate keeps those pins current</li>
 </ul>
 <h2 id="support-files">Support Files<a class="headerlink" href="#support-files" title="Permanent link">&para;</a></h2>

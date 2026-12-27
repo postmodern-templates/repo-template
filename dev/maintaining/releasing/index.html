@@ -885,6 +885,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#verifying-a-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Verifying a Release
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1453,6 +1464,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#verifying-a-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Verifying a Release
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1598,6 +1620,17 @@ from the line's own last release, so a line's fixes and <code>main</code>'s neve
   line's docs publish under the release's version and its major's alias (such as <code>1.x</code>),
   leaving <code>latest</code> on the newest release.</li>
 </ul>
+<h2 id="verifying-a-release">Verifying a Release<a class="headerlink" href="#verifying-a-release" title="Permanent link">&para;</a></h2>
+<p>On GitHub, <code>.github/settings.yml</code> turns on <a href="https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases">immutable
+releases</a>.
+Once a release is published, its tag can't move or be deleted and its assets can't change, and
+GitHub signs a release attestation recording the tag, commit, and assets. Its title and notes
+stay editable. Deleting a release frees its tag for deletion, but never for reuse. Immutability
+covers only releases published after it's turned on.</p>
+<p>To check the latest release against its attestation, run this in a clone:</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>gh<span class="w"> </span>release<span class="w"> </span>verify
+</span></code></pre></div>
+<p>Pass a tag, such as <code>gh release verify v1.2.0</code>, to check an older one.</p>
 
 
 

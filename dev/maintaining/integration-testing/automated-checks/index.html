@@ -1624,7 +1624,7 @@ prek hooks, so they reach the server-side check they test.</p>
 <td><code>verify()</code></td>
 </tr>
 <tr>
-<td><code>.github/settings.yml</code>'s description, homepage, topic, merge, label, ruleset, workflow, environment, Dependabot, and private vulnerability reporting settings are applied, and the ruleset doesn't require status checks on branch creation</td>
+<td><code>.github/settings.yml</code>'s description, homepage, topic, merge, label, ruleset, workflow, environment, Dependabot, private vulnerability reporting, and release immutability settings are applied, and the ruleset doesn't require status checks on branch creation</td>
 <td><code>report_settings_checks()</code></td>
 </tr>
 <tr>
@@ -1652,7 +1652,7 @@ prek hooks, so they reach the server-side check they test.</p>
 <td><code>check_noop_update()</code></td>
 </tr>
 <tr>
-<td>A docs-only merge releases nothing; a <code>feat:</code> merge opens a release PR; merging it creates a tag, a GitHub Release, and a Pages deploy of <code>latest</code></td>
+<td>A docs-only merge releases nothing; a <code>feat:</code> merge opens a release PR; merging it creates a tag, a GitHub Release with a valid attestation, and a Pages deploy of <code>latest</code></td>
 <td><code>check_release_flow()</code></td>
 </tr>
 <tr>
