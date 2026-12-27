@@ -593,8 +593,6 @@
       
         
       
-        
-      
     
     
     
@@ -781,33 +779,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../maintaining/upgrading-from-0x/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Upgrading from 0.x
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../maintaining/releasing/" class="md-nav__link">
         
   
@@ -859,7 +830,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -880,15 +851,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_8" id="__nav_4_8_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_7" id="__nav_4_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_8_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_4_8">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_7">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -1896,7 +1867,7 @@ whether your template will be extended in turn, and checklists for adding to it.
 <h2 id="extensible_template-yes-no"><code>extensible_template</code>: Yes / No<a class="headerlink" href="#extensible_template-yes-no" title="Permanent link">&para;</a></h2>
 <p>Asked only for <code>Template</code>: whether other Copier templates will be built from this one.</p>
 <ul>
-<li><strong>No</strong> (the default for a new copy) makes a leaf template. Its projects are always
+<li><strong>No</strong> (the default) makes a leaf template. Its projects are always
   Standard, so its copy of <code>template/</code> leaves out the template-only files (the child
   <code>copier.yml</code>, tests, scripts, and template docs) and has the <code>is_template</code>,
   <code>is_standard</code>, and <code>is_extensible</code> conditions folded out of the files it keeps. Its own
@@ -1905,9 +1876,9 @@ whether your template will be extended in turn, and checklists for adding to it.
 <li><strong>Yes</strong> makes an extensible template. It keeps the whole <code>template/</code>, so its projects
   can be templates too, as this template's are.</li>
 </ul>
-<p>An existing Template project is asked once on its next update, with yes preselected, which
-keeps its current behavior. Answering no then removes the template-only files from its
-<code>template/</code>. See <a href="../../maintaining/extending-the-template/#start-here-will-other-templates-build-on-yours">Extending This Template</a>.</p>
+<p>To change an extensible template into a leaf, update with
+<code>mise run copier-update -- --data extensible_template=false</code>, which removes the template-only
+files from its <code>template/</code>. See <a href="../../maintaining/extending-the-template/#start-here-will-other-templates-build-on-yours">Extending This Template</a>.</p>
 <h2 id="template_offers_azdo-yes-no"><code>template_offers_azdo</code>: Yes / No<a class="headerlink" href="#template_offers_azdo-yes-no" title="Permanent link">&para;</a></h2>
 <p>Asked only for <code>Template</code>, on the first copy: whether projects made from this template can use
 Azure DevOps.</p>
@@ -1931,7 +1902,7 @@ always does.</p>
 <li><strong>No</strong> leaves all of that out, for a repo that deploys or configures something instead of
   shipping it, such as one that runs a Helmfile against a cluster. An existing project that
   answers no loses its release tooling on that update; on Azure DevOps,
-  <code>mise run migrate-azdo-pipeline-names</code> then deletes the release pipeline's registration.</li>
+  delete the release pipeline's registration once the update merges.</li>
 </ul>
 <p>A template whose projects never release, such as one for deployment repos, can stop asking:
 in its <code>copier.yml</code>, set the question's <code>default: false</code> and <code>when: false</code>.</p>
@@ -2020,12 +1991,11 @@ Copier doesn't ask, and uses Platform Secrets.</p>
 the tools pinned in <code>mise.toml</code>, the actions and tasks in its workflows or pipelines, and, in a
 Template project, the pins under <code>template/</code>.</p>
 <ul>
-<li><strong>No</strong> (the default for a new copy) leaves them to template updates, which bring the same
+<li><strong>No</strong> (the default) leaves them to template updates, which bring the same
   bumps. Renovate's PRs for them would edit lines the parent also changes, so each one becomes
   a conflict in the next update. Renovate still updates the project's own dependencies,
   including any that share a name with a parent's but live in its own manifests.</li>
-<li><strong>Yes</strong> (the default for a project that existed before this question) keeps every pin
-  current between updates, at the cost of those conflicts.</li>
+<li><strong>Yes</strong> keeps every pin current between updates, at the cost of those conflicts.</li>
 </ul>
 
 

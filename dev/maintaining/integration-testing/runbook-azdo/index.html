@@ -595,8 +595,6 @@
       
         
       
-        
-      
     
     
     
@@ -783,33 +781,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../upgrading-from-0x/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Upgrading from 0.x
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../releasing/" class="md-nav__link">
         
   
@@ -863,7 +834,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_8" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" checked>
         
           
           <div class="md-nav__link md-nav__container">
@@ -884,15 +855,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_8" id="__nav_4_8_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_7" id="__nav_4_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_8_label" aria-expanded="true">
-            <label class="md-nav__title" for="__nav_4_8">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4_7">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -1566,8 +1537,6 @@
       
         
       
-        
-      
     
     
     
@@ -1695,11 +1664,8 @@ update.</p>
 <div class="language-sh highlight"><span class="filename">In Repo B&#x27;s clone</span><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>git<span class="w"> </span>switch<span class="w"> </span>main
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>git<span class="w"> </span>pull
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>git<span class="w"> </span>switch<span class="w"> </span>-C<span class="w"> </span>integration-test/copier-update
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>mise<span class="w"> </span>x<span class="w"> </span>--<span class="w"> </span>uvx<span class="w"> </span>--refresh<span class="w"> </span>--from<span class="w"> </span>copier@latest<span class="w"> </span>--with<span class="w"> </span>jinja2-shell-extension<span class="w"> </span>copier<span class="w"> </span>update<span class="w"> </span>--answers-file<span class="w"> </span>.config/copier-answers.yml<span class="w"> </span>--skip-answered<span class="w"> </span>--trust<span class="w"> </span>--vcs-ref<span class="o">=</span>HEAD
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>mise<span class="w"> </span>run<span class="w"> </span>copier-update<span class="w"> </span>--vcs-ref<span class="o">=</span>HEAD
 </span></code></pre></div>
-<p>This is the <a href="../../upgrading-from-0x/">upgrade guide</a>'s command, not Repo B's
-<code>copier-update</code> task: Repo B starts at a 0.x release, whose task runs a Copier older than
-this template's <code>_min_copier_version</code>.</p>
 </li>
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> The update finishes without an error or the warning "mise couldn't update its
@@ -1724,16 +1690,8 @@ this template's <code>_min_copier_version</code>.</p>
 request N" message instead of the PR title.</p>
 </li>
 <li class="task-list-item">
-<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Once the update's PR completes, repoint or delete any pipeline registrations it renamed
-  or merged:</p>
-<div class="language-sh highlight"><span class="filename">In Repo B&#x27;s clone</span><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>git<span class="w"> </span>switch<span class="w"> </span>main
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>git<span class="w"> </span>pull
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>mise<span class="w"> </span>run<span class="w"> </span>migrate-azdo-pipeline-names
-</span></code></pre></div>
-</li>
-<li class="task-list-item">
-<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Verify the update:</p>
-<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-verify-update-azdo
+<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Once the update's PR completes, verify the update:</p>
+<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-verify-update-azdo
 </span></code></pre></div>
 <p>It finds the newest run's Repo B, with its org and project, from its local clone, and every
 check prints <code>[PASS]</code>. See <a href="../automated-checks/#azure-devops">Automated Checks</a> for what it
@@ -1744,7 +1702,7 @@ checks.</p>
 <ul class="task-list">
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Delete the test repos and their pipelines, and confirm when it asks:</p>
-<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-cleanup-azdo
+<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-cleanup-azdo
 </span></code></pre></div>
 <p>It deletes every integration-test repo and pipeline in the project, and their local clones,
 including any left by a run that stopped partway.</p>

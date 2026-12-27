@@ -21,7 +21,7 @@
         <link rel="prev" href="../render-tests/">
       
       
-        <link rel="next" href="../upgrading-from-0x/">
+        <link rel="next" href="../releasing/">
       
       
         
@@ -595,8 +595,6 @@
       
         
       
-        
-      
     
     
     
@@ -843,33 +841,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../upgrading-from-0x/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Upgrading from 0.x
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../releasing/" class="md-nav__link">
         
   
@@ -921,7 +892,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -942,15 +913,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_8" id="__nav_4_8_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_7" id="__nav_4_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_8_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_4_8">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_7">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -1476,8 +1447,6 @@
       
         
       
-        
-      
     
     
     
@@ -1533,13 +1502,11 @@ major version, which can break the project. A project that answers no to <code>t
    ones that don't apply to your project. Each links to the upstream PR it came from.</li>
 <li>Commit and open a pull request as usual. The remaining changesets go into your
    <a href="../releasing/">next release</a> with your own commits.</li>
-<li>On Azure DevOps, if the update renamed, merged, or removed files under
-   <code>.azurepipelines/</code>, run <code>mise run migrate-azdo-pipeline-names</code> once the pull request has
-   merged to <code>main</code>. It repoints an existing registration at each new name, keeping its run
-   history and variables, and deletes the registrations of pipelines merged into another.
-   Wait for the merge: Azure DevOps reads pipeline YAML from <code>main</code>, so repointing earlier
-   breaks every run until the new files get there. It's safe to run when nothing needs
-   migrating.</li>
+<li>On Azure DevOps, if the update renamed or removed files under <code>.azurepipelines/</code>,
+   update the pipeline registrations to match once the pull request has merged to <code>main</code>:
+   Copier changes only files. Edit a renamed pipeline's YAML path in Azure DevOps instead of
+   recreating it, which would lose its run history and variables. Wait for the merge, since
+   Azure DevOps reads pipeline YAML from <code>main</code>.</li>
 </ol>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <p>If <code>copier update</code> fails while rendering your project's <em>old</em> template version (for example,
@@ -1614,13 +1581,13 @@ over the project:</p>
         
         
           
-          <a href="../upgrading-from-0x/" class="md-footer__link md-footer__link--next" aria-label="Next: Upgrading from 0.x">
+          <a href="../releasing/" class="md-footer__link md-footer__link--next" aria-label="Next: Releasing">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Upgrading from 0.x
+                Releasing
               </div>
             </div>
             <div class="md-footer__button md-icon">

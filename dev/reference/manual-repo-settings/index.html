@@ -593,8 +593,6 @@
       
         
       
-        
-      
     
     
     
@@ -781,33 +779,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../../maintaining/upgrading-from-0x/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-  Upgrading from 0.x
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-                
-              
-                
-                  
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../../maintaining/releasing/" class="md-nav__link">
         
   
@@ -859,7 +830,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -880,15 +851,15 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_8" id="__nav_4_8_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_7" id="__nav_4_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
         
-          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_8_label" aria-expanded="false">
-            <label class="md-nav__title" for="__nav_4_8">
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4_7">
               <span class="md-nav__icon md-icon"></span>
               
   
@@ -1855,7 +1826,7 @@ what <code>Create Repo</code> would otherwise configure.</p>
 <p>Push the generated files to <code>main</code> first, since Azure DevOps reads each pipeline's YAML from
 the repo. Then, under <strong>Pipelines &gt; New pipeline</strong> (<strong>Azure Repos Git</strong>, this repo, <strong>Existing
 Azure Pipelines YAML file</strong>), create each pipeline below with exactly this name, replacing
-<code>&lt;repo&gt;</code> with your repo's name. Other automation, such as <code>mise run migrate-azdo-pipeline-names</code>,
+<code>&lt;repo&gt;</code> with your repo's name. Other automation, such as <code>mise run provision-secrets</code>,
 finds pipelines by name:</p>
 <table>
 <thead>
