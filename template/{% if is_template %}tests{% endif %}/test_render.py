@@ -19,6 +19,7 @@ from conftest import (
     IS_LEAF,
     LINE_RELEASE_TAG,
     NEXT_MAJOR_TAG,
+    OFFERS_AZDO,
     PRERELEASE_TAG,
     RELEASE_FILES,
     RELEASE_TAG,
@@ -396,6 +397,81 @@ def test_update_reminds_to_sync_settings(prerelease_source, tmp_path):
         assert result.returncode == 0, f"copier update failed:\n{output}"  # noqa: S101
         assert (reminder in output) == expected, f"{tag}:\n{output}"  # noqa: S101
         _git_commit_all(dest, f"update to {tag}")
+
+
+@pytest.mark.skipif(
+    IS_LEAF or not OFFERS_AZDO,
+    reason="Only a template that offers both platforms has children that fold later.",
+)
+@pytest.mark.parametrize(
+    ("extensible", "offers_azdo", "renamed"),
+    [
+        (False, True, "{% if is_standard %}src{% endif %}/.keep"),
+        (
+            True,
+            False,
+            "{% if using_github %}.github{% endif %}/workflows/"
+            "maint-auto-monthlymaintenance.yml.jinja",
+        ),
+    ],
+    ids=["leaf", "github-only"],
+)
+def test_first_fold_removes_renamed_files(
+    prerelease_source, tmp_path, extensible, offers_azdo, renamed
+):
+    """Update a Template child to a leaf or GitHub-only across a parent rename.
+
+    The child's template/ still has the gates in its paths until the update folds
+    them, and copy-template-files removes each file the parent deleted under its
+    folded name. Folding first leaves no stale copy of the renamed file, so the
+    child's template/ matches a folded copy of the parent's.
+    """
+    source = tmp_path / "source"
+    # Not `git clone`, which would leave out _git_init_repo's commit identity.
+    _git_init_repo(source)
+    _git(["pull", "--quiet", "--tags", str(prerelease_source), "HEAD"], source)
+    old = source / "template" / renamed
+    old.rename(old.with_name("renamed-" + old.name))
+    _git_commit_all(source, "feat: rename a file")
+    _git(["tag", "v1.0.2"], source)
+
+    child = tmp_path / "child"
+    answers = _first_entry(project_type="Template", developer_platform="GitHub")
+    args = ["copier", "copy", "--trust", "--defaults", f"--vcs-ref={RELEASE_TAG}"]
+    for key, value in answers.items():
+        if key not in ("id", "_old_tag_overrides"):
+            args.extend(["-d", f"{key}={_answer_text(value)}"])
+    result = _run([*args, str(source), str(child)])
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert result.returncode == 0, result.stdout + result.stderr  # noqa: S101
+    _git_init_repo(child)
+    _git_commit_all(child, "initial copy")
+
+    result = _run(
+        [
+            "copier",
+            "update",
+            "--trust",
+            "--defaults",
+            "--vcs-ref=v1.0.2",
+            "-d",
+            f"extensible_template={extensible}",
+            "-d",
+            f"template_offers_azdo={offers_azdo}",
+            "-a",
+            ".config/copier-answers.yml",
+        ],
+        cwd=child,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr  # noqa: S101
+    expected = tmp_path / "folded-template"
+    _folded_template(
+        source / "template",
+        expected,
+        leaf=not extensible,
+        github_only=not offers_azdo,
+    )
+    assert _files(child / "template") == _files(expected)  # noqa: S101
 
 
 def test_update_from_own_history(prerelease_source, tmp_path):

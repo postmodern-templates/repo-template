@@ -971,7 +971,7 @@ _tasks:
   # fix folded out of their copy, the files already there included; see
   # fold_gates.py. copytree only adds and overwrites, so on update this also removes
   # the files the parent deleted or renamed since the previous version, which it reads
-  # from the answers file committed at HEAD.
+  # from the answers file committed at HEAD, under their folded names.
   - command:
       - "{{ _copier_python }}"
       - -c
@@ -1012,6 +1012,19 @@ _tasks:
             parts = [folder.fold(part, known) for part in path.split("/")]
             return None if any(p in ("", ".jinja") for p in parts) else "/".join(parts)
 
+        if folder and os.path.isdir("template"):
+            # A copy from before the template became a leaf, or stopped offering Azure
+            # DevOps, still has the gates; this project's own files under template/
+            # fold with the parent's. Folding first puts each file under the name the
+            # removal below looks for.
+            for root, dirs, names in os.walk("template"):
+                for name in [*dirs, *names]:
+                    if is_template_only(name):
+                        path = os.path.join(root, name)
+                        shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
+                dirs[:] = [x for x in dirs if not is_template_only(x)]
+            folder.fold_directory(pathlib.Path("template"), known)
+
         old = subprocess.run(
             ["git", "show", "HEAD:" + answers_file.replace("\\", "/")],
             capture_output=True, text=True,
@@ -1033,17 +1046,6 @@ _tasks:
                     while parent != "template" and os.path.isdir(parent) and not os.listdir(parent):
                         os.rmdir(parent)
                         parent = os.path.dirname(parent)
-        if folder and os.path.isdir("template"):
-            # A copy from before the template became a leaf, or stopped offering Azure
-            # DevOps, still has the gates; this project's own files under template/
-            # fold with the parent's.
-            for root, dirs, names in os.walk("template"):
-                for name in [*dirs, *names]:
-                    if is_template_only(name):
-                        path = os.path.join(root, name)
-                        shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
-                dirs[:] = [x for x in dirs if not is_template_only(x)]
-            folder.fold_directory(pathlib.Path("template"), known)
         # Fold in a staging copy, so the copy over template/ replaces the folded paths.
         with tempfile.TemporaryDirectory() as staging:
             copy = os.path.join(staging, "template")

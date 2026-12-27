@@ -395,7 +395,11 @@ def _assemble_release_lines_scratch_repo(repo_root: Path, dest: Path) -> None:
 
 
 # The tests that each take several times longer than any other.
-SLOWEST_TESTS = ("test_nested_template", "test_update_from_last_tag")
+SLOWEST_TESTS = (
+    "test_nested_template",
+    "test_update_from_last_tag",
+    "test_first_fold_removes_renamed_files",
+)
 
 
 def pytest_collection_modifyitems(items):
