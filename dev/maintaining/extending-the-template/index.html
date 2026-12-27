@@ -1837,7 +1837,11 @@ and <code>ruff format</code> prek hooks, <code>.config/ruff.toml</code>, and the
 <h3 id="adding-a-new-copier-question">Adding a new Copier question<a class="headerlink" href="#adding-a-new-copier-question" title="Permanent link">&para;</a></h3>
 <ol>
 <li>Add the question to <code>copier.yml</code>, with a <code>when:</code> or <code>validator:</code> if it's conditional or
-   constrained.</li>
+   constrained.
+   Put it in a region of your own, such as <code># region Helm Chart Questions</code>, right after
+   <code># endregion Core Questions</code>. Parent template updates change only the Core Questions
+   region, so they merge around yours. An extensible template has two copies of <code>copier.yml</code>,
+   in the root and in <code>template/</code>; add the question to both.</li>
 <li>Use each of its values in some <code>ANSWER_MATRIX</code> entry in <code>answer_matrix.py</code> (in each copy of
    the suite; see <a href="#template-level-tests">Template-level tests</a>), and add a
    combination each new <code>validator:</code> should reject to <code>INVALID_ANSWER_MATRIX</code>. <code>AGENTS.md</code>
