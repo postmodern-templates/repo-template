@@ -23,6 +23,7 @@ lists combinations the questions' validators must reject.
 | `test_leaf_fold_keeps_output` | A leaf template's folded `template/` renders the same Standard project as this template |
 | `test_github_only_fold_keeps_output` | A GitHub-only template's folded `template/` renders the same GitHub Standard project as this template |
 | `test_first_fold_removes_renamed_files` | A Template child updated to a leaf or GitHub-only template across a parent rename keeps no stale copy of the renamed file: its `template/` matches a folded copy of the parent's |
+| `test_fold_mixed_condition` | `fold_gates.py` folds a condition that mixes a gate it knows with a comparison, test, or filter, and the folded file renders as the original does |
 | `test_nested_template` | A Template child copies with its tasks, and a project copies from that child; a leaf child{% if covers_azdo %} and a GitHub-only child{% endif %} also get{% if not covers_azdo %}s{% endif %} folded gates and pass{% if not covers_azdo %}es{% endif %} {% if covers_azdo %}their{% else %}its{% endif %} own suite{% if covers_azdo %}, and a GitHub-only child's copier.yml and `template/` name GitHub alone{% endif %} |
 
 The structural checks, in `_check_all()`:

@@ -9,7 +9,8 @@ are always true and `using_azdo` and `covers_azdo` always false (GITHUB_ONLY).
 This rewrites every `{% if %}`/`{% elif %}` that tests a known name: a branch that
 can't render goes, a branch that always renders loses its tags, and a mixed
 condition keeps only the part that still varies: with LEAF, `covers_github and
-(is_template or is_public)` becomes `covers_github and is_public`. Path names fold
+(is_template or is_public)` becomes `covers_github and is_public`, and
+`is_template or provider == 'x'` becomes `provider == 'x'`. Path names fold
 the same way, and a path whose name folds to nothing goes. Rendering a folded file
 gives the same output as rendering the original, whitespace control included.
 
@@ -167,7 +168,143 @@ def _simplify(node: nodes.Node, known: dict[str, bool]) -> bool | nodes.Node:
     return node
 
 
+_COMPARISONS = {
+    "eq": "==",
+    "ne": "!=",
+    "gt": ">",
+    "gteq": ">=",
+    "lt": "<",
+    "lteq": "<=",
+    "in": "in",
+    "notin": "not in",
+}
+# Each binary operator's text and precedence level, as in Jinja's parser.
+_BINARY = {
+    nodes.Add: ("+", 5),
+    nodes.Sub: ("-", 5),
+    nodes.Mul: ("*", 7),
+    nodes.Div: ("/", 7),
+    nodes.FloorDiv: ("//", 7),
+    nodes.Mod: ("%", 7),
+    nodes.Pow: ("**", 8),
+}
+# Precedence levels, loosest first: a conditional expression, or, and, not, a
+# comparison, then the _BINARY levels with `~` at 6, then unary minus and plus,
+# filters and tests, and primaries.
+_LEVELS = {
+    nodes.CondExpr: 0,
+    nodes.Or: 1,
+    nodes.And: 2,
+    nodes.Not: 3,
+    nodes.Compare: 4,
+    nodes.Concat: 6,
+    nodes.Neg: 9,
+    nodes.Pos: 9,
+    nodes.Filter: 10,
+    nodes.Test: 10,
+}
+_PRIMARY = 11
+
+
+def _level(node: nodes.Node) -> int:
+    if type(node) in _BINARY:
+        return _BINARY[type(node)][1]
+    return _LEVELS.get(type(node), _PRIMARY)
+
+
+def _operand(node: nodes.Node, minimum: int) -> str:
+    """Write an operand, in parentheses unless it binds at least as tight as `minimum`.
+
+    Returns:
+        The source.
+
+    """
+    text = _write(node)
+    return text if _level(node) >= minimum else f"({text})"
+
+
+def _arguments(node: nodes.Call | nodes.Filter | nodes.Test) -> str:
+    return ", ".join(
+        [_write(a) for a in node.args]
+        + [f"{k.key}={_write(k.value)}" for k in node.kwargs]
+    )
+
+
+def _write(node: nodes.Node) -> str:  # noqa: C901, PLR0911
+    """Write an expression back as Jinja source.
+
+    Returns:
+        The source, with parentheses only where precedence needs them.
+
+    Raises:
+        ValueError: for an expression type this doesn't write.
+
+    """
+    if isinstance(node, nodes.Name):
+        return node.name
+    if isinstance(node, nodes.Const):
+        return repr(node.value)
+    if isinstance(node, (nodes.List, nodes.Tuple)):
+        items = ", ".join(_write(item) for item in node.items)
+        if isinstance(node, nodes.List):
+            return f"[{items}]"
+        return f"({items},)" if len(node.items) == 1 else f"({items})"
+    if isinstance(node, nodes.Dict):
+        pairs = (f"{_write(p.key)}: {_write(p.value)}" for p in node.items)
+        return "{" + ", ".join(pairs) + "}"
+    if isinstance(node, nodes.Getattr):
+        return f"{_operand(node.node, _PRIMARY)}.{node.attr}"
+    if isinstance(node, nodes.Getitem) and not isinstance(node.arg, nodes.Slice):
+        return f"{_operand(node.node, _PRIMARY)}[{_write(node.arg)}]"
+    if isinstance(node, nodes.Call) and not (node.dyn_args or node.dyn_kwargs):
+        return f"{_operand(node.node, _PRIMARY)}({_arguments(node)})"
+    if isinstance(node, (nodes.Filter, nodes.Test)) and not (
+        node.dyn_args or node.dyn_kwargs
+    ):
+        arguments = f"({_arguments(node)})" if node.args or node.kwargs else ""
+        word = "|" if isinstance(node, nodes.Filter) else " is "
+        return f"{_operand(node.node, 9)}{word}{node.name}{arguments}"
+    if isinstance(node, nodes.Compare):
+        return " ".join(
+            [_operand(node.expr, 5)]
+            + [f"{_COMPARISONS[o.op]} {_operand(o.expr, 5)}" for o in node.ops]
+        )
+    if isinstance(node, nodes.Concat):
+        return " ~ ".join(_operand(n, 7) for n in node.nodes)
+    if type(node) in _BINARY:
+        word, level = _BINARY[type(node)]
+        # Jinja's binary operators, ** among them, group left to right.
+        return f"{_operand(node.left, level)} {word} {_operand(node.right, level + 1)}"
+    if isinstance(node, (nodes.Neg, nodes.Pos)):
+        # A filter after unary minus applies to the negation, as in `-x|abs`.
+        sign = "-" if isinstance(node, nodes.Neg) else "+"
+        return sign + _operand(node.node, _PRIMARY)
+    if isinstance(node, nodes.Not):
+        return "not " + _operand(node.node, 3)
+    if isinstance(node, (nodes.And, nodes.Or)):
+        word, level = (" and ", 2) if isinstance(node, nodes.And) else (" or ", 1)
+        return _operand(node.left, level) + word + _operand(node.right, level + 1)
+    if isinstance(node, nodes.CondExpr) and node.expr2 is not None:
+        return (
+            f"{_operand(node.expr1, 1)} if {_operand(node.test, 1)} "
+            f"else {_operand(node.expr2, 0)}"
+        )
+    raise ValueError(f"can't write {node!r} back as a condition")
+
+
 def _emit(node: nodes.Node, parent: type | None = None) -> str:
+    """Write a folded condition back as Jinja source.
+
+    Each subexpression that tests no known name is written by _write, and must parse
+    back to the same expression.
+
+    Returns:
+        The source.
+
+    Raises:
+        ValueError: if a subexpression doesn't parse back to itself.
+
+    """
     if isinstance(node, nodes.Name):
         return node.name
     if isinstance(node, nodes.Not):
@@ -176,7 +313,14 @@ def _emit(node: nodes.Node, parent: type | None = None) -> str:
         word = " and " if isinstance(node, nodes.And) else " or "
         text = _emit(node.left, type(node)) + word + _emit(node.right, type(node))
         return text if parent in (None, type(node)) else f"({text})"
-    raise ValueError(f"can't write {node!r} back as a condition")
+    # Everything but a conditional expression binds tighter than not, and, and or,
+    # and an if tag reads one only in parentheses.
+    text = _write(node)
+    if isinstance(node, nodes.CondExpr):
+        text = f"({text})"
+    if _ENV.parse("{% if " + text + " %}{% endif %}").body[0].test != node:
+        raise ValueError(f"can't write {node!r} back as a condition")
+    return text
 
 
 def _condition(text: str, known: dict[str, bool]) -> bool | str | None:
