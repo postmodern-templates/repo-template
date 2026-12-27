@@ -63,3 +63,20 @@ from the line's own last release, so a line's fixes and `main`'s never mix. A li
 - On GitHub, the **Latest** badge stays on the newest release, and the
   line's docs publish under the release's version and its major's alias (such as `1.x`),
   leaving `latest` on the newest release.
+
+## Verifying a Release
+
+On GitHub, `.github/settings.yml` turns on [immutable
+releases](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases).
+Once a release is published, its tag can't move or be deleted and its assets can't change, and
+GitHub signs a release attestation recording the tag, commit, and assets. Its title and notes
+stay editable. Deleting a release frees its tag for deletion, but never for reuse. Immutability
+covers only releases published after it's turned on.
+
+To check the latest release against its attestation, run this in a clone:
+
+```sh
+gh release verify
+```
+
+Pass a tag, such as `gh release verify v1.2.0`, to check an older one.

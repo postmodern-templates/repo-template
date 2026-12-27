@@ -39,6 +39,14 @@
     - Enable **Allow auto-merge**
     - Enable **Automatically delete head branches**
 
+    ### Releases
+
+    (Only if `releases` is Yes.)
+
+    Under **Settings > General > Releases**, select **Enable release immutability**, which locks
+    each published release's tag and assets and has GitHub sign a release attestation; see
+    [Verifying a Release](../maintaining/releasing.md#verifying-a-release).
+
     ### Actions
 
     Under **Settings > Actions > General**, enable **Allow GitHub Actions to create and approve
