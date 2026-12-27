@@ -1502,6 +1502,10 @@ major version, which can break the project. A project that answers no to <code>t
    ones that don't apply to your project. Each links to the upstream PR it came from.</li>
 <li>Commit and open a pull request as usual. The remaining changesets go into your
    <a href="../releasing/">next release</a> with your own commits.</li>
+<li>On GitHub, if the update changed <code>.github/settings.yml</code>, run
+   <code>mise run sync-repo-settings</code> once the pull request has merged to <code>main</code>; the update's
+   closing message says when it did. Applying the file needs admin access to the repo; see
+   <a href="../../reference/manual-repo-settings/">Manual Repo Settings</a>.</li>
 <li>On Azure DevOps, if the update renamed or removed files under <code>.azurepipelines/</code>,
    update the pipeline registrations to match once the pull request has merged to <code>main</code>:
    Copier changes only files. Edit a renamed pipeline's YAML path in Azure DevOps instead of
