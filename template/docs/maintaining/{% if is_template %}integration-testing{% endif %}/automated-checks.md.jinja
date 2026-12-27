@@ -36,14 +36,14 @@ In `scripts/integration_test_github.py`.
 | Check | Function |
 | --- | --- |
 | Repo A is public, and GitHub Pages deploys from a workflow with no branch restriction | `verify()` |
-| `.github/settings.yml`'s description, homepage, topic, merge, label, ruleset, workflow, environment, Dependabot, and private vulnerability reporting settings are applied, and the ruleset doesn't require status checks on branch creation | `report_settings_checks()` |
+| `.github/settings.yml`'s description, homepage, topic, merge, label, ruleset, workflow, environment, Dependabot, private vulnerability reporting, and release immutability settings are applied, and the ruleset doesn't require status checks on branch creation | `report_settings_checks()` |
 | A bad PR title fails PR Validation, and branch protection blocks merging it | `check_bad_title_blocks_merge()` |
 | A failing test fails PR Validation, and branch protection blocks merging it | `check_failing_tests_block_merge()` |
 | PR Validation uploads `coverage.xml`, Codecov accepts it, and Codecov shows a report for the setup branch | `check_coverage_upload()` |
 | Every link in the setup checklist issue opens, and every image README.md embeds loads | `check_setup_links_and_images()` |
 | Copier Update Check reports no update on Repo A | `check_copier_update_check()` |
 | A `copier update` to the commit Repo A was copied at changes nothing | `check_noop_update()` |
-| A docs-only merge releases nothing; a `feat:` merge opens a release PR; merging it creates a tag, a GitHub Release, and a Pages deploy of `latest` | `check_release_flow()` |
+| A docs-only merge releases nothing; a `feat:` merge opens a release PR; merging it creates a tag, a GitHub Release with a valid attestation, and a Pages deploy of `latest` | `check_release_flow()` |
 | A docs merge deploys the site; its `dev` version shows the change, `latest` is the newest release, and the site root serves `latest` | `check_docs_publish()` |
 | Repo Health Check's link check passes, and its tool audit runs (an audit that reports advisories still passes) | `check_repo_health_check()` |
 | Abandoned Dependencies opens an issue for `pytest-runner`'s archived repository | `check_abandoned_dependencies()` |

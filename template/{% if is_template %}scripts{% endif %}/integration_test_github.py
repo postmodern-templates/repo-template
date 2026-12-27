@@ -605,12 +605,14 @@ def report_settings_checks(
     *,
     zensical_ghpages: bool,
     topics: list[str],
+    release_immutability: bool,
 ) -> None:
     """Report each part of .github/settings.yml the copy should have applied.
 
     Covers the description, homepage, topics, merge strategy, Actions settings, labels,
-    ruleset, and environments, and the Dependabot alerts and private vulnerability
-    reporting in `security`. verify() checks `pages`. The `github-pages` environment
+    ruleset, and environments, the Dependabot alerts and private vulnerability
+    reporting in `security`, and, when `release_immutability` says the file sets it,
+    immutable releases. verify() checks `pages`. The `github-pages` environment
     only exists when `zensical_ghpages` is true: settings.yml.jinja only declares it in
     that case. Also checks the ruleset's do_not_enforce_on_create, which a copy task
     sets alongside the file.
@@ -708,6 +710,23 @@ def report_settings_checks(
             reporting.stdout + reporting.stderr,
         )
 
+    if release_immutability:
+        immutable = run(
+            "gh",
+            "api",
+            f"repos/{repo}/immutable-releases",
+            "--jq",
+            ".enabled",
+            check=False,
+            capture=True,
+        )
+        check(
+            failures,
+            "immutable releases are on",
+            immutable.stdout.strip() == "true",
+            immutable.stdout + immutable.stderr,
+        )
+
     workflow_permissions = json.loads(
         run(
             "gh",
@@ -802,6 +821,7 @@ def verify(
         failures,
         zensical_ghpages=zensical_ghpages,
         topics=settings_topics(dest),
+        release_immutability=settings_release_immutability(dest),
     )
 
 
@@ -845,6 +865,20 @@ def settings_topics(dest: str) -> list[str]:
     text = Path(dest, ".github", "settings.yml").read_text(encoding="utf-8")
     match = re.search(r"(?m)^( *)topics:\n((?:\1  - .*\n?)+)", text)
     return re.findall(r"(?m)^\s+- (\S+)", match[2]) if match else []
+
+
+def settings_release_immutability(dest: str) -> bool:
+    """Read whether a repo's own .github/settings.yml turns on immutable releases.
+
+    Reading it, as settings_homepage() reads the homepage, keeps verify() right for a
+    repo copied at a release that predates the setting.
+
+    Returns:
+        True if settings.yml sets `release_immutability: true`.
+
+    """
+    text = Path(dest, ".github", "settings.yml").read_text(encoding="utf-8")
+    return re.search(r"(?m)^\s+release_immutability:\s*true\s*$", text) is not None
 
 
 def codecov_token() -> str:
@@ -1827,6 +1861,24 @@ def check_release_flow(repo: str, dest: str, failures: list[str]) -> None:
             "a GitHub Release exists for the new tag",
             release_view.returncode == 0,
         )
+        # Repo A's settings.yml turns on immutable releases, so GitHub signs an
+        # attestation for each release Knope publishes.
+        attestation = run(
+            "gh",
+            "release",
+            "verify",
+            sorted(new_tags)[-1],
+            "--repo",
+            repo,
+            check=False,
+            capture=True,
+        )
+        check(
+            failures,
+            "the new release has a valid attestation",
+            attestation.returncode == 0,
+            attestation.stderr,
+        )
 
         # Publish Release dispatches docs-auto-zensical.yml with the new tag (it
         # publishes the "latest" Pages docs alias): a release made with GITHUB_TOKEN
@@ -2266,6 +2318,7 @@ def check_post_update(repo: str, dest: str, failures: list[str]) -> None:
         failures,
         zensical_ghpages=publishes_to_ghpages(dest),
         topics=settings_topics(dest),
+        release_immutability=settings_release_immutability(dest),
     )
     push_post_update_branch(dest)
     # A run that stopped partway can leave the branch's PR open; reuse it.

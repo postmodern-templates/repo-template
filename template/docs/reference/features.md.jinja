@@ -151,6 +151,9 @@ Documentation is set up with [Zensical](https://zensical.org/), the successor to
   [Knope](https://knope.tech/): each push to `main` updates a release PR, and merging it publishes the release; see [Releasing](../maintaining/releasing.md)
 - A manually triggered prerelease (alpha, beta, or rc) {% if is_template and covers_azdo %}workflow/pipeline{% elif covers_github %}workflow{% else %}pipeline{% endif %}
 - Maintenance lines (`release/<major>.x` branches) that release fixes for an older major with their own release PR; see [Branching](../maintaining/branching.md#maintenance-lines)
+{%- if covers_github %}
+- {% if is_template %}On GitHub, immutable{% else %}Immutable{% endif %} releases: each published release's tag and assets are locked, and GitHub signs a release attestation that `gh release verify` checks; see [Verifying a Release](../maintaining/releasing.md#verifying-a-release)
+{%- endif %}
 {%- endif %}
 {%- if covers_github %}
 - {% if is_template %}On GitHub, third-party{% else %}Third-party{% endif %} actions are pinned to commit SHAs, and Renovate keeps those pins current

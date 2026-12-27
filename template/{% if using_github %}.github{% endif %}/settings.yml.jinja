@@ -29,6 +29,12 @@ spec:
     allow_merge_commit: false
     allow_rebase_merge: false
     auto_delete_head_branches: true
+{%- if releases %}
+
+  # Locks each published release's tag and assets, and has GitHub sign a release
+  # attestation that `gh release verify` checks. Available on every plan.
+  release_immutability: true
+{%- endif %}
 
   security:
     # Free on every plan and visibility; Renovate reads the alerts to open vulnerability

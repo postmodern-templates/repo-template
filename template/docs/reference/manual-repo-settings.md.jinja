@@ -41,6 +41,18 @@
       Commits checks{% if releases %} and release automation{% endif %} read
     - Enable **Allow auto-merge**
     - Enable **Automatically delete head branches**
+    {%- if is_template or releases %}
+
+    ### Releases
+    {%- if is_template %}
+
+    (Only if `releases` is Yes.)
+    {%- endif %}
+
+    Under **Settings > General > Releases**, select **Enable release immutability**, which locks
+    each published release's tag and assets and has GitHub sign a release attestation; see
+    [Verifying a Release](../maintaining/releasing.md#verifying-a-release).
+    {%- endif %}
 
     ### Actions
 
