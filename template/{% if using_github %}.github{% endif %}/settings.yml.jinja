@@ -108,9 +108,11 @@ spec:
         # gh-infra can't set do_not_enforce_on_create, so the copy sets it after the
         # first apply; later applies keep it.
         required_status_checks:
+{%- if covers_azdo %}
           # Matches Azure DevOps, where queue-on-source-update-only false requires
           # valid-duration 0 (recheck as soon as the target branch updates), so both
           # platforms are equally strict.
+{%- endif %}
           strict_required_status_checks_policy: true
           contexts:
             # The job id of test-auto-prvalidation.yml.jinja's "tests" job, which has no

@@ -558,8 +558,9 @@ def test_nested_template(update_source, tmp_path, extensible, offers_azdo):
     without the paths gated on is_template or is_extensible and with the project-type
     gates folded out, its copier.yml has no project-type questions or
     copy-template-files task, and its own copy of this suite passes. A child that
-    doesn't offer Azure DevOps gets it with the platform gates folded out, its
-    copier.yml asks nothing about Azure DevOps, and its own suite passes. Either way,
+    doesn't offer Azure DevOps gets it with the platform gates folded out, neither its
+    copier.yml nor its template/ outside the suite and scripts names Azure DevOps, and
+    its own suite passes. Either way,
     changing using_ruff's default in the child's copier.yml gives its projects Ruff.
     """
     source, _ = update_source
