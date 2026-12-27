@@ -1722,8 +1722,8 @@
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">GitHub</label><label for="__tabbed_1_2">Azure DevOps</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<p><a href="https://github.com/noirbizarre/gh-settings">gh-settings</a> applies the settings below, from
-the description through GitHub Pages, from the committed <code>.github/settings.yml</code>: repo setup
+<p><a href="https://github.com/babarot/gh-infra">gh-infra</a> applies the settings below, from the
+description through GitHub Pages, from the committed <code>.github/settings.yml</code>: repo setup
 runs it when the project is copied, and <code>mise run sync-repo-settings</code> reapplies the file after
 a change. A PR that changes the file gets it validated, and a PR Validation warning reminds
 you to run the task after merging. It uses your <code>gh auth login</code> credential, which needs admin
@@ -1792,6 +1792,9 @@ permissions</strong>.</p>
 </li>
 <li><strong>Require status checks to pass</strong>, with:<ul>
 <li>Require branches to be up to date before merging: on</li>
+<li>Do not require status checks on creation: on, so pushing a new protected
+  branch, such as a maintenance line, doesn't wait on a check its commit never ran.
+  gh-infra can't set this; see <a href="#settings-repo-setup-applies">Settings Repo Setup Applies</a>.</li>
 <li>Status check: <code>tests</code> (the job in <code>Test (Auto): PR Validation</code>)</li>
 </ul>
 </li>
@@ -1801,21 +1804,28 @@ permissions</strong>.</p>
   admins can use the "Merge without waiting for requirements to be met" button.</li>
 </ul>
 <h3 id="security-and-analysis">Security and Analysis<a class="headerlink" href="#security-and-analysis" title="Permanent link">&para;</a></h3>
-<p>(Public repos only; private repos need a paid GitHub Advanced Security license.)</p>
-<p>Under <strong>Settings &gt; Code security</strong>, enable <strong>Secret scanning</strong> and <strong>Push protection</strong>.</p>
+<p>Under <strong>Settings &gt; Advanced Security</strong>, enable <strong>Dependabot alerts</strong>, which Renovate reads to
+open vulnerability fix PRs. Leave <strong>Dependabot security updates</strong> off, since Renovate already
+opens those fixes. If the repo is public, also enable <strong>Private vulnerability reporting</strong>,
+<strong>Secret scanning</strong>, and <strong>Push protection</strong>; a private repo needs a paid GitHub Advanced
+Security license for secret scanning.</p>
 <h3 id="github-pages">GitHub Pages<a class="headerlink" href="#github-pages" title="Permanent link">&para;</a></h3>
 <p>(Only if <code>zensical_target</code> is <code>GitHub Pages</code>.)</p>
 <p>Set <strong>Settings &gt; Pages &gt; Source</strong> to <strong>GitHub Actions</strong>. Then, under <strong>Settings &gt;
 Environments</strong>, open (or create) <code>github-pages</code> and set <strong>Deployment branches and tags</strong> to
 <strong>No restriction</strong>, since release docs deploy from a tag.</p>
 <h3 id="settings-repo-setup-applies">Settings Repo Setup Applies<a class="headerlink" href="#settings-repo-setup-applies" title="Permanent link">&para;</a></h3>
-<p>gh-settings can't manage these, so <code>.github/settings.yml</code> doesn't cover them, and with
-<code>repo_setup_actions: None</code> the copy doesn't apply them. Under <strong>Settings &gt; Advanced
-Security</strong>, enable <strong>Dependabot alerts</strong>, which Renovate reads to open vulnerability fix PRs.
-Leave <strong>Dependabot security updates</strong> off, since Renovate already opens those fixes. If the
-repo is public, also enable CodeQL's default setup and private vulnerability reporting there.</p>
+<p>gh-infra can't manage these, so <code>.github/settings.yml</code> doesn't cover them, and with
+<code>repo_setup_actions: None</code> the copy doesn't apply them:</p>
+<ul>
+<li>In the <code>default-branch-protection</code> ruleset, under <strong>Require status checks to pass</strong>, turn
+  on <strong>Do not require status checks on creation</strong>. Later applies of <code>.github/settings.yml</code>
+  keep it.</li>
+<li>If the repo is public, enable CodeQL's default setup under <strong>Settings &gt; Advanced
+  Security</strong>.</li>
+</ul>
 <h3 id="settings-only-the-ui-applies">Settings Only the UI Applies<a class="headerlink" href="#settings-only-the-ui-applies" title="Permanent link">&para;</a></h3>
-<p>Neither gh-settings nor GitHub's API can set these, so every project, however it was set up,
+<p>Neither gh-infra nor GitHub's API can set these, so every project, however it was set up,
 sets them by hand. In <strong>Settings &gt; Advanced Security &gt; Dependabot</strong>, turn on <strong>Malware
 alerts</strong>, so GitHub warns when a dependency is a known malicious package.</p>
 </div>
