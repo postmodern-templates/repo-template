@@ -1599,7 +1599,7 @@ lists combinations the questions' validators must reject.</p>
 </tr>
 <tr>
 <td><code>test_nested_template</code></td>
-<td>A Template child copies with its tasks, and a project copies from that child; a leaf child and a GitHub-only child also get folded gates and pass their own suite</td>
+<td>A Template child copies with its tasks, and a project copies from that child; a leaf child and a GitHub-only child also get folded gates and pass their own suite, and a GitHub-only child's copier.yml and <code>template/</code> name GitHub alone</td>
 </tr>
 </tbody>
 </table>
@@ -1666,7 +1666,7 @@ lists combinations the questions' validators must reject.</p>
 </tr>
 <tr>
 <td><code>test_github_only_template_omits_azdo</code></td>
-<td>A template whose projects are always on GitHub (<code>template_offers_azdo: false</code>) documents GitHub alone in its README and docs</td>
+<td>A template whose projects are always on GitHub (<code>template_offers_azdo: false</code>) names GitHub alone in its README, docs, and copier.yml</td>
 </tr>
 <tr>
 <td><code>test_python_lint_clean</code></td>
