@@ -24,6 +24,10 @@ To pull in its latest changes:
    ones that don't apply to your project. Each links to the upstream PR it came from.
 1. Commit and open a pull request as usual. The remaining changesets go into your
    [next release](releasing.md) with your own commits.
+1. On GitHub, if the update changed `.github/settings.yml`, run
+   `mise run sync-repo-settings` once the pull request has merged to `main`; the update's
+   closing message says when it did. Applying the file needs admin access to the repo; see
+   [Manual Repo Settings](../reference/manual-repo-settings.md).
 1. On Azure DevOps, if the update renamed or removed files under `.azurepipelines/`,
    update the pipeline registrations to match once the pull request has merged to `main`:
    Copier changes only files. Edit a renamed pipeline's YAML path in Azure DevOps instead of
