@@ -10,7 +10,7 @@ extensible_template: true
 github_org: postmodern-templates
 github_username: natescherer
 license: MIT
-lifecycle: Pre-Alpha
+lifecycle: Stable
 project_description: A Copier template to create a repo with the hard/boring stuff
     automated, so you can get back to coding.
 project_initialized: true
