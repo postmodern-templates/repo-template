@@ -209,7 +209,7 @@ the working tree, so to include uncommitted edits, render from a plain-directory
 
 If `copier update` can't render an old baseline (for example, the old version needs a Jinja
 extension or `invoke` task that no longer exists), update once with that version's extensions
-installed and `--skip-tasks`, as the Upgrading from 0.x guide shows. Use
+installed and `--skip-tasks`. Use
 `copier copy --overwrite --data-file <answers without _ keys> --vcs-ref=HEAD <source> .` only as
 a last resort: it overwrites local edits, so diff every changed file against `HEAD` before
 staging.

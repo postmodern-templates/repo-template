@@ -72,7 +72,7 @@ whether your template will be extended in turn, and checklists for adding to it.
 
 Asked only for `Template`: whether other Copier templates will be built from this one.
 
-- **No** (the default for a new copy) makes a leaf template. Its projects are always
+- **No** (the default) makes a leaf template. Its projects are always
   Standard, so its copy of `template/` leaves out the template-only files (the child
   `copier.yml`, tests, scripts, and template docs) and has the `is_template`,
   `is_standard`, and `is_extensible` conditions folded out of the files it keeps. Its own
@@ -81,9 +81,9 @@ Asked only for `Template`: whether other Copier templates will be built from thi
 - **Yes** makes an extensible template. It keeps the whole `template/`, so its projects
   can be templates too, as this template's are.
 
-An existing Template project is asked once on its next update, with yes preselected, which
-keeps its current behavior. Answering no then removes the template-only files from its
-`template/`. See [Extending This Template](../maintaining/extending-the-template.md#start-here-will-other-templates-build-on-yours).
+To change an extensible template into a leaf, update with
+`mise run copier-update -- --data extensible_template=false`, which removes the template-only
+files from its `template/`. See [Extending This Template](../maintaining/extending-the-template.md#start-here-will-other-templates-build-on-yours).
 
 ## `template_offers_azdo`: Yes / No
 
@@ -111,7 +111,7 @@ always does.
 - **No** leaves all of that out, for a repo that deploys or configures something instead of
   shipping it, such as one that runs a Helmfile against a cluster. An existing project that
   answers no loses its release tooling on that update; on Azure DevOps,
-  `mise run migrate-azdo-pipeline-names` then deletes the release pipeline's registration.
+  delete the release pipeline's registration once the update merges.
 
 A template whose projects never release, such as one for deployment repos, can stop asking:
 in its `copier.yml`, set the question's `default: false` and `when: false`.
@@ -215,9 +215,8 @@ Whether Renovate opens PRs for the dependencies a project inherits from its pare
 the tools pinned in `mise.toml`, the actions and tasks in its workflows or pipelines, and, in a
 Template project, the pins under `template/`.
 
-- **No** (the default for a new copy) leaves them to template updates, which bring the same
+- **No** (the default) leaves them to template updates, which bring the same
   bumps. Renovate's PRs for them would edit lines the parent also changes, so each one becomes
   a conflict in the next update. Renovate still updates the project's own dependencies,
   including any that share a name with a parent's but live in its own manifests.
-- **Yes** (the default for a project that existed before this question) keeps every pin
-  current between updates, at the cost of those conflicts.
+- **Yes** keeps every pin current between updates, at the cost of those conflicts.

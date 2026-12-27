@@ -32,13 +32,11 @@ To pull in its latest changes:
 1. Commit and open a pull request as usual.
 {%- endif %}
 {%- if covers_azdo %}
-1. {% if is_template %}On Azure DevOps, if{% else %}If{% endif %} the update renamed, merged, or removed files under
-   `.azurepipelines/`, run `mise run migrate-azdo-pipeline-names` once the pull request has
-   merged to `main`. It repoints an existing registration at each new name, keeping its run
-   history and variables, and deletes the registrations of pipelines merged into another.
-   Wait for the merge: Azure DevOps reads pipeline YAML from `main`, so repointing earlier
-   breaks every run until the new files get there. It's safe to run when nothing needs
-   migrating.
+1. {% if is_template %}On Azure DevOps, if{% else %}If{% endif %} the update renamed or removed files under `.azurepipelines/`,
+   update the pipeline registrations to match once the pull request has merged to `main`:
+   Copier changes only files. Edit a renamed pipeline's YAML path in Azure DevOps instead of
+   recreating it, which would lose its run history and variables. Wait for the merge, since
+   Azure DevOps reads pipeline YAML from `main`.
 {%- endif %}
 
 ## Troubleshooting

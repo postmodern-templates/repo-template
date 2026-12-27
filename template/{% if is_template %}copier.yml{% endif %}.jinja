@@ -90,213 +90,6 @@ parent_template_docs_suffix:
 # own version numbers, so a gate set for this template's releases would misfire for
 # its descendants. Each one runs on every update instead, so it must be safe to rerun.
 _migrations:
-  # region Backfill Legacy Version Into knope-current-version.json (all versions)
-  # v0.8.0 replaced release-please (GitHub) and commitizen (Azure DevOps) with Knope,
-  # which tracks the version in knope-current-version.json. Those tools, and the
-  # commit-and-tag-version before them, all tagged releases `vX.Y.Z` as Knope does, so
-  # the latest such tag is the real version. A project receives the file with a "0.0.0"
-  # placeholder, and this overwrites only that placeholder. The same command runs as a
-  # copy task (see _tasks) for an existing project with release tags already in place.
-  - command: &seed_version_from_tag
-      - "{{ _copier_python }}"
-      - -c
-      - |
-        import json
-        import re
-        import subprocess
-        import sys
-        from pathlib import Path
-
-        version_file = Path(".config/knope-current-version.json")
-        if version_file.is_file():
-            try:
-                current = json.loads(
-                    version_file.read_text(encoding="utf-8")
-                ).get("version")
-            except (json.JSONDecodeError, OSError):
-                current = None
-            if current != "0.0.0":
-                sys.exit(0)
-
-        result = subprocess.run(
-            ["git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*"],
-            capture_output=True, text=True, check=False,
-        )
-        tag = result.stdout.strip()
-        if result.returncode != 0 or not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
-            sys.exit(0)
-        version = tag[1:]
-
-        version_file.parent.mkdir(exist_ok=True)
-        version_file.write_text(
-            json.dumps(
-                {
-                    "_comment": "Managed by Knope; do not edit manually.",
-                    "version": version,
-                },
-                indent=2,
-            )
-            + "\n",
-            encoding="utf-8",
-            newline="\n",
-        )
-        print(f"Seeded knope-current-version.json with {version!r} from the latest release tag.")
-    when: "{{ _stage == 'after' and releases }}"
-  # endregion Backfill Legacy Version Into knope-current-version.json (all versions)
-
-  # region Knope Changelog Reformatter (all versions)
-  # release-please wrote CHANGELOG.md headings as `## [X.Y.Z](url) (date)`, which
-  # Knope can't parse: without a heading it recognizes, it appends new releases at the
-  # end of the file. This rewrites them as `## X.Y.Z (date)`. A heading already in that
-  # form doesn't match, so rerunning it changes nothing.
-  - command:
-      - "{{ _copier_python }}"
-      - -c
-      - |
-        import re
-        from pathlib import Path
-
-        path = Path("CHANGELOG.md")
-        if path.is_file():
-            with path.open(encoding="utf-8", newline="") as f:
-                content = f.read()
-            new_content, count = re.subn(
-                r"^## \[(\d+\.\d+\.\d+)\]\([^)]+\) (\(\d{4}-\d{2}-\d{2}\))$",
-                r"## \1 \2",
-                content,
-                flags=re.MULTILINE,
-            )
-            if count:
-                path.write_text(new_content, encoding="utf-8", newline="")
-                print(f"Reformatted {count} changelog heading(s) for Knope.")
-    when: "{{ _stage == 'after' and releases }}"
-  # endregion Knope Changelog Reformatter (all versions)
-
-  # region Reminder to Remove REPO_MAINTENANCE_PAT (all versions)
-  # v0.8.2 dropped REPO_MAINTENANCE_PAT: the GitHub workflows that used it run as the
-  # default GITHUB_TOKEN, at the cost of a manual approval for each bot-authored push.
-  # A project updating past v0.8.2 may still have the secret set. This checks with
-  # `gh secret list` and prints a reminder only when it's there, and exits quietly
-  # without `gh`, so the update and the changeset generator after it still run.
-  - command:
-      - "{{ _copier_python }}"
-      - -c
-      - |
-        import shutil, subprocess, sys
-
-        if not shutil.which("gh"):
-            sys.exit(0)
-        try:
-            result = subprocess.run(
-                ["gh", "secret", "list", "--json", "name"],
-                capture_output=True, text=True, check=False,
-            )
-        except OSError:
-            sys.exit(0)
-        if result.returncode == 0 and '"REPO_MAINTENANCE_PAT"' in result.stdout:
-            print(
-                "REPO_MAINTENANCE_PAT is no longer used by this template's GitHub "
-                "workflows. Delete it from Settings > Secrets and variables > "
-                "Actions, and revoke the token itself at "
-                "https://github.com/settings/tokens if you're not using it "
-                "elsewhere. See {{ parent_template_docs_url }}maintaining/upgrading-from-0x{{ parent_template_docs_suffix }} "
-                "for what changed."
-            )
-    when: "{{ _stage == 'after' and using_github }}"
-  # endregion Reminder to Remove REPO_MAINTENANCE_PAT (all versions)
-
-  # region Turn On Dependabot Alerts (once)
-  # Dependabot alerts are free on every plan, and Renovate reads them to open
-  # vulnerability fix PRs. Creating the repo turns them on (see _tasks); this does the
-  # same for a project created before that. It acts only while the last commit's
-  # .github/settings.yml lacks the header line naming the vulnerability-alerts endpoint,
-  # which the update adds, so it runs once, and a project that turns alerts off
-  # afterwards stays that way. It runs after the update, since Copier renders a
-  # before-stage `when:` without the answers; Copier won't update a dirty repo and
-  # doesn't commit, so the last commit is the project before this update. Without `gh`,
-  # or when the call fails, it prints how to turn them on by hand, so the update still
-  # runs.
-  - command:
-      - "{{ _copier_python }}"
-      - -c
-      - |
-        import shutil, subprocess, sys
-
-        old = subprocess.run(
-            ["git", "show", "HEAD:./.github/settings.yml"],
-            capture_output=True, text=True, encoding="utf-8", check=False,
-        )
-        if old.returncode != 0 or "vulnerability-alerts" in old.stdout:
-            sys.exit(0)
-        manual = (
-            "Settings > Advanced Security > Dependabot alerts, or "
-            "`gh api repos/{owner}/{repo}/vulnerability-alerts -X PUT`"
-        )
-        why = "which Renovate reads to open vulnerability fix PRs"
-        gh = shutil.which("gh")
-        if not gh:
-            print(f"Turn on Dependabot alerts, {why}: {manual}.")
-            sys.exit(0)
-        try:
-            result = subprocess.run(
-                [gh, "api", "repos/{owner}/{repo}/vulnerability-alerts", "-X", "PUT"],
-                capture_output=True, text=True, check=False,
-            )
-        except OSError as error:
-            result = subprocess.CompletedProcess([], 1, "", str(error))
-        if result.returncode == 0:
-            print(f"Turned on Dependabot alerts, {why}.")
-        else:
-            print(
-                f"Couldn't turn on Dependabot alerts ({result.stderr.strip()}). "
-                f"Turn them on by hand: {manual}."
-            )
-    when: "{{ _stage == 'after' and using_github }}"
-  # endregion Turn On Dependabot Alerts (once)
-
-  # region Add Template Topics (once)
-  # A Template project's .github/settings.yml lists the topics that mark it as a Copier
-  # template, and creating the repo applies them; this does the same for a project
-  # created before that. It acts only while the last commit's settings.yml has no
-  # top-level `topics:` list, which the update adds, so it runs once, and a topic removed
-  # afterwards stays removed. It runs after the update for the reason Turn On Dependabot
-  # Alerts does. `gh repo edit --add-topic` keeps the repo's other topics. Without `gh`,
-  # or when the call fails, it prints how to add them by hand, so the update still runs.
-  - command:
-      - "{{ _copier_python }}"
-      - -c
-      - |
-        import re, shutil, subprocess, sys
-
-        old = subprocess.run(
-            ["git", "show", "HEAD:./.github/settings.yml"],
-            capture_output=True, text=True, encoding="utf-8", check=False,
-        )
-        if old.returncode != 0 or re.search(r"(?m)^topics:", old.stdout):
-            sys.exit(0)
-        topics = "ci-cd,copier-template,template"
-        manual = f"`gh repo edit --add-topic {topics}`, or the gear icon beside About"
-        gh = shutil.which("gh")
-        if not gh:
-            print(f"Add the topics that mark this repo as a Copier template: {manual}.")
-            sys.exit(0)
-        try:
-            result = subprocess.run(
-                [gh, "repo", "edit", "--add-topic", topics],
-                capture_output=True, text=True, check=False,
-            )
-        except OSError as error:
-            result = subprocess.CompletedProcess([], 1, "", str(error))
-        if result.returncode == 0:
-            print(f"Added the topics that mark this repo as a Copier template: {topics}.")
-        else:
-            print(
-                f"Couldn't add this repo's topics ({result.stderr.strip()}). "
-                f"Add them by hand: {manual}."
-            )
-    when: "{{ _stage == 'after' and using_github and is_template }}"
-  # endregion Add Template Topics (once)
-
   # region Upstream Change to Changeset Generator (all versions)
   # Writes a changeset for each relevant upstream change, so it reaches this project's
   # changelog instead of disappearing into a "chore: apply parent template" commit. It
@@ -738,14 +531,12 @@ project_type:
     - Template
   default: Standard
 
-# Defaults to no on a new copy (most templates are leaf templates) and to yes for an
-# existing Template project, which was extensible before this question existed. No
-# `ask:` yet, so every existing Template project answers it once on its next update.
+# Defaults to no, since most templates are leaf templates.
 extensible_template:
   type: bool
   help: |-
     Will other Copier templates be built from this one? No makes a leaf template, whose projects are always Standard; yes makes an extensible template.
-  default: "{{ project_initialized | default(false) }}"
+  default: false
   when: "{{ project_type == 'Template' }}"
 {%- endraw %}
 {%- if covers_azdo %}
@@ -910,14 +701,11 @@ secrets_store:
   default: Platform Secrets
   when: "{{ developer_platform == 'Azure DevOps' or template_update_alerts or code_coverage }}"
 
-# Defaults to no on a new copy and to yes for an existing project, which got these PRs
-# before this question existed, so every existing project answers it once on its next
-# update.
 renovate_parent_dependencies:
   type: bool
   help: |-
     Should Renovate open PRs for the dependencies this project inherits from its parent template? No leaves them to template updates, which bring the same bumps without conflicting with them; yes keeps every pin current between updates.
-  default: "{{ project_initialized | default(false) }}"
+  default: false
 # endregion Questions
 
 # region Post-Question Computed Values
@@ -1235,9 +1023,51 @@ copyright_year:
 # region Tasks
 _tasks:
   # For an existing project, seeds knope-current-version.json from its latest vX.Y.Z
-  # tag (the backfill migration shares this command), so the first release continues
-  # from there instead of from 0.0.0.
-  - command: *seed_version_from_tag
+  # tag, so the first release continues from there instead of from 0.0.0.
+  - command:
+      - "{{ _copier_python }}"
+      - -c
+      - |
+        import json
+        import re
+        import subprocess
+        import sys
+        from pathlib import Path
+
+        version_file = Path(".config/knope-current-version.json")
+        if version_file.is_file():
+            try:
+                current = json.loads(
+                    version_file.read_text(encoding="utf-8")
+                ).get("version")
+            except (json.JSONDecodeError, OSError):
+                current = None
+            if current != "0.0.0":
+                sys.exit(0)
+
+        result = subprocess.run(
+            ["git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*"],
+            capture_output=True, text=True, check=False,
+        )
+        tag = result.stdout.strip()
+        if result.returncode != 0 or not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+            sys.exit(0)
+        version = tag[1:]
+
+        version_file.parent.mkdir(exist_ok=True)
+        version_file.write_text(
+            json.dumps(
+                {
+                    "_comment": "Managed by Knope; do not edit manually.",
+                    "version": version,
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        print(f"Seeded knope-current-version.json with {version!r} from the latest release tag.")
     when: "{{ _copier_operation == 'copy' and releases }}"
 {%- endraw %}
 {%- if is_extensible %}
@@ -1589,8 +1419,7 @@ _tasks:
 
   # Turns on the dependency graph and Dependabot alerts, free on every plan and
   # visibility; Renovate reads the alerts to open vulnerability fix PRs. gh-settings has
-  # no field for them. The Turn On Dependabot Alerts migration does the same for a
-  # project created before this task existed.
+  # no field for them.
   - command: gh api repos/{{ github_repo_owner }}/{{ repo_name }}/vulnerability-alerts -X PUT
     when: *when_copy_set_repo_settings_github
 

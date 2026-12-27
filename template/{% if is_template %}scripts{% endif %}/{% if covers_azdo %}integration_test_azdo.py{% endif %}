@@ -102,42 +102,11 @@ PIPELINE_DISPLAY_NAMES = (
 MONTHLY_MAINTENANCE = "Maint (Auto) - Monthly Maintenance"
 RELEASE = "Release (Auto) - Prepare & Publish Release"
 
-# The pipelines of a release before Monthly Maintenance merged the three Maint
-# pipelines, Release took over Create Prerelease, and Docs was renamed to match
-# GitHub's. Repo B starts at the last release, so it has these until you update it and
-# run `mise run migrate-azdo-pipeline-names`. Remove once the last release has Monthly
-# Maintenance.
-LEGACY_PIPELINE_DISPLAY_NAMES = (
-    "Maint (Auto) - Copier Update Check",
-    "Maint (Auto) - Repo Health Check",
-    "Maint (Auto) - Renovate",
-    "Docs (Auto) - Zensical Build & Publish",
-    "Test (Auto) - PR Validation",
-    "Release (Auto) - Prepare & Publish Release",
-    "Release (Manual) - Create Prerelease",
-)
-
-# Every pipeline, current or legacy, whose notifications need APPRISE_URL.
+# Every pipeline whose notifications need APPRISE_URL.
 APPRISE_PIPELINES = {
     MONTHLY_MAINTENANCE,
     "Docs (Auto) - Zensical Build & Commit",
-    "Docs (Auto) - Zensical Build & Publish",
-    "Maint (Auto) - Copier Update Check",
-    "Maint (Auto) - Renovate",
 }
-
-
-def pipeline_display_names(dest: str) -> tuple[str, ...]:
-    """Return the pipelines a clone's own .azurepipelines/ calls for, current or legacy.
-
-    Returns:
-        PIPELINE_DISPLAY_NAMES, or LEGACY_PIPELINE_DISPLAY_NAMES for a clone without
-        Monthly Maintenance.
-
-    """
-    current = Path(dest, ".azurepipelines", "maint-auto-monthlymaintenance.yml")
-    return PIPELINE_DISPLAY_NAMES if current.exists() else LEGACY_PIPELINE_DISPLAY_NAMES
-
 
 SCRATCH_FILE_CONTENT = "# Integration Test Scratch File\n\nSafe to ignore or delete.\n"
 
@@ -675,8 +644,6 @@ def verify(
     org_url: str,
     project: str,
     failures: list[str],
-    *,
-    names: tuple[str, ...] = PIPELINE_DISPLAY_NAMES,
 ) -> list[dict]:
     """Assert the created repo, its pipelines, and its PR-validation policy exist.
 
@@ -724,7 +691,7 @@ def verify(
         or "[]"
     )
     pipeline_names = {p["name"] for p in pipelines}
-    expected = {f"[{repo_name}] {name}" for name in names}
+    expected = {f"[{repo_name}] {name}" for name in PIPELINE_DISPLAY_NAMES}
     check(
         failures,
         "every expected pipeline is registered",
@@ -985,8 +952,6 @@ def provision_test_secrets(
     project: str,
     repo_name: str,
     github_token: str,
-    *,
-    names: tuple[str, ...] = PIPELINE_DISPLAY_NAMES,
 ) -> None:
     """Set APPRISE_URL and GITHUB_COM_TOKEN on every pipeline that uses them.
 
@@ -998,7 +963,7 @@ def provision_test_secrets(
     The token goes through az's AZURE_DEVOPS_EXT_PIPELINE_VAR_* environment variable,
     never the command line, so it's never echoed.
     """
-    for pipeline in (name for name in names if name in APPRISE_PIPELINES):
+    for pipeline in APPRISE_PIPELINES:
         run(
             "az",
             "pipelines",
@@ -1019,7 +984,7 @@ def provision_test_secrets(
             "--project",
             project,
         )
-    for pipeline in names:
+    for pipeline in PIPELINE_DISPLAY_NAMES:
         run(
             "az", "pipelines", "variable", "create",
             "--name", "GITHUB_COM_TOKEN",
@@ -1038,25 +1003,19 @@ def start_monthly_maintenance_job(
     repo_name: str,
     job: str,
     *,
-    names: tuple[str, ...] = PIPELINE_DISPLAY_NAMES,
-    legacy: str = "",
     branch: str | None = None,
 ) -> str:
-    """Start one Monthly Maintenance job alone, or the legacy pipeline it replaced.
+    """Start one of Monthly Maintenance's jobs alone.
 
     Returns:
         The run's ID.
 
     """
-    if MONTHLY_MAINTENANCE in names:
-        pipeline, parameters = MONTHLY_MAINTENANCE, {"job": job}
-    else:
-        pipeline, parameters = legacy, None
     return dispatch_pipeline(
         org_url,
         project,
-        f"[{repo_name}] {pipeline}",
-        parameters=parameters,
+        f"[{repo_name}] {MONTHLY_MAINTENANCE}",
+        parameters={"job": job},
         branch=branch,
     )
 
@@ -1067,8 +1026,6 @@ def run_monthly_maintenance_job(
     repo_name: str,
     job: str,
     *,
-    names: tuple[str, ...] = PIPELINE_DISPLAY_NAMES,
-    legacy: str = "",
     branch: str | None = None,
 ) -> str:
     """Run one of Monthly Maintenance's jobs alone, as start_monthly_maintenance_job().
@@ -1078,7 +1035,7 @@ def run_monthly_maintenance_job(
 
     """
     run_id = start_monthly_maintenance_job(
-        org_url, project, repo_name, job, names=names, legacy=legacy, branch=branch
+        org_url, project, repo_name, job, branch=branch
     )
     return wait_for_pipeline_run(org_url, project, run_id)
 
@@ -1090,7 +1047,6 @@ def check_copier_update_check(
     failures: list[str],
     *,
     expect_update_available: bool,
-    names: tuple[str, ...] = PIPELINE_DISPLAY_NAMES,
     branch: str | None = None,
 ) -> None:
     """Run Monthly Maintenance's Copier Update Check job and verify what it reported.
@@ -1106,8 +1062,6 @@ def check_copier_update_check(
         project,
         repo_name,
         "copier_update_check",
-        names=names,
-        legacy="Maint (Auto) - Copier Update Check",
         branch=branch,
     )
     result = wait_for_pipeline_run(org_url, project, run_id)
@@ -2464,23 +2418,10 @@ def check_post_update(
     expected = {f"[{repo_name}] {name}" for name in PIPELINE_DISPLAY_NAMES}
     check(
         failures,
-        "every pipeline is registered only under its current name "
-        "(migrate_pipeline_names.py ran)",
+        "every pipeline is registered under its current name",
         expected <= pipeline_names,
         f"missing: {expected - pipeline_names}",
     )
-    merged = {
-        f"[{repo_name}] {name}"
-        for name in LEGACY_PIPELINE_DISPLAY_NAMES
-        if name not in PIPELINE_DISPLAY_NAMES
-    }
-    check(
-        failures,
-        "the merged pipelines' old registrations are gone",
-        not merged & pipeline_names,
-        f"still registered: {merged & pipeline_names}",
-    )
-
     push_post_update_branch(dest)
     scope = ("--repository", repo_name, "--org", org_url, "--project", project)
     # A run that stopped partway can leave the branch's PR active; reuse it.
@@ -2560,9 +2501,8 @@ def main() -> None:
     Both run every time, at HEAD, to verify a release candidate on main before a
     release. Repo A is a `copier copy` with `code_coverage` on, and every automated
     check runs against it. Repo B is a copy at the last stable tag with `code_coverage`
-    off, for you to update to HEAD as the runbook's Repo B section says, then run
-    `mise run migrate-azdo-pipeline-names` once the update merges. That's manual on
-    purpose: running the commands a real user runs, prompts included, is how a new
+    off, for you to update to HEAD as the runbook's Repo B section says. That's manual
+    on purpose: running the command a real user runs, prompts included, is how a new
     question's prompt gets seen as they'll see it. Both repos stay for inspection.
 
     After updating Repo B, rerun this script with `--verify-update` (or `mise run
@@ -2749,10 +2689,9 @@ def main() -> None:
         leaf=args.leaf,
     )
     failures_b: list[str] = []
-    names_b = pipeline_display_names(dest_b)
-    verify(repo_b_name, org_url, args.project, failures_b, names=names_b)
+    verify(repo_b_name, org_url, args.project, failures_b)
     step("Setting test secrets")
-    provision_test_secrets(org_url, args.project, repo_b_name, token, names=names_b)
+    provision_test_secrets(org_url, args.project, repo_b_name, token)
     if setup_b := prepare_repo_b(args.source):
         step("Merging Repo B's setup PR")
         open_pr_wait_and_merge(
@@ -2772,7 +2711,6 @@ def main() -> None:
         repo_b_name,
         failures_b,
         expect_update_available=False,
-        names=names_b,
     )
     step("Pushing a branch that records an older template version")
     older = push_older_recorded_version(dest_b, args.source, old_ref)
@@ -2782,7 +2720,6 @@ def main() -> None:
         repo_b_name,
         failures_b,
         expect_update_available=True,
-        names=names_b,
         branch=older,
     )
     # The runbook as of main, which this run tests; latest is the last release's.

@@ -87,7 +87,7 @@ In `scripts/integration_test_azdo.py`.
 | On Renovate's typos PR, PR Validation passes, runs prek on every file, and skips the PR title check | `check_renovate_pr_validation()` |
 | On Renovate's `jinja2-shell-extension` PR, PR Validation passes and installs mise `--locked` | `check_renovate_pr_relocked()` |
 | On Repo B, Copier Update Check reports no update on `main` and detects the newest release on the older-version branch | `check_copier_update_check()` |
-| After you update Repo B: the update commit is on `main`, no conflict markers remain, each pipeline is registered only under its current name, and PR Validation passes on a new PR | `check_post_update()` |
+| After you update Repo B: the update commit is on `main`, no conflict markers remain, each pipeline is registered under its current name, and PR Validation passes on a new PR | `check_post_update()` |
 {%- endif %}
 
 ## Azure Key Vault
