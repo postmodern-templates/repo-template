@@ -346,6 +346,58 @@ def test_update_from_prerelease(prerelease_source, tmp_path):
     assert "change after the prerelease" in changesets[0], changesets  # noqa: S101
 
 
+def test_update_reminds_to_sync_settings(prerelease_source, tmp_path):
+    """Print the sync-repo-settings reminder only when an update changes settings.yml.
+
+    A copy of the prerelease source gains two releases: one whose commit changes no
+    render, and one that edits settings.yml.jinja. Updating to each in turn shows the
+    reminder after the second only.
+    """
+    source = tmp_path / "source"
+    # Not `git clone`, which would leave out _git_init_repo's commit identity.
+    _git_init_repo(source)
+    _git(["pull", "--quiet", "--tags", str(prerelease_source), "HEAD"], source)
+    (source / "unrendered.txt").write_text("no render change", encoding="utf-8")
+    _git_commit_all(source, "chore: change no render")
+    _git(["tag", "v1.0.2"], source)
+    settings = next((source / "template").glob("*.github*/settings.yml.jinja"))
+    with settings.open("a", encoding="utf-8", newline="\n") as f:
+        f.write("# A change for the update to deliver.\n")
+    _git_commit_all(source, "feat: change settings.yml")
+    _git(["tag", "v1.0.3"], source)
+
+    dest = tmp_path / "out"
+    answers = next(
+        entry
+        for entry in RENDERABLE_ANSWERS
+        if entry.get("developer_platform") == "GitHub"
+    )
+    _render(source, dest, answers, vcs_ref=RELEASE_TAG)
+    _git_init_repo(dest)
+    _git_commit_all(dest, "initial render")
+
+    reminder = "run `mise run\nsync-repo-settings`"
+    for tag, expected in (("v1.0.2", False), ("v1.0.3", True)):
+        result = _run(
+            [
+                "copier",
+                "update",
+                "--trust",
+                "--defaults",
+                "--skip-tasks",
+                "--vcs-ref",
+                tag,
+                "-a",
+                ".config/copier-answers.yml",
+            ],
+            cwd=dest,
+        )
+        output = result.stdout + result.stderr
+        assert result.returncode == 0, f"copier update failed:\n{output}"  # noqa: S101
+        assert (reminder in output) == expected, f"{tag}:\n{output}"  # noqa: S101
+        _git_commit_all(dest, f"update to {tag}")
+
+
 def test_update_from_own_history(prerelease_source, tmp_path):
     """Update a project whose history has the source's commits, as a template's own is.
 

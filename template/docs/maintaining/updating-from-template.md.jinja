@@ -31,6 +31,12 @@ To pull in its latest changes:
 {%- else %}
 1. Commit and open a pull request as usual.
 {%- endif %}
+{%- if covers_github %}
+1. {% if is_template %}On GitHub, if{% else %}If{% endif %} the update changed `.github/settings.yml`, run
+   `mise run sync-repo-settings` once the pull request has merged to `main`; the update's
+   closing message says when it did. Applying the file needs admin access to the repo; see
+   [Manual Repo Settings](../reference/manual-repo-settings.md).
+{%- endif %}
 {%- if covers_azdo %}
 1. {% if is_template %}On Azure DevOps, if{% else %}If{% endif %} the update renamed or removed files under `.azurepipelines/`,
    update the pipeline registrations to match once the pull request has merged to `main`:

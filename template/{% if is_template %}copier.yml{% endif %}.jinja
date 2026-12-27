@@ -1563,5 +1563,12 @@ _message_after_update: |-
   platform-specific fixes or template-internal tooling) may not apply here; delete those before
   merging.
   {%- endif %}
+  {#- Copier won't update a dirty repo, so any change git reports here is this update's. #}
+  {%- set settings_changed = using_github and (('git -C "' ~ _copier_conf.dst_path ~ '" status --porcelain -- .github/settings.yml') | shell()).strip() -%}
+  {%- if settings_changed %}
+
+  This update changes .github/settings.yml. Once it's merged to main, run `mise run
+  sync-repo-settings` to apply it to GitHub; it needs admin access to the repo.
+  {%- endif %}
 # endregion Messages
 {%- endraw %}

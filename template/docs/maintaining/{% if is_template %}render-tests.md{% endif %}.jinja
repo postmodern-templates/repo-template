@@ -16,6 +16,7 @@ lists combinations the questions' validators must reject.
 | `test_render_combination` | Each `ANSWER_MATRIX` entry renders, and the output passes every structural check (below) |
 | `test_update_from_last_tag` | A copy at this repo's last release tag updates to the current template, and the result passes the same checks |
 | `test_update_from_prerelease` | A copy at a prerelease updates with no `--vcs-ref`, as the `copier-update` task does |
+| `test_update_reminds_to_sync_settings` | An update prints the `sync-repo-settings` reminder when it changes `.github/settings.yml`, and not otherwise |
 | `test_update_from_release_line` | A copy at a maintenance line's release updates to a newer major on main, and its changesets list main's changes since the line branched, less the fixes the line already backported |
 | `test_update_from_own_history` | A project whose history has the source's commits, as a template updating from itself does, updates and gets no changesets |
 | `test_author_prestaged_as_contributor` | A public project's first copy credits its author in `.all-contributorsrc` and README.md |

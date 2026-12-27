@@ -156,6 +156,13 @@ them.** Don't pass `--defaults` to an update. Before committing one, treat each 
 to `.config/copier-answers.yml` as a new question: show the user its help text and default
 from the parent template's `copier.yml`, and confirm it. If they choose differently, rerun the
 update with `-d <question>=<answer>`.
+{%- if using_github %}
+
+When an update changes `.github/settings.yml`, tell the user to run `mise run
+sync-repo-settings` once it's merged to `main`, and repeat it in your summary of the update.
+Applying the file needs their admin access and shows them the changes to approve, so leave it to
+them.
+{%- endif %}
 
 ## Documentation
 {%- if using_zensical %}
