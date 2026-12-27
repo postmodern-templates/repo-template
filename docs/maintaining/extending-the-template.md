@@ -100,6 +100,10 @@ and `ruff format` prek hooks, `.config/ruff.toml`, and the VS Code extension. Th
 
 1. Add the question to `copier.yml`, with a `when:` or `validator:` if it's conditional or
    constrained.
+   Put it in a region of your own, such as `# region Helm Chart Questions`, right after
+   `# endregion Core Questions`. Parent template updates change only the Core Questions
+   region, so they merge around yours. An extensible template has two copies of `copier.yml`,
+   in the root and in `template/`; add the question to both.
 1. Use each of its values in some `ANSWER_MATRIX` entry in `answer_matrix.py` (in each copy of
    the suite; see [Template-level tests](#template-level-tests)), and add a
    combination each new `validator:` should reject to `INVALID_ANSWER_MATRIX`. `AGENTS.md`
