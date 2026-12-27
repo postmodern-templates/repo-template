@@ -36,7 +36,7 @@ platform CLI (`gh` or `az`) is installed and logged in before Copier continues; 
 - **None** skips all of it; create the repo and apply its settings yourself.
 
 GitHub projects get `.github/settings.yml` whatever you choose. Create Repo and Set Repo Rules
-apply it with [gh-settings](https://github.com/noirbizarre/gh-settings); with None, run `mise run
+apply it with [gh-infra](https://github.com/babarot/gh-infra); with None, run `mise run
 sync-repo-settings` once the repo exists, or apply it by hand with
 [Manual Repo Settings](manual-repo-settings.md).
 

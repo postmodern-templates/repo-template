@@ -29,7 +29,7 @@ What's left to do depends on your `repo_setup_actions` answer{% if covers_azdo %
 
         - Created the remote repo, pushed an initial commit to `main`, and opened the first
           release PR (proposing `0.1.0`, or `1.0.0` if `lifecycle` is `Stable`)
-        - Applied `.github/settings.yml` with gh-settings: the repo settings, labels, branch
+        - Applied `.github/settings.yml` with gh-infra: the repo settings, labels, branch
           protection ruleset, permission for workflows to open pull requests, and GitHub
           Pages, if `zensical_target` is `GitHub Pages`
         - Turned on Dependabot alerts, which Renovate reads to open vulnerability fix PRs
@@ -74,7 +74,7 @@ What's left to do depends on your `repo_setup_actions` answer{% if covers_azdo %
     GitHub's API, so it fails if the repo doesn't exist yet. It leaves committing and pushing to you,
     but has already:
 
-    - Applied `.github/settings.yml` with gh-settings: the repo settings, labels, branch
+    - Applied `.github/settings.yml` with gh-infra: the repo settings, labels, branch
       protection ruleset, permission for workflows to open pull requests, and GitHub Pages,
       if `zensical_target` is `GitHub Pages`
     - Turned on Dependabot alerts, which Renovate reads to open vulnerability fix PRs

@@ -57,11 +57,11 @@ stages = ["commit-msg"]
 {%- if using_github %}
 
 [[repos.hooks]]
-id = "gh-settings-validate"
-name = "gh-settings validate"
+id = "gh-infra-validate"
+name = "gh-infra validate"
 description = "Validates .github/settings.yml, offline"
 language = "system"
-entry = "mise x github:noirbizarre/gh-settings -- gh-settings validate"
+entry = "mise x github:babarot/gh-infra -- gh-infra validate --fail-on-unknown .github/settings.yml"
 files = "^\\.github/settings\\.yml$"
 pass_filenames = false
 {%- endif %}
