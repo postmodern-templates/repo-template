@@ -5,8 +5,9 @@
 # stage_fixed, on the hooks that only reformat, needs prek 0.6.0.
 minimum_prek_version = "0.6.0"
 default_install_hook_types = ["pre-commit", "commit-msg"]
-# mise writes its lockfiles and .mise/locks/; formatting or linting them would only fight it.
-exclude = '(\.copier\-answers\.yml|CHANGELOG\.md|docs-site/.*|mise(\.[\w-]+)*\.lock|\.mise/locks/.*)'
+# Copier, Knope, CI, and mise write these files; formatting or linting them would only
+# fight those tools.
+exclude = '(copier\-answers\.yml|CHANGELOG\.md|docs-site/.*|mise(\.[\w-]+)*\.lock|\.mise/locks/.*)'
 
 # Each hook runs its own tool, `mise x <tool> -- ...`, so a commit installs only the
 # tools its hooks need. A bare `mise x --` would install every missing tool in
@@ -133,7 +134,6 @@ description = "Lints and formats YAML files"
 language = "system"
 entry = "mise x aqua:owenlamont/ryl -- ryl check --fix"
 types = ["yaml"]
-exclude = "copier-answers.yml"
 require_serial = true
 
 [[repos.hooks]]
