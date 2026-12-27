@@ -502,6 +502,59 @@ def test_renovate_parent_dependencies_listed(rendered, template_source, answers)
     assert not missing, f"add these to renovate.json.jinja's rule: {missing}"  # noqa: S101
 
 
+_MISE_ACTION_PIN = re.compile(r"version: \d+\.\d+\.\d+ # jdx/mise")
+
+
+def _js_regex(pattern: str) -> str:
+    """Rewrite a Renovate (JavaScript) regex's named groups in Python's syntax.
+
+    Returns:
+        The pattern with each `(?<name>` as `(?P<name>`.
+
+    """
+    return re.sub(r"\(\?<(?![=!])", "(?P<", pattern)
+
+
+@pytest.mark.parametrize(
+    "answers", rendered_params(lambda entry: entry["project_type"] == "Template")
+)
+def test_template_keeps_jinja_tooling(rendered, template_source, answers):
+    """Verify a Template project's editor and Renovate config cover its .jinja files.
+
+    Neither depends on Azure DevOps, so a template that doesn't offer it keeps both:
+    VS Code's Jinja file associations, and the custom manager that updates
+    mise-action's version pin in .jinja workflows, which the github-actions manager
+    can't parse. The pins come from this template's template/, which
+    copy-template-files copies into the project's.
+    """
+    errors = []
+    settings = (rendered / ".vscode" / "settings.json").read_text(encoding="utf-8")
+    if '"copier.yml": "jinja-yaml"' not in settings:
+        errors.append(".vscode/settings.json has no Jinja file associations")
+    renovate = json.loads((rendered / "renovate.json").read_text(encoding="utf-8"))
+    managers = [
+        manager
+        for manager in renovate.get("customManagers", [])
+        if manager.get("depNameTemplate") == "jdx/mise"
+    ]
+    pinned = {
+        path.relative_to(template_source).as_posix(): text
+        for path in (template_source / "template").rglob("*.jinja")
+        if _MISE_ACTION_PIN.search(text := path.read_text(encoding="utf-8"))
+    }
+    if not pinned:
+        errors.append("no .jinja file under template/ pins mise-action's version")
+    for path, text in pinned.items():
+        if not any(
+            any(re.search(p.strip("/"), path) for p in m["managerFilePatterns"])
+            and any(re.search(_js_regex(s), text) for s in m["matchStrings"])
+            for m in managers
+        ):
+            errors.append(f"no Renovate manager updates mise-action's pin in {path}")
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n".join(errors)  # noqa: S101
+
+
 @pytest.mark.parametrize(
     "answers", rendered_params(lambda entry: not entry.get("releases", True))
 )

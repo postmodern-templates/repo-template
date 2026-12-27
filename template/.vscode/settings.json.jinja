@@ -13,9 +13,12 @@
   "[markdown]": {
     "editor.tabSize": 2
   },
-{%- if covers_azdo %}
+{%- if covers_azdo or is_template %}
   "files.associations": {
-    "**/.azurepipelines/*.yml": "azure-pipelines"{% if is_template %},
+{%- if covers_azdo %}
+    "**/.azurepipelines/*.yml": "azure-pipelines"{% if is_template %},{% endif %}
+{%- endif %}
+{%- if is_template %}
     "**LICENSE*.jinja": "jinja",
     "**.gitignore*.jinja": "jinja-properties",
     "**.all-contributorsrc*.jinja": "jinja-json",
@@ -28,7 +31,8 @@
     "**.md[{]% endif %[}]": "markdown",
     "**.y*ml[{]% endif %[}]": "yaml",
     "**.py[{]% endif %[}]": "python",
-    "**.toml[{]% endif %[}]": "toml"{% endif %}
+    "**.toml[{]% endif %[}]": "toml"
+{%- endif %}
   },
 {%- endif %}
 {%- if is_template %}
