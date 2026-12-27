@@ -161,10 +161,10 @@ run = "python scripts/integration_test_azdo.py --source https://github.com/postm
 [tasks.integration-test-verify-update-azdo]
 # Run after updating Repo B by hand (see the "Repo B" section of
 # https://postmodern-templates.github.io/repo-template/latest/maintaining/integration-testing/runbook-azdo/).
-# Checks that the update brought in current content, left no conflict markers, renamed
-# pipelines in place, and that PR Validation still works. It verifies the newest run's
-# Repo B, found from its local clone, which also names its org and project, unless
-# --repo and --local-path name another.
+# Checks that the update brought in current content and left no conflict markers, that
+# every pipeline is registered under its current name, and that PR Validation still
+# works. It verifies the newest run's Repo B, found from its local clone, which also
+# names its org and project, unless --repo and --local-path name another.
 usage = '''
 flag "--org <org>" help="Azure DevOps organization" env="INTEGRATION_TEST_AZDO_ORG"
 flag "--project <project>" help="Azure DevOps project" env="INTEGRATION_TEST_AZDO_PROJECT"
