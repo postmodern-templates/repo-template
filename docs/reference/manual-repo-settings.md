@@ -2,8 +2,8 @@
 
 === "GitHub"
 
-    [gh-settings](https://github.com/noirbizarre/gh-settings) applies the settings below, from
-    the description through GitHub Pages, from the committed `.github/settings.yml`: repo setup
+    [gh-infra](https://github.com/babarot/gh-infra) applies the settings below, from the
+    description through GitHub Pages, from the committed `.github/settings.yml`: repo setup
     runs it when the project is copied, and `mise run sync-repo-settings` reapplies the file after
     a change. A PR that changes the file gets it validated, and a PR Validation warning reminds
     you to run the task after merging. It uses your `gh auth login` credential, which needs admin
@@ -63,15 +63,20 @@
             - Require conversation resolution before merging: off
         - **Require status checks to pass**, with:
             - Require branches to be up to date before merging: on
+            - Do not require status checks on creation: on, so pushing a new protected
+              branch, such as a maintenance line, doesn't wait on a check its commit never ran.
+              gh-infra can't set this; see [Settings Repo Setup Applies](#settings-repo-setup-applies).
             - Status check: `tests` (the job in `Test (Auto): PR Validation`)
     - Bypass list: add **Repository admin**, with bypass mode **Pull requests only**, so repo
       admins can use the "Merge without waiting for requirements to be met" button.
 
     ### Security and Analysis
 
-    (Public repos only; private repos need a paid GitHub Advanced Security license.)
-
-    Under **Settings > Code security**, enable **Secret scanning** and **Push protection**.
+    Under **Settings > Advanced Security**, enable **Dependabot alerts**, which Renovate reads to
+    open vulnerability fix PRs. Leave **Dependabot security updates** off, since Renovate already
+    opens those fixes. If the repo is public, also enable **Private vulnerability reporting**,
+    **Secret scanning**, and **Push protection**; a private repo needs a paid GitHub Advanced
+    Security license for secret scanning.
 
     ### GitHub Pages
 
@@ -83,15 +88,18 @@
 
     ### Settings Repo Setup Applies
 
-    gh-settings can't manage these, so `.github/settings.yml` doesn't cover them, and with
-    `repo_setup_actions: None` the copy doesn't apply them. Under **Settings > Advanced
-    Security**, enable **Dependabot alerts**, which Renovate reads to open vulnerability fix PRs.
-    Leave **Dependabot security updates** off, since Renovate already opens those fixes. If the
-    repo is public, also enable CodeQL's default setup and private vulnerability reporting there.
+    gh-infra can't manage these, so `.github/settings.yml` doesn't cover them, and with
+    `repo_setup_actions: None` the copy doesn't apply them:
+
+    - In the `default-branch-protection` ruleset, under **Require status checks to pass**, turn
+      on **Do not require status checks on creation**. Later applies of `.github/settings.yml`
+      keep it.
+    - If the repo is public, enable CodeQL's default setup under **Settings > Advanced
+      Security**.
 
     ### Settings Only the UI Applies
 
-    Neither gh-settings nor GitHub's API can set these, so every project, however it was set up,
+    Neither gh-infra nor GitHub's API can set these, so every project, however it was set up,
     sets them by hand. In **Settings > Advanced Security > Dependabot**, turn on **Malware
     alerts**, so GitHub warns when a dependency is a known malicious package.
 

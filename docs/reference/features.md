@@ -44,7 +44,7 @@ Optionally (via [`secrets_store`](template-questions.md#secrets_store-platform-s
 ## Repository Management
 
 - Creation of new repos and branches
-- Repo settings and branch protection (on GitHub, applied from `.github/settings.yml` by [gh-settings](https://github.com/noirbizarre/gh-settings)); see [Manual Repo Settings](manual-repo-settings.md)
+- Repo settings and branch protection (on GitHub, applied from `.github/settings.yml` by [gh-infra](https://github.com/babarot/gh-infra)); see [Manual Repo Settings](manual-repo-settings.md)
 - On Azure DevOps, a build validation policy requiring PR Validation to pass before a PR completes, with a Project Administrator override
 - Creation of useful non-default issue labels: `awaiting pr` and `blocked`
 - On public GitHub repos, [CodeQL](https://codeql.github.com/) code scanning and private vulnerability reporting are enabled
@@ -76,7 +76,7 @@ Documentation is set up with [Zensical](https://zensical.org/), the successor to
 - Linting and formatting on every commit via [prek](https://prek.j178.dev/):
     - Commit message linting via [committed](https://github.com/crate-ci/committed)
     - GitHub Actions linting and security checks via [jactionlint](https://github.com/jdx/jactionlint)
-    - `.github/settings.yml` validation via [gh-settings](https://github.com/noirbizarre/gh-settings) (GitHub only); PR Validation also reminds you to apply a changed file after merging
+    - `.github/settings.yml` validation via [gh-infra](https://github.com/babarot/gh-infra) (GitHub only); PR Validation also reminds you to apply a changed file after merging
     - Link checking via [lychee](https://github.com/lycheeverse/lychee)
     - Markdown linting via [rumdl](https://github.com/rvben/rumdl)
     - Python linting and formatting via [Ruff](https://github.com/astral-sh/ruff) (Template projects only)

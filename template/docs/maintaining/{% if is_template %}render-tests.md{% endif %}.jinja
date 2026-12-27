@@ -31,7 +31,7 @@ The structural checks, in `_check_all()`:
 | Workflows pass jactionlint | `_check_jactionlint()` |
 | TOML passes tombi | `_check_tombi()` |
 | Markdown passes rumdl | `_check_rumdl()` |
-| `.github/settings.yml` passes gh-settings' validation | `_check_gh_settings()` |
+| `.github/settings.yml` passes gh-infra's validation | `_check_gh_infra()` |
 | The docs build with Zensical | `_check_zensical_build()` |
 | Links resolve, checked by lychee | `_check_lychee()` |
 

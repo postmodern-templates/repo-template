@@ -86,7 +86,7 @@ update.
     gh pr merge --squash --auto --delete-branch
     ```
 
-- [ ] Once the update's PR merges, apply its `.github/settings.yml` with gh-settings, and
+- [ ] Once the update's PR merges, apply its `.github/settings.yml` with gh-infra, and
   answer yes when it asks:
 
     ```sh title="In Repo B's clone"

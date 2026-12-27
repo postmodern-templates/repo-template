@@ -569,7 +569,7 @@ def _release_line_ci_errors(rendered: Path) -> list[str]:
     if settings := _load_yaml(rendered, ".github/settings.yml"):
         includes = [
             ref
-            for ruleset in settings.get("rulesets", [])
+            for ruleset in settings.get("spec", {}).get("rulesets", [])
             for ref in ruleset.get("conditions", {})
             .get("ref_name", {})
             .get("include", [])

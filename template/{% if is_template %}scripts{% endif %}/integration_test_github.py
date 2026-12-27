@@ -608,11 +608,12 @@ def report_settings_checks(
 ) -> None:
     """Report each part of .github/settings.yml the copy should have applied.
 
-    Covers the `repository`, `topics`, `actions`, `labels`, `rulesets`, and
-    `environments` blocks; every top-level key that file sets, not just a sample of
-    them. verify() checks `pages`. The `github-pages` environment only exists when
-    `zensical_ghpages` is true: settings.yml.jinja only declares it in that case. Also
-    checks the Dependabot alerts that creating the repo turns on alongside the file.
+    Covers the description, homepage, topics, merge strategy, Actions settings, labels,
+    ruleset, and environments, and the Dependabot alerts and private vulnerability
+    reporting in `security`. verify() checks `pages`. The `github-pages` environment
+    only exists when `zensical_ghpages` is true: settings.yml.jinja only declares it in
+    that case. Also checks the ruleset's do_not_enforce_on_create, which a copy task
+    sets alongside the file.
     """
     repo_data = json.loads(
         run("gh", "api", f"repos/{repo}", check=False, capture=True).stdout or "{}"
@@ -656,26 +657,56 @@ def report_settings_checks(
         EXPECTED_LABELS <= set(labels.stdout.splitlines()),
     )
 
-    rulesets = run(
+    ruleset_id = run(
         "gh",
         "api",
         f"repos/{repo}/rulesets",
         "--jq",
-        ".[].name",
+        '.[] | select(.name == "default-branch-protection") | .id',
         check=False,
         capture=True,
-    )
-    check(
-        failures,
-        "default-branch-protection ruleset exists",
-        "default-branch-protection" in rulesets.stdout.split(),
-    )
+    ).stdout.strip()
+    check(failures, "default-branch-protection ruleset exists", bool(ruleset_id))
+    if ruleset_id:
+        # gh-infra can't set this, so a copy task does; a later apply keeps it.
+        on_create = run(
+            "gh",
+            "api",
+            f"repos/{repo}/rulesets/{ruleset_id}",
+            "--jq",
+            '.rules[] | select(.type == "required_status_checks")'
+            " | .parameters.do_not_enforce_on_create",
+            check=False,
+            capture=True,
+        )
+        check(
+            failures,
+            "the ruleset doesn't require status checks on branch creation",
+            on_create.stdout.strip() == "true",
+            on_create.stdout + on_create.stderr,
+        )
 
     # 204 when alerts are on, 404 when they're off.
     alerts = run(
         "gh", "api", f"repos/{repo}/vulnerability-alerts", check=False, capture=True
     )
     check(failures, "Dependabot alerts are on", alerts.returncode == 0, alerts.stderr)
+    if not repo_data.get("private"):
+        reporting = run(
+            "gh",
+            "api",
+            f"repos/{repo}/private-vulnerability-reporting",
+            "--jq",
+            ".enabled",
+            check=False,
+            capture=True,
+        )
+        check(
+            failures,
+            "private vulnerability reporting is on",
+            reporting.stdout.strip() == "true",
+            reporting.stdout + reporting.stderr,
+        )
 
     workflow_permissions = json.loads(
         run(
@@ -764,7 +795,7 @@ def verify(
 
     run("gh", "api", f"repos/{repo}/contents/.github/workflows", capture=True)
 
-    # The copy's gh-settings task applies .github/settings.yml before create() returns.
+    # The copy's gh-infra task applies .github/settings.yml before create() returns.
     report_settings_checks(
         repo,
         settings_homepage(dest),
@@ -807,12 +838,13 @@ def settings_topics(dest: str) -> list[str]:
     repo copied at any release, and for a Standard project, which sets none.
 
     Returns:
-        The top-level `topics:` list, or [] if settings.yml sets none.
+        The `topics:` list, top-level in a gh-settings file and under `spec:` in a
+        gh-infra one, or [] if settings.yml sets none.
 
     """
     text = Path(dest, ".github", "settings.yml").read_text(encoding="utf-8")
-    match = re.search(r"(?m)^topics:\n((?:  - .*\n?)+)", text)
-    return re.findall(r"(?m)^  - (\S+)", match[1]) if match else []
+    match = re.search(r"(?m)^( *)topics:\n((?:\1  - .*\n?)+)", text)
+    return re.findall(r"(?m)^\s+- (\S+)", match[2]) if match else []
 
 
 def codecov_token() -> str:

@@ -118,12 +118,12 @@ trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"]
 {%- if using_github %}
 
 [tasks.sync-repo-settings]
-# Applies .github/settings.yml to the repo with gh-settings, showing the changes and
-# asking before it makes them; `mise x -- gh-settings plan` only shows them. Needs
-# admin access to the repo through `gh auth login`. `raw` hands the terminal to
-# gh-settings for its prompt.
+# Applies .github/settings.yml to the repo with gh-infra, showing the changes and
+# asking before it makes them; `mise x -- gh-infra plan .github/settings.yml` only shows
+# them. Needs admin access to the repo through `gh auth login`. `raw` hands the
+# terminal to gh-infra for its prompt.
 raw = true
-run = "gh-settings sync"
+run = "gh-infra apply .github/settings.yml"
 {%- endif %}
 {%- if is_template %}
 
@@ -321,9 +321,9 @@ uv = "0.13.15" # Used by pipx tools
 "aqua:cli/cli" = "2.107.0"
 {#- Applies .github/settings.yml, from copier.yml's _tasks and `mise run
    sync-repo-settings`. Its own docs install it as a gh extension, but its release
-   binaries run the same way, authenticating through `gh api`. #}
-{#- renovate: datasource=github-releases depName=noirbizarre/gh-settings #}
-"github:noirbizarre/gh-settings" = "0.3.0"
+   binaries run the same way, authenticating through gh. #}
+{#- renovate: datasource=github-releases depName=babarot/gh-infra extractVersion=^v(?<version>.*)$ #}
+"github:babarot/gh-infra" = "0.26.0"
 {%- endif %}
 {%- if releases %}
 {#- Used by the release workflows and pipelines. It uses the

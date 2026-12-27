@@ -1273,46 +1273,72 @@ _tasks:
       --project "{{ azdo_project }}"
     when: *when_copy_set_repo_settings_azdo_releases
 
-  # Applies .github/settings.yml with gh-settings, which mise.toml pins: the repo
-  # settings, labels, branch protection ruleset, Actions settings, and, with GitHub
-  # Pages, the Pages site and its environment. `mise run sync-repo-settings` reapplies
-  # it after a change. Only the new project's mise.toml provides gh-settings, so this
-  # runs it through `mise x`, which installs it and trusts that mise.toml.
+  # Applies .github/settings.yml with gh-infra, which mise.toml pins: the repo
+  # settings, security settings, labels, branch protection ruleset, Actions settings,
+  # and, with GitHub Pages, the Pages site and its environment. `mise run
+  # sync-repo-settings` reapplies it after a change. Only the new project's mise.toml
+  # provides gh-infra, so this runs it through `mise x`, which installs it and trusts
+  # that mise.toml.
   - command:
       - mise
       - x
       - --
-      - gh-settings
-      - sync
-      - --yes
-      - --repo
-      - "{{ github_repo_owner }}/{{ repo_name }}"
+      - gh-infra
+      - apply
+      - .github/settings.yml
+      - --auto-approve
     when: &when_copy_set_repo_settings_github |-
       {%- if _copier_operation == 'copy' and using_github and repo_setup_actions != 'None' -%}
         true
       {%- endif %}
 
-  # Turns on the dependency graph and Dependabot alerts, free on every plan and
-  # visibility; Renovate reads the alerts to open vulnerability fix PRs. gh-settings has
-  # no field for them.
-  - command: gh api repos/{{ github_repo_owner }}/{{ repo_name }}/vulnerability-alerts -X PUT
+  # Lets a push create a protected branch, such as a new release/<major>.x line, whose
+  # commit has no passing `tests` check yet. gh-infra can't set do_not_enforce_on_create,
+  # but keeps it on later applies, so this sets it once on the ruleset gh-infra just
+  # created. Remove this once gh-infra models it.
+  - command:
+      - "{{ _copier_python }}"
+      - -c
+      - |
+        import json, shutil, subprocess, sys
+
+        GH = shutil.which("gh") or "gh"
+        RULESETS = "repos/{{ github_repo_owner }}/{{ repo_name }}/rulesets"
+
+        def api(*args, data=None):
+            result = subprocess.run(
+                [GH, "api", *args], input=data, capture_output=True, text=True
+            )
+            if result.returncode:
+                sys.exit(f"Couldn't update the branch ruleset: {result.stderr.strip()}")
+            return json.loads(result.stdout or "null")
+
+        ruleset_id = next(
+            r["id"] for r in api(RULESETS) if r["name"] == "default-branch-protection"
+        )
+        rules = api(f"{RULESETS}/{ruleset_id}")["rules"]
+        for rule in rules:
+            if rule["type"] == "required_status_checks":
+                rule["parameters"]["do_not_enforce_on_create"] = True
+        api(
+            f"{RULESETS}/{ruleset_id}", "-X", "PUT", "--input", "-",
+            data=json.dumps({"rules": rules}),
+        )
     when: *when_copy_set_repo_settings_github
 
-  # Reapplies the github-pages environment. gh-settings applies environments before
-  # Pages, and enabling Pages restricts that environment to the default branch, which
-  # would block docs publishing from a release tag. Remove this once gh-settings orders
-  # environments after Pages: https://github.com/postmodern-templates/repo-template/issues/1332
+  # Reapplies the github-pages environment. gh-infra applies environments before Pages,
+  # and enabling Pages restricts that environment to the default branch, which would
+  # block docs publishing from a release tag; the second apply sees that and puts the
+  # environment back. Remove this once gh-infra orders environments after Pages:
+  # https://github.com/postmodern-templates/repo-template/issues/1332
   - command:
       - mise
       - x
       - --
-      - gh-settings
-      - sync
-      - --yes
-      - --only
-      - environments
-      - --repo
-      - "{{ github_repo_owner }}/{{ repo_name }}"
+      - gh-infra
+      - apply
+      - .github/settings.yml
+      - --auto-approve
     when: |-
       {%- if _copier_operation == 'copy' and using_github and zensical_ghpages and repo_setup_actions != 'None' -%}
         true
@@ -1342,16 +1368,10 @@ _tasks:
             if attempt == 0:
                 print("GitHub isn't ready to enable CodeQL yet; retrying for up to 3 minutes.")
             time.sleep(10)
-    when: &when_copy_public_github |-
+    when: |-
       {%- if _copier_operation == 'copy' and is_public and using_github and repo_setup_actions != 'None' -%}
         true
       {%- endif %}
-
-  # Lets anyone report a vulnerability privately (Security > Advisories) instead of in a
-  # public issue. Public repos only: a private repo's issues are already limited to its
-  # collaborators.
-  - command: gh api repos/{{ github_repo_owner }}/{{ repo_name }}/private-vulnerability-reporting -X PUT
-    when: *when_copy_public_github
 
   # Opens the setup checklist as a GitHub Issue
   - command:
@@ -1379,7 +1399,7 @@ _message_after_copy: |-
 
   {% endif -%}
   {%- if using_github and repo_setup_actions == 'None' -%}
-    Once the repo exists, run `mise run sync-repo-settings` to apply .github/settings.yml (labels, merge options, branch protection, and more), or apply the settings by hand: {{ parent_template_docs_url }}reference/manual-repo-settings{{ parent_template_docs_suffix }}
+    Once the repo exists, run `mise run sync-repo-settings` to apply .github/settings.yml (labels, merge options, branch protection, and more), then turn on "Do not require status checks on creation" in the default-branch-protection ruleset, which gh-infra can't set. Or apply all the settings by hand: {{ parent_template_docs_url }}reference/manual-repo-settings{{ parent_template_docs_suffix }}
 
   {% endif -%}
   {%- if using_azdo and not should_set_repo_settings -%}

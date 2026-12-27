@@ -106,26 +106,25 @@ def _check_tombi(root: Path) -> list[str]:
     return errors
 
 
-def _check_gh_settings(root: Path) -> list[str]:
+def _check_gh_infra(root: Path) -> list[str]:
     settings = root / ".github" / "settings.yml"
     if not settings.is_file():
         return []
     # The version the rendered project pins, run through `mise x`: this repo's own
-    # mise.toml may not pin gh-settings yet.
+    # mise.toml may not pin gh-infra yet.
     tools = tomllib.loads((root / "mise.toml").read_text(encoding="utf-8"))["tools"]
-    version = tools.get("github:noirbizarre/gh-settings")
+    version = tools.get("github:babarot/gh-infra")
     if not version:
-        return ["mise.toml doesn't pin gh-settings, which applies .github/settings.yml"]
+        return ["mise.toml doesn't pin gh-infra, which applies .github/settings.yml"]
     result = _run(
         [
             "mise",
             "x",
-            f"github:noirbizarre/gh-settings@{version}",
+            f"github:babarot/gh-infra@{version}",
             "--",
-            "gh-settings",
+            "gh-infra",
             "validate",
-            "--strict",
-            "-c",
+            "--fail-on-unknown",
             str(settings),
         ],
         cwd=root,
@@ -183,7 +182,7 @@ def _check_all(root: Path, *, zensical: bool = True) -> list[str]:
     errors += [f"[jactionlint] {e}" for e in _check_jactionlint(root)]
     errors += [f"[tombi] {e}" for e in _check_tombi(root)]
     errors += [f"[rumdl] {e}" for e in _check_rumdl(root)]
-    errors += [f"[gh-settings] {e}" for e in _check_gh_settings(root)]
+    errors += [f"[gh-infra] {e}" for e in _check_gh_infra(root)]
     if zensical:
         errors += [f"[zensical] {e}" for e in _check_zensical_build(root)]
     errors += [f"[lychee] {e}" for e in _check_lychee(root)]
