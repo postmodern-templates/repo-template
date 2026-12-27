@@ -354,7 +354,9 @@ def test_update_reminds_to_sync_settings(prerelease_source, tmp_path):
     reminder after the second only.
     """
     source = tmp_path / "source"
-    _git(["clone", "--quiet", str(prerelease_source), str(source)], tmp_path)
+    # Not `git clone`, which would leave out _git_init_repo's commit identity.
+    _git_init_repo(source)
+    _git(["pull", "--quiet", "--tags", str(prerelease_source), "HEAD"], source)
     (source / "unrendered.txt").write_text("no render change", encoding="utf-8")
     _git_commit_all(source, "chore: change no render")
     _git(["tag", "v1.0.2"], source)
