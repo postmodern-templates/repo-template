@@ -835,8 +835,6 @@ def test_key_vault_passes_data_answers(rendered, answers, monkeypatch):
     argument, and rejects one that isn't QUESTION=ANSWER.
     """
     scripts = rendered / "scripts"
-    if not (scripts / "integration_test_azdo.py").is_file():
-        pytest.skip("the Key Vault script imports the Azure DevOps one")
     monkeypatch.syspath_prepend(str(scripts))
     for name in (
         "console", "azure_cli", "docs_links", "repo_edits", "web_checks",
