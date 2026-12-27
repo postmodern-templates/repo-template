@@ -117,7 +117,9 @@
         "mise.*.toml",
         ".github/workflows/**",
         ".github/actions/**",
+        {%- if covers_azdo %}
         ".azurepipelines/**",
+        {%- endif %}
         "copier.yml",
         "template/**"
       ],

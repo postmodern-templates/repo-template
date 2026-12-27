@@ -262,11 +262,12 @@ def _check_python_lint_clean(dest: Path) -> list[str]:
     ),
 )
 def test_github_only_template_omits_azdo(rendered, answers):
-    """Verify a template whose projects are always on GitHub documents GitHub alone.
+    """Verify a template whose projects are always on GitHub names GitHub alone.
 
-    With template_offers_azdo false, covers_azdo is false, so every page leaves out what
-    only Azure DevOps projects would read. A mention left gated on is_template alone
-    shows up here.
+    With template_offers_azdo false, covers_azdo is false, so the README, every page,
+    and copier.yml leave out what only Azure DevOps projects would read. A mention left
+    gated on is_template alone, or ungated in one of copier.yml's raw blocks, shows up
+    here.
     """
     mentions = _azdo_mentions(rendered)
     # S101: `assert` is the normal, expected way to fail a pytest test.

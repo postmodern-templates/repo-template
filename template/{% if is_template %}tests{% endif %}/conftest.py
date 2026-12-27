@@ -534,21 +534,49 @@ AZDO_TEXT = re.compile(
 )
 
 
+# The template/ folders a template's maintainers run and test it with, which cover both
+# platforms whatever its projects use.
+MAINTAINER_DIRS = (
+    "{% if is_template %}scripts{% endif %}",
+    "{% if is_template %}tests{% endif %}",
+)
+
+
 def _azdo_mentions(root: Path) -> list[str]:
-    """List each line of a render's README and docs that names Azure DevOps.
+    """List each line of a render's text that names Azure DevOps.
+
+    The text is its README, docs, copier.yml, and template/, less template/'s
+    maintainer scripts and tests and its binary files.
 
     Returns:
         One `path:line: text` entry per matching line.
 
     """
-    pages = [root / "README.md", *sorted((root / "docs").rglob("*.md"))]
-    return [
-        f"{page.relative_to(root).as_posix()}:{number}: {line.strip()}"
-        for page in pages
-        if page.is_file()
-        for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), 1)
-        if AZDO_TEXT.search(line)
+    template = root / "template"
+    pages = [
+        root / "README.md",
+        root / "copier.yml",
+        *sorted((root / "docs").rglob("*.md")),
+        *(
+            path
+            for path in sorted(template.rglob("*"))
+            if path.relative_to(template).parts[0] not in MAINTAINER_DIRS
+        ),
     ]
+    mentions = []
+    for page in pages:
+        if not page.is_file():
+            continue
+        try:
+            text = page.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        mentions.extend(
+            f"{page.relative_to(root).as_posix()}:{number}: {line.strip()}"
+            for number, line in enumerate(text.splitlines(), 1)
+            if AZDO_TEXT.search(line)
+        )
+    return mentions
 
 
 def _answer_text(value) -> str:

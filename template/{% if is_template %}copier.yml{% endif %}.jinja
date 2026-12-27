@@ -109,7 +109,13 @@ _migrations:
         import tempfile
         import tomllib
         from pathlib import Path
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
         from urllib.parse import unquote
+{%- endraw %}
+{%- endif %}
+{%- raw %}
 
         version_from, version_to, src_path, upstream = (
             sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4],
@@ -268,16 +274,32 @@ _migrations:
             # one file per change keeps the changelog a flat list.
             #
             # Each bullet links to where it came from. GitHub's bare "(#1234)"
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
             # squash-merge suffix becomes a repo-qualified link ("owner/repo#1234");
             # Azure DevOps has no such suffix, so its bullets link to the source repo.
+{%- endraw %}
+{%- else %}
+{%- raw %}
+            # squash-merge suffix becomes a repo-qualified link ("owner/repo#1234").
+{%- endraw %}
+{%- endif %}
+{%- raw %}
             # A bullet that already ends in a link was attributed at an earlier hop
             # (such as a grandparent template) and stays as it is.
             github_match = re.match(
                 r"^gh:([^/\s]+)/([^/\s]+)$", upstream
             ) or re.search(r"github\.com[:/]+([^/\s]+)/([^/\s.]+)", upstream)
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
             azdo_match = re.search(
                 r"dev\.azure\.com/([^/\s]+)/([^/\s]+)/_git/([^/\s]+)", upstream
             )
+{%- endraw %}
+{%- endif %}
+{%- raw %}
             already_attributed = re.compile(r"\]\([^)]+\)\)?\s*$")
             pr_ref_pattern = re.compile(r"\(#(\d+)\)\s*$")
 
@@ -298,11 +320,17 @@ _migrations:
                         f"{text} ([{owner}/{repo}]"
                         f"(https://github.com/{owner}/{repo}))"
                     )
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
                 if azdo_match:
                     org, project, repo = azdo_match.groups()
                     display = f"{unquote(project)}/{repo}"
                     url = f"https://dev.azure.com/{org}/{project}/_git/{repo}"
                     return f"{text} ([{display}]({url}))"
+{%- endraw %}
+{%- endif %}
+{%- raw %}
                 return text
 
             changeset_dir = Path(".changeset")
@@ -388,7 +416,7 @@ lifecycle_previous:
 # region Core Questions
 {%- endraw %}
 {#- covers_azdo is false in a template whose projects are always on GitHub
-    (template_offers_azdo: false); its copier.yml asks nothing about Azure DevOps. #}
+    (template_offers_azdo: false); its copier.yml sets developer_platform unasked. #}
 {%- if covers_azdo %}
 {%- raw %}
 developer_platform:
@@ -414,19 +442,35 @@ developer_platform:
 repo_setup_actions:
   type: str
   help: |-
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
     New project: 'Create Repo'. Existing project: 'Set Repo Rules' on GitHub, 'None' on Azure DevOps. No setup: 'None'.
+{%- endraw %}
+{%- else %}
+{%- raw %}
+    New project: 'Create Repo'. Existing project: 'Set Repo Rules'. No setup: 'None'.
+{%- endraw %}
+{%- endif %}
+{%- raw %}
   ask: "{{ not project_initialized }}"
   choices:
     Create Repo:
       value: Create Repo
     Set Repo Rules:
       value: Set Repo Rules
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
       # Azure DevOps registers pipelines from YAML on the remote main, which an existing
       # project hasn't pushed at copy time.
       validator: |-
         {%- if developer_platform == 'Azure DevOps' -%}
           Not Supported on Azure DevOps: choose None, push the generated files, then follow {{ parent_template_docs_url }}reference/manual-repo-settings{{ parent_template_docs_suffix }}
         {%- endif %}
+{%- endraw %}
+{%- endif %}
+{%- raw %}
     None:
       value: None
   default: Create Repo
@@ -443,6 +487,9 @@ repo_setup_actions:
             GitHub CLI ('gh') is installed but not authenticated. Run 'gh auth login', then try again.
           {%- endif -%}
         {%- endif -%}
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
       {%- elif developer_platform == 'Azure DevOps' -%}
         {%- set az_check = ('az --version && echo AZ_INSTALLED' | shell()) -%}
         {%- if 'AZ_INSTALLED' not in az_check -%}
@@ -458,6 +505,9 @@ repo_setup_actions:
             {%- endif -%}
           {%- endif -%}
         {%- endif -%}
+{%- endraw %}
+{%- endif %}
+{%- raw %}
       {%- endif -%}
     {%- endif -%}
 
@@ -598,6 +648,9 @@ project_visibility:
   choices:
     Public:
       value: Public
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
       validator: |-
         {%- if developer_platform == 'Azure DevOps' -%}
           Not Supported on Azure DevOps: choose Private
@@ -610,6 +663,15 @@ project_visibility:
     {%- else -%}
       Public
     {%- endif %}
+{%- endraw %}
+{%- else %}
+{%- raw %}
+    Private:
+      value: Private
+  default: Public
+{%- endraw %}
+{%- endif %}
+{%- raw %}
 
 license:
   type: str
@@ -638,10 +700,16 @@ zensical_target:
   choices:
     GitHub Pages:
       value: GitHub Pages
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
       validator: |-
         {%- if developer_platform == 'Azure DevOps' -%}
           Not Supported on Azure DevOps: choose docs-site Directory in Repo
         {%- endif %}
+{%- endraw %}
+{%- endif %}
+{%- raw %}
     docs-site Directory in Repo:
       value: docs-site Directory in Repo
     None:
@@ -650,12 +718,22 @@ zensical_target:
         {%- if project_type | default('Standard') == 'Template' -%}
           Not Supported on Template projects: choose GitHub Pages or docs-site Directory in Repo
         {%- endif %}
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
   default: |-
     {%- if developer_platform == 'Azure DevOps' -%}
       docs-site Directory in Repo
     {%- else -%}
       GitHub Pages
     {%- endif %}
+{%- endraw %}
+{%- else %}
+{%- raw %}
+  default: GitHub Pages
+{%- endraw %}
+{%- endif %}
+{%- raw %}
 
 lifecycle:
   type: str
@@ -680,7 +758,17 @@ agent_instructions:
 
 code_coverage:
   type: bool
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
   help: Publish code coverage through Codecov (GitHub) or Azure Pipelines (Azure DevOps). This publishes a Cobertura coverage.xml from the repo root; your test command produces it.
+{%- endraw %}
+{%- else %}
+{%- raw %}
+  help: Publish code coverage through Codecov. This publishes a Cobertura coverage.xml from the repo root; your test command produces it.
+{%- endraw %}
+{%- endif %}
+{%- raw %}
   default: false
 
 template_update_alerts:
@@ -694,12 +782,27 @@ template_update_alerts:
 secrets_store:
   type: str
   help: |-
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
     Where CI reads its secrets. Platform Secrets keeps them as GitHub Actions secrets or Azure Pipelines variables; Azure Key Vault reads them from a vault at run time, signing in with a federated identity; a settings file, key-vault-settings, names the vault and how to reach it.
   choices:
     - Platform Secrets
     - Azure Key Vault
   default: Platform Secrets
   when: "{{ developer_platform == 'Azure DevOps' or template_update_alerts or code_coverage }}"
+{%- endraw %}
+{%- else %}
+{%- raw %}
+    Where CI reads its secrets. Platform Secrets keeps them as GitHub Actions secrets; Azure Key Vault reads them from a vault at run time, signing in with a federated identity; a settings file, key-vault-settings, names the vault and how to reach it.
+  choices:
+    - Platform Secrets
+    - Azure Key Vault
+  default: Platform Secrets
+  when: "{{ template_update_alerts or code_coverage }}"
+{%- endraw %}
+{%- endif %}
+{%- raw %}
 
 renovate_parent_dependencies:
   type: bool
@@ -729,12 +832,21 @@ github_repo_owner:
 
 using_azdo:
   type: bool
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
   default: |-
     {%- if developer_platform == 'Azure DevOps' -%}
       true
     {%- endif %}
   when: false
 {%- endraw %}
+{%- else %}
+{%- raw %}
+  default: false
+  when: false
+{%- endraw %}
+{%- endif %}
 {%- if covers_azdo %}
 {%- raw %}
 
@@ -800,7 +912,17 @@ is_extensible:
   when: false
 
 # Whether this project's files cover a platform: the one it runs on, or, in a template,
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
 # every platform its projects can choose (Azure DevOps only with template_offers_azdo).
+{%- endraw %}
+{%- else %}
+{%- raw %}
+# every platform its projects can choose.
+{%- endraw %}
+{%- endif %}
+{%- raw %}
 # Gate platform content on these, not on using_github or using_azdo alone, so a
 # template carries each platform's files and docs that its projects can use.
 covers_github:
@@ -918,6 +1040,10 @@ using_key_vault:
     {%- endif %}
   when: false
 
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
+
 # The secrets CI reads, by the names the workflows and pipelines expect, whether from
 # Key Vault or the platform's own secrets. Azure DevOps always needs both: its Renovate
 # job notifies through Apprise too.
@@ -929,6 +1055,19 @@ key_vault_secrets:
     {%- else -%}
       [{{ ((['APPRISE_URL'] if template_update_alerts else []) + (['CODECOV_TOKEN'] if code_coverage else [])) | join(', ') }}]
     {%- endif %}
+{%- endraw %}
+{%- else %}
+{%- raw %}
+
+# The secrets CI reads, by the names the workflows expect, whether from Key Vault
+# or GitHub Actions secrets.
+key_vault_secrets:
+  type: yaml
+  default: |-
+    [{{ ((['APPRISE_URL'] if template_update_alerts else []) + (['CODECOV_TOKEN'] if code_coverage else [])) | join(', ') }}]
+{%- endraw %}
+{%- endif %}
+{%- raw %}
   when: false
 
 zensical_repo:
@@ -990,8 +1129,19 @@ setup_checklist:
     - [ ] Replace docs/assets/images/readme-logo.png with your own logo, or remove that section from README.md.
     - [ ] Replace docs/assets/images/readme-screenshot.png with a screenshot of your project, or remove that section from README.md.
     {%- if using_key_vault %}
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
     - [ ] Give CI access to your Azure Key Vault{% if using_github %} through an Entra app with federated credentials{% else %} through a workload identity service connection{% endif %}, and fill in {{ '.github/actions/key-vault-settings/action.yml' if using_github else '.azurepipelines/templates/key-vault-settings.yml' }}: see {{ parent_template_docs_url }}secret-management/azure-key-vault{{ parent_template_docs_suffix }}.
     - [ ] Add the secrets to the vault: {{ key_vault_secrets | join(', ') }}, each under its name in {{ '.github/actions/key-vault-settings/action.yml' if using_github else '.azurepipelines/templates/key-vault-settings.yml' }}. See {{ parent_template_docs_url }}reference/token-permissions{{ parent_template_docs_suffix }} for each value.
+{%- endraw %}
+{%- else %}
+{%- raw %}
+    - [ ] Give CI access to your Azure Key Vault through an Entra app with federated credentials, and fill in .github/actions/key-vault-settings/action.yml: see {{ parent_template_docs_url }}secret-management/azure-key-vault{{ parent_template_docs_suffix }}.
+    - [ ] Add the secrets to the vault: {{ key_vault_secrets | join(', ') }}, each under its name in .github/actions/key-vault-settings/action.yml. See {{ parent_template_docs_url }}reference/token-permissions{{ parent_template_docs_suffix }} for each value.
+{%- endraw %}
+{%- endif %}
+{%- raw %}
     {%- elif key_vault_secrets %}
     - [ ] Set the required secrets: run `mise run provision-secrets`, or see {{ parent_template_docs_url }}secret-management/platform-secrets{{ parent_template_docs_suffix }}.
     {%- endif %}
@@ -1226,11 +1376,21 @@ _tasks:
   # Adds Git Remote
   - command: >-
       git remote add origin
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
       {% if using_github -%}
         https://github.com/{{ github_repo_owner }}/{{ repo_name }}.git
       {%- elif using_azdo -%}
         https://{{ azdo_org }}@dev.azure.com/{{ azdo_org }}/{{ azdo_project_encoded }}/_git/{{ repo_name }}
       {%- endif %}
+{%- endraw %}
+{%- else %}
+{%- raw %}
+      https://github.com/{{ github_repo_owner }}/{{ repo_name }}.git
+{%- endraw %}
+{%- endif %}
+{%- raw %}
     when: *when_copy_create_repo
 
   # Push commit to remote
@@ -1517,37 +1677,89 @@ _tasks:
 
 # region Messages
 _message_after_copy: |-
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
   {%- if using_azdo or (using_github and repo_setup_actions == 'None') %}
+{%- endraw %}
+{%- else %}
+{%- raw %}
+  {%- if repo_setup_actions == 'None' %}
+{%- endraw %}
+{%- endif %}
+{%- raw %}
 
   Setup checklist:
   {{ setup_checklist }}
 
   {% endif -%}
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
   {%- if using_github and repo_setup_actions == 'None' -%}
+{%- endraw %}
+{%- else %}
+{%- raw %}
+  {%- if repo_setup_actions == 'None' -%}
+{%- endraw %}
+{%- endif %}
+{%- raw %}
     Once the repo exists, run `mise run sync-repo-settings` to apply .github/settings.yml (labels, merge options, branch protection, and more), then turn on "Do not require status checks on creation" in the default-branch-protection ruleset, which gh-infra can't set. Or apply all the settings by hand: {{ parent_template_docs_url }}reference/manual-repo-settings{{ parent_template_docs_suffix }}
 
   {% endif -%}
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
   {%- if using_azdo and not should_set_repo_settings -%}
     Repo setup was skipped, so the pipelines and the PR Validation build policy don't exist yet. Set them up by hand: {{ parent_template_docs_url }}reference/manual-repo-settings{{ parent_template_docs_suffix }}
 
   {% endif -%}
+{%- endraw %}
+{%- endif %}
+{%- raw %}
   {%- if using_key_vault -%}
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
   Before CI works, give it access to your Azure Key Vault, fill in {{ '.github/actions/key-vault-settings/action.yml' if using_github else '.azurepipelines/templates/key-vault-settings.yml' }}, and add these secrets to the vault under the names that file gives them:
+{%- endraw %}
+{%- else %}
+{%- raw %}
+  Before CI works, give it access to your Azure Key Vault, fill in .github/actions/key-vault-settings/action.yml, and add these secrets to the vault under the names that file gives them:
+{%- endraw %}
+{%- endif %}
+{%- raw %}
   {%- for name in key_vault_secrets %}
     - {{ name }}
   {%- endfor %}
   See {{ parent_template_docs_url }}secret-management/azure-key-vault{{ parent_template_docs_suffix }}.
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
   {%- elif using_github and key_vault_secrets -%}
+{%- endraw %}
+{%- else %}
+{%- raw %}
+  {%- elif key_vault_secrets -%}
+{%- endraw %}
+{%- endif %}
+{%- raw %}
   Before CI works, add these GitHub Actions secrets (Settings > Secrets and variables > Actions):
   {%- for name in key_vault_secrets %}
     - {{ name }}
   {%- endfor %}
   Run `mise run provision-secrets`, or see {{ parent_template_docs_url }}secret-management/platform-secrets{{ parent_template_docs_suffix }} to set them by hand.
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
   {%- elif using_azdo -%}
   Before CI works, set these as secret variables on the pipelines that use them:
     - APPRISE_URL
     - GITHUB_COM_TOKEN
   Run `mise run provision-secrets`, or see {{ parent_template_docs_url }}secret-management/platform-secrets{{ parent_template_docs_suffix }} to set them by hand.
+{%- endraw %}
+{%- endif %}
+{%- raw %}
   {%- endif %}
 
 _message_after_update: |-
