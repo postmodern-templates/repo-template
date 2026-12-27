@@ -357,7 +357,7 @@ lifecycle_previous:
   when: false
 # endregion Pre-Question Computed Values
 
-# region Questions
+# region Core Questions
 developer_platform:
   type: str
   help: |-
@@ -638,7 +638,7 @@ renovate_parent_dependencies:
   help: |-
     Should Renovate open PRs for the dependencies this project inherits from its parent template? No leaves them to template updates, which bring the same bumps without conflicting with them; yes keeps every pin current between updates.
   default: false
-# endregion Questions
+# endregion Core Questions
 
 # region Post-Question Computed Values
 using_github:
