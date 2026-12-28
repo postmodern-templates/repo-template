@@ -28,6 +28,13 @@ and run workflow** in the Actions tab, and branch protection blocks the merge un
 the cost of not needing a repo-wide Personal Access Token, which enterprise accounts often can't
 use.
 
+The changelog dates each release by the day its release PR was last rebuilt, not the day it
+merged, so a release PR left open with no pushes to its base branch releases under an earlier
+date. To date it today, rebuild the PR just before merging:
+on GitHub, re-run the newest push-triggered run of the "Release (Auto): Prepare Release PR"
+workflow on the PR's base branch; on Azure DevOps, run the "Release (Auto) - Prepare & Publish
+Release" pipeline on that branch with the label `none`.
+
 ## Prereleases
 
 To cut a prerelease (`alpha`, `beta`, or `rc`), run the "Release (Auto): Prepare Release PR" workflow from the Actions tab on GitHub, or the
