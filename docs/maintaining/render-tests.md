@@ -52,6 +52,7 @@ Checks the rendered content and config agree with each other, per `ANSWER_MATRIX
 | `test_azdo_pipelines_registered` | Every Azure Pipelines file has a matching `_tasks` entry that registers it |
 | `test_azdo_api_urls_use_project_id` | Azure Pipelines REST calls name the project by ID, not by name |
 | `test_renovate_parent_dependencies_listed` | Renovate's parent-dependencies rule lists every dependency the template pins |
+| `test_template_keeps_jinja_tooling` | Every Template project, whatever platforms it offers, gets VS Code's Jinja file associations and a Renovate manager for mise-action's version pin in each `.jinja` workflow |
 | `test_no_release_tooling_without_releases` | A project that doesn't publish releases gets no release tooling, no mike, and no maintenance-line wiring or docs |
 | `test_release_lines_wired` | A project that publishes releases, Template or Standard, runs its release workflows or pipeline on `release/*`, protects those branches on GitHub, leaves the release branch and PR out of `knope.toml`, has a `start-release-line` task, and documents maintenance lines |
 | `test_cli_retries_transient_errors` | A Template project's integration-test scripts retry a `gh` or `az` call that fails with a 5xx or 499 response or a dropped connection, and no other failure |
