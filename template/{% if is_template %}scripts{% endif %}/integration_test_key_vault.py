@@ -41,7 +41,6 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-import integration_test_azdo as azdo
 import integration_test_github as github
 from azure_cli import (
     GITHUB_OIDC_ISSUER,
@@ -64,6 +63,13 @@ from repo_edits import (
     source_head,
 )
 
+# A template that doesn't offer Azure DevOps omits integration_test_azdo.py, so it
+# offers only GitHub, and run_azdo() imports that script itself.
+PLATFORMS = (
+    ("gh", "azdo")
+    if (Path(__file__).parent / "integration_test_azdo.py").is_file()
+    else ("gh",)
+)
 # The secrets each platform's CI reads, with code_coverage on for GitHub.
 SECRETS = {
     "gh": ("APPRISE_URL", "CODECOV_TOKEN"),
@@ -483,6 +489,8 @@ def run_azdo(args: argparse.Namespace, scratch: str) -> RepoResult:
         SystemExit: if --org or --project is missing.
 
     """
+    import integration_test_azdo as azdo
+
     azdo.check_az_installed()
     azdo.check_azure_devops_extension()
     if not args.org or not args.project:
@@ -920,7 +928,7 @@ def main() -> None:
 
     """
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--platform", choices=("gh", "azdo"), required=True)
+    parser.add_argument("--platform", choices=PLATFORMS, required=True)
     parser.add_argument("--source", help="Copier template source URL")
     parser.add_argument("--repo-prefix", required=True, help="This repo's own name")
     # mise passes the tasks' `usage` flags as usage_* environment variables.
