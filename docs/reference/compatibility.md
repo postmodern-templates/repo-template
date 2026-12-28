@@ -6,7 +6,7 @@ Supported platforms:
 
 - Windows 11 on x64
 - macOS 15 or later on arm64
-- Linux on x64
+- Linux on x64 or arm64
 
 Supported shells are Bash, zsh, and PowerShell 7 or later, in a release Microsoft
 [still supports](https://learn.microsoft.com/powershell/scripting/install/powershell-support-lifecycle).
