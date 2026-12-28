@@ -608,6 +608,69 @@ def test_github_only_fold_keeps_output(rendered, template_source, tmp_path, answ
     assert _files(tmp_path / "folded-out", skip) == original  # noqa: S101
 
 
+# Conditions that mix a gate fold_gates.py folds with other expressions, each with
+# the fold flag, the folded condition, and the values of its other names to render.
+_MIXED_CONDITIONS = (
+    (
+        "is_template or email_provider == 'Thundermail'",
+        "leaf",
+        "email_provider == 'Thundermail'",
+        [{"email_provider": "Thundermail"}, {"email_provider": "Other"}],
+    ),
+    (
+        "covers_azdo or not x is defined and y|length > 0",
+        "github_only",
+        "not x is defined and y|length > 0",
+        [{"y": "ab"}, {"x": 1, "y": "ab"}, {"y": ""}],
+    ),
+    (
+        "using_github and (a if b else c) and n % 2 == 0",
+        "github_only",
+        "(a if b else c) and n % 2 == 0",
+        [
+            {"a": True, "b": True, "c": False, "n": 2},
+            {"a": True, "b": False, "c": False, "n": 2},
+            {"a": True, "b": True, "c": False, "n": 3},
+        ],
+    ),
+)
+
+
+@pytest.mark.skipif(IS_LEAF, reason="A leaf template's template/ has no fold script.")
+@pytest.mark.parametrize(
+    ("condition", "flag", "folded", "contexts"),
+    _MIXED_CONDITIONS,
+    ids=[c[0] for c in _MIXED_CONDITIONS],
+)
+def test_fold_mixed_condition(tmp_path, condition, flag, folded, contexts):
+    """Fold a condition that mixes a known gate with a comparison, and render it.
+
+    The part that tests no known gate comes back as Jinja source, and the folded file
+    renders as the original does under the fold's known values.
+    """
+    import jinja2  # noqa: PLC0415 (only the fold tests render Jinja in-process)
+
+    source = "{%- if " + condition + " %}\nA\n{%- else %}B{% endif %}\n"
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "page.md.jinja").write_text(source, encoding="utf-8")
+    _folded_template(tmp_path / "src", tmp_path / "out", **{flag: True})
+    result = (tmp_path / "out" / "page.md.jinja").read_text(encoding="utf-8")
+    assert result == source.replace(condition, folded)  # noqa: S101
+    known = {
+        "leaf": {"is_template": False, "is_extensible": False, "is_standard": True},
+        "github_only": {
+            "using_github": True,
+            "covers_github": True,
+            "using_azdo": False,
+            "covers_azdo": False,
+        },
+    }[flag]
+    env = jinja2.Environment()  # noqa: S701 (renders test strings, not HTML)
+    for context in contexts:
+        expected = env.from_string(source).render(**known, **context)
+        assert env.from_string(result).render(**context) == expected  # noqa: S101
+
+
 def _first_entry(**match) -> dict:
     return next(
         entry
