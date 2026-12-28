@@ -42,8 +42,8 @@
     {
       "description": "Group apprise",
       "matchPackageNames": [
-        "apprise",
-        "pipx:apprise"
+        "github:unraid/apprise-go",
+        "unraid/apprise-go"
       ],
       "groupName": "apprise"
     },
