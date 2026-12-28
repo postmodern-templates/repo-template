@@ -19,5 +19,12 @@ version = "45.32.5"
 trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"]
 {%- endif %}
 
-[tools."pipx:apprise"]
-version = "2.4.0"
+{#- Sends the workflows' and pipelines' notifications. apprise-go is a Go port of
+   Apprise with the same CLI, so it installs as a single binary, without Python or uv.
+   Its release assets carry the OS and architecture in their names; rename_exe
+   installs each as `apprise`. #}
+
+[tools."github:unraid/apprise-go"]
+{#- renovate: datasource=github-releases depName=unraid/apprise-go extractVersion=^v(?<version>.*)$ #}
+version = "0.4.2"
+rename_exe = "apprise"

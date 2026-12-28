@@ -2,6 +2,29 @@
 
 lockfile_version = 5
 
+[[tools."github:unraid/apprise-go"]]
+version = "0.4.2"
+backend = "github:unraid/apprise-go"
+specifiers = ["0.4.2"]
+
+[tools."github:unraid/apprise-go"."platforms.linux-x64"]
+checksum = "sha256:12d77ad5601165af049de9d754febf28204f82878f8dece4f58b7d696526b9f4"
+checksum_source = "mise-versions"
+url = "https://github.com/unraid/apprise-go/releases/download/v0.4.2/apprise-go-linux-amd64"
+url_api = "https://api.github.com/repos/unraid/apprise-go/releases/assets/916768865"
+
+[tools."github:unraid/apprise-go"."platforms.macos-arm64"]
+checksum = "sha256:879bb104ac80ca5b433f9ea3f852561ec5229ef8d3d68624812ca93008fa065e"
+checksum_source = "mise-versions"
+url = "https://github.com/unraid/apprise-go/releases/download/v0.4.2/apprise-go-darwin-arm64.zip"
+url_api = "https://api.github.com/repos/unraid/apprise-go/releases/assets/916771864"
+
+[tools."github:unraid/apprise-go"."platforms.windows-x64"]
+checksum = "sha256:6cfeb024eef7b2eafbdc6e29af236baedadcf08398a6b7dc5fe146214267fc47"
+checksum_source = "mise-versions"
+url = "https://github.com/unraid/apprise-go/releases/download/v0.4.2/apprise-go-windows-amd64.exe"
+url_api = "https://api.github.com/repos/unraid/apprise-go/releases/assets/916769037"
+
 [[tools.jq]]
 version = "1.8.2"
 backend = "aqua:jqlang/jq"
@@ -24,9 +47,3 @@ checksum = "sha256:a6fc67fedaf9128a3309a1e2ebb8b986aeccf70122ee46d2cb4849e423f0c
 url = "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-windows-amd64.exe"
 url_api = "https://api.github.com/repos/jqlang/jq/releases/assets/453012788"
 provenance = "github-attestations"
-
-[[tools."pipx:apprise"]]
-version = "2.4.0"
-backend = "pipx:apprise"
-specifiers = ["2.4.0"]
-uv = { path = ".mise/locks/mise.ci/pipx-apprise/2.4.0", digest = "sha256:fb17b0064b2c131e4d4c8a0f4571f77d5c05d3cb213c0e1c2dc22b891bc216ea" }
