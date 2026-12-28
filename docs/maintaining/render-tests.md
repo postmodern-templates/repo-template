@@ -47,6 +47,7 @@ Checks the rendered content and config agree with each other, per `ANSWER_MATRIX
 | `test_hook_tools_available` | Every prek hook's tool is installed by mise |
 | `test_prek_pins_renovate_can_update` | Every prek hook is local or builtin, so `mise.toml` pins its tool where Renovate can update it |
 | `test_github_only_template_omits_azdo` | A template whose projects are always on GitHub (`template_offers_azdo: false`) names GitHub alone in its README, docs, and copier.yml |
+| `test_lychee_skips_own_docs` | The lychee hook's exclude for the project's own docs also skips `zensical.toml`'s `site_url`, which has no trailing slash |
 | `test_python_lint_clean` | Every Python file passes the render's own `ruff check` and `ruff format` |
 | `test_typos_skips_test_records_hashes` | A Template project's typos config skips the commit hash in an integration-test Test Records row and still checks the rest of the row |
 | `test_azdo_pipelines_registered` | Every Azure Pipelines file has a matching `_tasks` entry that registers it |

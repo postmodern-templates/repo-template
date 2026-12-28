@@ -87,8 +87,9 @@ entry = "mise x lychee -- lychee --no-progress -c .config/lychee.toml --cache"
 {%- set own_docs = 'https://github.com/' ~ github_repo_owner ~ '/' ~ repo_name ~ '/blob/main/docs/' %}
 {%- endif %}
 # The scheduled Repo Health Check doesn't use this hook, and checks them once they exist.
-# `=` keeps lychee from reading the file names prek appends as more patterns.
-args = ['--exclude=^{{ own_docs | regex_escape }}']
+# `=` keeps lychee from reading the file names prek appends as more patterns, and
+# `(/|$)` also matches the root without its trailing slash, as zensical.toml's site_url.
+args = ['--exclude=^{{ own_docs.rstrip('/') | regex_escape }}(/|$)']
 {%- endif %}
 types = ["text"]
 # renovate.json embeds a regex with a backslash-escaped domain that lychee chokes on

@@ -223,6 +223,51 @@ def test_prek_pins_renovate_can_update(rendered, answers):
     assert not errors, "\n\n".join(errors)  # noqa: S101
 
 
+def _check_lychee_skips_own_docs(dest: Path) -> list[str]:
+    """Verify the lychee hook skips zensical.toml's site_url when it skips the docs.
+
+    The hook skips this project's own docs, which may not exist yet. site_url has no
+    trailing slash, so a pattern that ends in one misses it.
+
+    Returns:
+        An error string if the hook skips pages under site_url but not site_url.
+
+    """
+    prek_toml = dest / ".config" / "prek.toml"
+    zensical_toml = dest / "zensical.toml"
+    if not prek_toml.is_file() or not zensical_toml.is_file():
+        return []
+    site_url = tomllib.load(zensical_toml.open("rb"))["project"].get("site_url")
+    hooks = [
+        hook
+        for repo in tomllib.load(prek_toml.open("rb")).get("repos", [])
+        for hook in repo.get("hooks", [])
+        if hook.get("id") == "lychee"
+    ]
+    patterns = [
+        arg.removeprefix("--exclude=")
+        for hook in hooks
+        for arg in hook.get("args", [])
+        if arg.startswith("--exclude=")
+    ]
+    return [
+        f"lychee's --exclude={pattern} skips pages under {site_url} but not "
+        f"{site_url} itself"
+        for pattern in patterns
+        if site_url
+        and re.search(pattern, f"{site_url}/page/")
+        and not re.search(pattern, site_url)
+    ]
+
+
+@pytest.mark.parametrize("answers", rendered_params())
+def test_lychee_skips_own_docs(rendered, answers):
+    """Verify the lychee hook skips site_url along with the pages under it."""
+    errors = _check_lychee_skips_own_docs(rendered)
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n\n".join(errors)  # noqa: S101
+
+
 def _check_python_lint_clean(dest: Path) -> list[str]:
     """Run the render's own ruff hooks over its rendered Python files.
 
