@@ -81,5 +81,8 @@ jobs:
           fi
       - name: Run Template Render Tests
         shell: bash
+        env:
+          # Keeps the tests' mise locks under github.com's API rate limit.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |-
           mise x -- pytest tests/

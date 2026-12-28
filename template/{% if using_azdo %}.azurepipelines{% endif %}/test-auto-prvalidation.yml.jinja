@@ -122,8 +122,15 @@ stages:
               fi
             displayName: Run Prek Tests
 {%- if is_template %}
-          - bash: mise x -- pytest tests/ --junitxml="$(Agent.TempDirectory)/pytest-results.xml"
+          - bash: |
+              # The optional GITHUB_COM_TOKEN pipeline variable keeps the tests' mise
+              # locks under github.com's API rate limit; when it isn't defined, Azure
+              # Pipelines passes the literal macro text, so that's treated as unset.
+              case "$GITHUB_TOKEN" in ''|'$('*) unset GITHUB_TOKEN ;; esac
+              mise x -- pytest tests/ --junitxml="$(Agent.TempDirectory)/pytest-results.xml"
             displayName: Run Template Render Tests
+            env:
+              GITHUB_TOKEN: $(GITHUB_COM_TOKEN)
           - task: PublishTestResults@2
             condition: succeededOrFailed()
             inputs:
