@@ -1673,6 +1673,10 @@ lists combinations the questions' validators must reject.</p>
 <td>A template whose projects are always on GitHub (<code>template_offers_azdo: false</code>) names GitHub alone in its README, docs, and copier.yml</td>
 </tr>
 <tr>
+<td><code>test_lychee_skips_own_docs</code></td>
+<td>The lychee hook's exclude for the project's own docs also skips <code>zensical.toml</code>'s <code>site_url</code>, which has no trailing slash</td>
+</tr>
+<tr>
 <td><code>test_python_lint_clean</code></td>
 <td>Every Python file passes the render's own <code>ruff check</code> and <code>ruff format</code></td>
 </tr>
