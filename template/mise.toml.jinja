@@ -1,6 +1,6 @@
 {#- The oldest mise this config runs on, not the latest release: raise it only when the
     config needs a newer mise's feature or fix. -#}
-min_version = "2026.12.10"
+min_version = "2026.12.15"
 
 [settings]
 # mise.lock records each tool's version and, per platform, its download URL and
@@ -9,9 +9,10 @@ min_version = "2026.12.10"
 # installs from them with --locked, which fails on a pin they lack. `mise install`
 # relocks mise.toml's tools after a pin changes; `mise run lock` relocks everything.
 lockfile = true
-# CI runs linux-x64; the rest cover workstations. linux-arm64 is left out, since
-# committed publishes no build for it. `mise lock` also adds the platform it runs on.
-lockfile_platforms = ["linux-x64", "macos-arm64", "windows-x64"]
+# CI runs linux-x64; the rest cover workstations. `mise lock` also adds the platform
+# it runs on. min_version covers committed's linux-arm64 build, which mise's aqua
+# registry lists from 2026.12.15.
+lockfile_platforms = ["linux-arm64", "linux-x64", "macos-arm64", "windows-x64"]
 
 [hooks]
 {% raw %}postinstall = [
