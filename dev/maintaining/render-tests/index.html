@@ -1602,6 +1602,10 @@ lists combinations the questions' validators must reject.</p>
 <td>A Template child updated to a leaf or GitHub-only template across a parent rename keeps no stale copy of the renamed file: its <code>template/</code> matches a folded copy of the parent's</td>
 </tr>
 <tr>
+<td><code>test_fold_mixed_condition</code></td>
+<td><code>fold_gates.py</code> folds a condition that mixes a gate it knows with a comparison, test, or filter, and the folded file renders as the original does</td>
+</tr>
+<tr>
 <td><code>test_nested_template</code></td>
 <td>A Template child copies with its tasks, and a project copies from that child; a leaf child and a GitHub-only child also get folded gates and pass their own suite, and a GitHub-only child's copier.yml and <code>template/</code> name GitHub alone</td>
 </tr>
