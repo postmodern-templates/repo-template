@@ -24,6 +24,15 @@ name = "release-on-knope-pr-merge"
 
 [[workflows.steps]]
 type = "Release"
+{%- if using_github %}
+
+[[workflows.steps]]
+# Knope titles each release with its CHANGELOG.md header, "<version> (<date>)", and has no
+# option to change it. The date is when PrepareRelease last ran, which can lag the release,
+# so this retitles the release to the version alone.
+type = "Command"
+command = "gh release edit v$version --title $version"
+{%- endif %}
 {%- if using_azdo %}
 
 [[workflows.steps]]
@@ -51,6 +60,15 @@ type = "PrepareRelease"
 
 [[workflows.steps]]
 type = "Release"
+{%- if using_github %}
+
+[[workflows.steps]]
+# Knope titles each release with its CHANGELOG.md header, "<version> (<date>)", and has no
+# option to change it. The date is when PrepareRelease last ran, which can lag the release,
+# so this retitles the release to the version alone.
+type = "Command"
+command = "gh release edit v$version --title $version"
+{%- endif %}
 
 [[workflows.steps]]
 type = "Command"
