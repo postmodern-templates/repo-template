@@ -41,17 +41,26 @@ stages:
               # the `pr:` trigger's autoCancel, so quick pushes to one PR can leave several
               # runs racing. This cancels this pipeline's other unfinished PR runs for the
               # same source branch, which means this PR: Azure Repos allows one open PR per
-              # source and target branch pair.
+              # source and target branch pair. Cancelling only saves agent time, so an API
+              # error that outlasts curl's retries logs a warning instead of failing the PR.
               set -euo pipefail
               API="$(System.CollectionUri)$(System.TeamProjectId)/_apis/build"
               AUTH=(-u "user:$SYSTEM_ACCESSTOKEN")
+              api() { curl -sfS --max-time 30 --retry 3 --retry-delay 5 "${AUTH[@]}" "$@"; }
+              warn() { echo "##vso[task.logissue type=warning]$1"; }
 
-              THIS_BUILD=$(curl -sf "${AUTH[@]}" "$API/builds/$(Build.BuildId)?api-version=7.1")
+              if ! THIS_BUILD=$(api "$API/builds/$(Build.BuildId)?api-version=7.1"); then
+                warn "Couldn't read this run from the Builds API; skipping cancellation."
+                exit 0
+              fi
               DEFINITION_ID=$(echo "$THIS_BUILD" | jq -r '.definition.id')
               SOURCE_BRANCH=$(echo "$THIS_BUILD" | jq -r '.sourceBranch')
 
-              OTHER_BUILDS=$(curl -sf "${AUTH[@]}" \
-                "$API/builds?definitions=${DEFINITION_ID}&reasonFilter=pullRequest&api-version=7.1")
+              if ! OTHER_BUILDS=$(api \
+                "$API/builds?definitions=${DEFINITION_ID}&reasonFilter=pullRequest&api-version=7.1"); then
+                warn "Couldn't list this pipeline's PR runs; skipping cancellation."
+                exit 0
+              fi
 
               echo "$OTHER_BUILDS" | jq -r --arg branch "$SOURCE_BRANCH" --arg id "$(Build.BuildId)" '
                 .value[]
@@ -61,9 +70,10 @@ stages:
                 | .id
               ' | while read -r STALE_ID; do
                 echo "Cancelling superseded run $STALE_ID for this PR..."
-                curl -sf "${AUTH[@]}" -X PATCH -H "Content-Type: application/json" \
+                api -X PATCH -H "Content-Type: application/json" \
                   -d '{"status": "cancelling"}' \
-                  "$API/builds/${STALE_ID}?api-version=7.1" > /dev/null
+                  "$API/builds/${STALE_ID}?api-version=7.1" > /dev/null \
+                  || warn "Couldn't cancel superseded run $STALE_ID."
               done
             displayName: Cancel Superseded PR Validation Runs
             env:
