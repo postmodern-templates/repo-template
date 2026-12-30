@@ -96,6 +96,8 @@ every feature on both platforms, and each step is exact, the same on every run.
 function that runs it. **When a script gains, drops, or changes a check, update
 `automated-checks.md` in the same change. Add a runbook step only for what a script can't
 check.**
+{%- if covers_github and covers_azdo %} Start the GitHub and Azure DevOps runs at least 15 seconds
+apart: each names its local clone after the start time, without the platform.{% endif %}
 
 `runbook-key-vault.md` tests an external secret store on demand, not every release, and records
 each run. **When a change touches the Key Vault wiring (the `key-vault-*` actions{% if covers_azdo %} and pipeline
