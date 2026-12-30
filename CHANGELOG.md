@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.0.0 (2026-12-30)
+
+### Breaking Changes
+
+- Projects on a release before v0.8.9 must update to
+v0.8.9 and follow its Upgrading from 0.x guide before updating to this
+release.
+
+### Features
+
+- apply repo settings with gh-infra instead of gh-settings (#1553)
+- turn on immutable releases for GitHub projects with releases (#1554)
+- remind to sync repo settings after an update changes them (#1555)
+- lock and install mise tools on linux-arm64 (#1569)
+
+### Fixes
+
+- skip changesets when a project updates from its own history (#1530)
+- skip Test Records commit hashes in typos (#1534)
+- drop Azure DevOps text from GitHub-only templates (#1556)
+- fold template/ before removing the parent's deleted files (#1565)
+- keep Jinja tooling in GitHub-only templates (#1563)
+- skip the docs root without a trailing slash in lychee (#1562)
+- run the Key Vault test in GitHub-only templates (#1559)
+- exclude the Copier answers file from every prek hook (#1561)
+- fold conditions that mix a known gate with a comparison (#1564)
+- replace Python Apprise with apprise-go (#1566)
+- drop the date from GitHub release names (#1567)
+- replace jactionlint with arbitre (#1571)
+- sync root workflows' mise version for arbitre (#1574)
+- retry gh calls that hit GitHub GraphQL's internal error (#1576)
+- keep AzDO PR Validation green when cancelling runs fails (#1578)
+
 ## 0.8.9 (2026-12-24)
 
 ### Fixes
