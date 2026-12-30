@@ -18,8 +18,8 @@ To pull in its latest changes:
    versions; add `--within-major` to move to the newest release in the major you're on
    instead, which is the default on a
    [maintenance line](branching.md#updating-a-line-from-the-parent-template).
-1. Resolve any conflicts where your own edits overlap a template change; Copier marks
-   them inline.
+1. Resolve any conflicts where your own edits overlap a template change; see
+   [Resolving Conflicts](#resolving-conflicts).
 1. Review the new files in `.changeset/`, one per relevant upstream change, and delete the
    ones that don't apply to your project. Each links to the upstream PR it came from.
 1. Commit and open a pull request as usual. The remaining changesets go into your
@@ -107,6 +107,48 @@ project, Copier rejects `template_update_alerts`.
     1. Run Monthly Maintenance by hand once. The run waits for permission to use the parent
        template's repo: open it, choose **View** on the permission prompt, then **Permit**.
        Scheduled runs wait the same way until someone permits it.
+
+## Resolving Conflicts
+
+An update merges three versions of each file: the template at your last update, the template
+at the new release, and your project. Your own edits survive it. Where you and the template
+both changed the same or adjacent lines, Copier writes both versions into the file between
+conflict markers, as `git merge` does: your project's lines follow a `<<<<<<< before updating`
+line, then a `=======` line, then the new template's lines, ending at `>>>>>>> after updating`.
+
+To resolve the update's conflicts:
+
+1. Run `git status`. Copier marks each conflicted file unmerged, so it's listed under
+   **Unmerged paths**.
+1. In each file, replace everything from `<<<<<<<` to `>>>>>>>` with the lines the project
+   should have. That's usually neither side whole: keep your customization, and take the
+   template's fix or new setting with it.
+1. Run `git add <file>` to mark it resolved. The commit hook's `check-merge-conflict` rejects a
+   commit that still has a marker in it.
+1. If `mise.toml` or `mise.ci.toml` had a conflict, run `mise run lock` after resolving it,
+   and commit the lockfiles with the update.
+
+In a template, a parent change can conflict in two copies of a file: the rendered one at the
+root, and the unrendered one under `template/` that your projects get. Resolve each copy on its
+own terms; your `template/` copy keeps your template's additions, which the root copy never
+has. In a `.jinja` file, keep the Jinja conditions around your lines intact.
+
+Then run the [render-validation suite](render-tests.md). A parent release that adds a question
+or a choice needs each new value in some `ANSWER_MATRIX` entry in `tests/answer_matrix.py`
+(in each copy of the suite). `test_answer_matrix_coverage.py` reports a missing choice, but
+not a missing yes/no value.
+
+An update never brings back a template file that you deleted from the project: Copier leaves
+it out.
+
+To abandon an update and start over, discard everything it changed:
+
+```sh
+git reset --hard
+git clean -d -i
+```
+
+`git clean -i` lists the untracked files the update added and asks before deleting them.
 
 ## Troubleshooting
 
