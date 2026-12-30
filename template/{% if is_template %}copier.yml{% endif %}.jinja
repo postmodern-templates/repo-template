@@ -69,6 +69,25 @@ parent_template_url:
     {%- endif %}
   when: false
 
+{%- if covers_azdo %}
+
+# The parent's repo, as owner/repo on GitHub or project/repo on Azure DevOps, and whether
+# it's private. A project's Copier Update Check signs in to read a private parent.
+{%- else %}
+
+# The parent's repo, as owner/repo, and whether it's private. A project's Copier Update
+# Check signs in to read a private parent.
+{%- endif %}
+parent_template_repo:
+  type: str
+  default: {{ double_quote_for_yaml_if_needed((github_repo_owner if using_github else azdo_project) ~ '/' ~ repo_name) }}
+  when: false
+
+parent_template_private:
+  type: bool
+  default: {{ 'true' if is_private else 'false' }}
+  when: false
+
 # Where this template's own docs pages live, as parent_template_docs_url + page path
 # (e.g. reference/token-permissions) + parent_template_docs_suffix. Used in copy/update
 # messages, which print before a new project's own docs are published.
@@ -771,11 +790,60 @@ code_coverage:
 {%- raw %}
   default: false
 
+{%- endraw %}
+{%- if covers_azdo %}
+{%- raw %}
+
+# Whether the parent template is on this project's platform and, on Azure DevOps, in its
+# organization. CI can read a private parent only from there.
+parent_template_colocated:
+  type: bool
+  default: |-
+    {%- if (parent_template_url | lower).startswith('https://github.com/' if developer_platform == 'GitHub' else ('https://dev.azure.com/' ~ azdo_org ~ '/') | lower) -%}
+      true
+    {%- endif %}
+  when: false
+
 template_update_alerts:
   type: bool
   help: |-
-    Send a notification through Apprise when the parent template publishes a new release? No leaves out Monthly Maintenance's Copier Update Check job, for a project that doesn't keep up with the template; you can still run `mise run copier-update` whenever you choose.
-  default: true
+    Send a notification through Apprise when the parent template publishes a new release? No leaves out Monthly Maintenance's Copier Update Check job, for a project that doesn't keep up with the template; you can still run `mise run copier-update` whenever you choose. A private parent template must be on this project's platform, and on Azure DevOps in its organization.
+  default: |-
+    {%- if parent_template_colocated or not parent_template_private -%}
+      true
+    {%- endif %}
+  validator: |-
+    {%- if template_update_alerts and parent_template_private and not parent_template_colocated -%}
+      Not Supported with a private parent template on another platform or Azure DevOps organization: choose No
+    {%- endif %}
+{%- endraw %}
+{%- else %}
+{%- raw %}
+
+# Whether the parent template is on GitHub, where CI can read a private parent.
+parent_template_colocated:
+  type: bool
+  default: |-
+    {%- if (parent_template_url | lower).startswith('https://github.com/') -%}
+      true
+    {%- endif %}
+  when: false
+
+template_update_alerts:
+  type: bool
+  help: |-
+    Send a notification through Apprise when the parent template publishes a new release? No leaves out Monthly Maintenance's Copier Update Check job, for a project that doesn't keep up with the template; you can still run `mise run copier-update` whenever you choose. A private parent template must be on GitHub.
+  default: |-
+    {%- if parent_template_colocated or not parent_template_private -%}
+      true
+    {%- endif %}
+  validator: |-
+    {%- if template_update_alerts and parent_template_private and not parent_template_colocated -%}
+      Not Supported with a private parent template on another platform: choose No
+    {%- endif %}
+{%- endraw %}
+{%- endif %}
+{%- raw %}
 
 # A GitHub project with neither update alerts nor code coverage reads no secrets, so it
 # isn't asked, and keeps the default.
@@ -1040,6 +1108,18 @@ using_key_vault:
     {%- endif %}
   when: false
 
+# Monthly Maintenance's Copier Update Check signs in to read a private parent template,
+# with a GitHub App token or the pipeline's own token. parent_template_colocated repeats
+# template_update_alerts' validator, which an update that skips answered questions
+# doesn't run.
+private_parent_access:
+  type: bool
+  default: |-
+    {%- if template_update_alerts and parent_template_private and parent_template_colocated -%}
+      true
+    {%- endif %}
+  when: false
+
 {%- endraw %}
 {%- if covers_azdo %}
 {%- raw %}
@@ -1053,7 +1133,7 @@ key_vault_secrets:
     {%- if developer_platform == 'Azure DevOps' -%}
       [APPRISE_URL, GITHUB_COM_TOKEN]
     {%- else -%}
-      [{{ ((['APPRISE_URL'] if template_update_alerts else []) + (['CODECOV_TOKEN'] if code_coverage else [])) | join(', ') }}]
+      [{{ ((['APPRISE_URL'] if template_update_alerts else []) + (['PARENT_TEMPLATE_APP_CLIENT_ID', 'PARENT_TEMPLATE_APP_PRIVATE_KEY'] if private_parent_access else []) + (['CODECOV_TOKEN'] if code_coverage else [])) | join(', ') }}]
     {%- endif %}
 {%- endraw %}
 {%- else %}
@@ -1064,7 +1144,7 @@ key_vault_secrets:
 key_vault_secrets:
   type: yaml
   default: |-
-    [{{ ((['APPRISE_URL'] if template_update_alerts else []) + (['CODECOV_TOKEN'] if code_coverage else [])) | join(', ') }}]
+    [{{ ((['APPRISE_URL'] if template_update_alerts else []) + (['PARENT_TEMPLATE_APP_CLIENT_ID', 'PARENT_TEMPLATE_APP_PRIVATE_KEY'] if private_parent_access else []) + (['CODECOV_TOKEN'] if code_coverage else [])) | join(', ') }}]
 {%- endraw %}
 {%- endif %}
 {%- raw %}
@@ -1144,6 +1224,11 @@ setup_checklist:
 {%- raw %}
     {%- elif key_vault_secrets %}
     - [ ] Set the required secrets: run `mise run provision-secrets`, or see {{ parent_template_docs_url }}secret-management/platform-secrets{{ parent_template_docs_suffix }}.
+    {%- endif %}
+    {%- if private_parent_access and using_github %}
+    - [ ] Give the Copier Update Check read access to the private parent template, {{ parent_template_repo }}, through a GitHub App, whose client ID and private key are PARENT_TEMPLATE_APP_CLIENT_ID and PARENT_TEMPLATE_APP_PRIVATE_KEY: see {{ parent_template_docs_url }}maintaining/updating-from-template{{ parent_template_docs_suffix }}.
+    {%- elif private_parent_access %}
+    - [ ] Give the Copier Update Check read access to the private parent template, {{ parent_template_repo }}: see {{ parent_template_docs_url }}maintaining/updating-from-template{{ parent_template_docs_suffix }}.
     {%- endif %}
     {%- if using_github %}
     - [ ] If the Renovate GitHub App only has access to selected repositories, add this one.

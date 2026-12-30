@@ -36,6 +36,9 @@ ANSWER_MATRIX = [
         "lifecycle": "Pre-Alpha",
         "code_coverage": True,
         "secrets_store": "Azure Key Vault",
+        # A private parent, so the Copier Update Check reads the GitHub App's
+        # credentials from Key Vault.
+        "parent_template_private": True,
     },
     {
         "id": "github-standard-private-none-docs-site-stable",
@@ -50,6 +53,9 @@ ANSWER_MATRIX = [
         "code_coverage": True,
         # Explicit, since it's also the default, so the coverage test sees both choices.
         "secrets_store": "Platform Secrets",
+        # A private parent, so the Copier Update Check reads the GitHub App's
+        # credentials from GitHub Actions secrets.
+        "parent_template_private": True,
     },
     {
         # The only GitHub Template that builds docs into the repo (docs_base()'s
@@ -261,6 +267,21 @@ INVALID_ANSWER_MATRIX = [
         "zensical_target": "GitHub Pages",
         "lifecycle": "Pre-Alpha",
         "expected_error": "The project description can't contain",
+    },
+    {
+        # CI can't read a private parent on another platform.
+        "id": "azdo-private-github-parent-alerts-rejected",
+        **COMMON,
+        "developer_platform": "Azure DevOps",
+        "azdo_org": "test-org",
+        "azdo_project": "Test Project",
+        "project_visibility": "Private",
+        "license": "None",
+        "zensical_target": "docs-site Directory in Repo",
+        "lifecycle": "Pre-Alpha",
+        "parent_template_private": True,
+        "template_update_alerts": True,
+        "expected_error": "Not Supported with a private parent template",
     },
     {
         "id": "azdo-set-repo-rules-rejected",

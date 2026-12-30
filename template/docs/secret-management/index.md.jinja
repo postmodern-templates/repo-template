@@ -16,6 +16,9 @@ how to get its value.
 {%- if covers_azdo %}
 | `GITHUB_COM_TOKEN` | {% if is_template %}(Azure DevOps only) {% endif %}Every pipeline, for github.com downloads and lookups |
 {%- endif %}
+{%- if covers_github and (is_template or private_parent_access) %}
+| `PARENT_TEMPLATE_APP_CLIENT_ID`, `PARENT_TEMPLATE_APP_PRIVATE_KEY` | {% if is_template %}({% if covers_azdo %}GitHub {% endif %}with a private parent template only) {% endif %}Monthly Maintenance, to read the parent template |
+{%- endif %}
 {%- if covers_github and (is_template or code_coverage) %}
 | `CODECOV_TOKEN` | {% if is_template %}({% if covers_azdo %}GitHub {% endif %}with `code_coverage` only) {% endif %}PR Validation, to upload coverage |
 {%- endif %}
