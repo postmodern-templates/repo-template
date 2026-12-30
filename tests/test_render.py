@@ -71,16 +71,16 @@ def _check_structured_files(root: Path) -> list[str]:
     return errors
 
 
-def _check_jactionlint(root: Path) -> list[str]:
+def _check_arbitre(root: Path) -> list[str]:
     workflows = root / ".github" / "workflows"
     if not workflows.is_dir():
         return []
-    # jactionlint's zero-arg mode auto-finds .github/workflows by walking up to a git
+    # arbitre's zero-arg mode auto-finds .github/workflows by walking up to a git
     # repo root, which a bare rendered tmp dir isn't; passing files sidesteps that.
     files = [str(p) for p in workflows.glob("*.yml")] + [
         str(p) for p in workflows.glob("*.yaml")
     ]
-    result = _run(["jactionlint", *files], cwd=root)
+    result = _run(["arbitre", *files], cwd=root)
     if result.returncode != 0:
         return [result.stdout.strip() or result.stderr.strip()]
     return []
@@ -178,7 +178,7 @@ def _check_all(root: Path, *, zensical: bool = True) -> list[str]:
     """
     errors = []
     errors += [f"[structured-files] {e}" for e in _check_structured_files(root)]
-    errors += [f"[jactionlint] {e}" for e in _check_jactionlint(root)]
+    errors += [f"[arbitre] {e}" for e in _check_arbitre(root)]
     errors += [f"[tombi] {e}" for e in _check_tombi(root)]
     errors += [f"[rumdl] {e}" for e in _check_rumdl(root)]
     errors += [f"[gh-infra] {e}" for e in _check_gh_infra(root)]

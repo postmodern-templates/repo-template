@@ -16,11 +16,11 @@ exclude = '(\.copier\-answers\.yml|CHANGELOG\.md|docs-site/.*|mise(\.[\w-]+)*\.l
 repo = "local"
 
 [[repos.hooks]]
-id = "jactionlint"
-name = "jactionlint"
-description = "Runs jactionlint to lint GitHub Actions workflow files"
+id = "arbitre"
+name = "arbitre"
+description = "Runs arbitre to lint GitHub Actions workflow files"
 language = "system"
-entry = "mise x aqua:jdx/jactionlint -- jactionlint"
+entry = "mise x aqua:jdx/arbitre -- arbitre"
 types = ["yaml"]
 # Also matches template/.../workflows/ to cover workflows inside the template
 files = "(^\\.github/workflows/|^template/.*workflows/)"

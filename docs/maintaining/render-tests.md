@@ -31,7 +31,7 @@ The structural checks, in `_check_all()`:
 | Check | Function |
 | --- | --- |
 | Every TOML, JSON, and YAML file parses | `_check_structured_files()` |
-| Workflows pass jactionlint | `_check_jactionlint()` |
+| Workflows pass arbitre | `_check_arbitre()` |
 | TOML passes tombi | `_check_tombi()` |
 | Markdown passes rumdl | `_check_rumdl()` |
 | `.github/settings.yml` passes gh-infra's validation | `_check_gh_infra()` |
