@@ -80,12 +80,12 @@
       "groupName": "copier"
     },
     {
-      "description": "Group jactionlint",
+      "description": "Group arbitre",
       "matchPackageNames": [
-        "jdx/jactionlint",
-        "aqua:jdx/jactionlint"
+        "jdx/arbitre",
+        "aqua:jdx/arbitre"
       ],
-      "groupName": "jactionlint"
+      "groupName": "arbitre"
     },
     {
       "description": "Group knope",
@@ -209,7 +209,7 @@
       "matchPackageNames": [
         "aqua:crate-ci/typos",
         "aqua:j178/prek",
-        "aqua:jdx/jactionlint",
+        "aqua:jdx/arbitre",
         "aqua:owenlamont/ryl",
         "aqua:tombi-toml/tombi",
         "astral-sh/ruff",
@@ -217,7 +217,7 @@
         "crate-ci/committed",
         "crate-ci/typos",
         "j178/prek",
-        "jdx/jactionlint",
+        "jdx/arbitre",
         "koalaman/shellcheck",
         "lychee",
         "lycheeverse/lychee",
