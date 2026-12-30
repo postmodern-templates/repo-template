@@ -201,9 +201,10 @@ def save_log(name: str, text: str) -> None:
 
 
 # gh and az failures a retry can clear: a 5xx or 499 response from GitHub or Azure
-# DevOps, or a dropped connection.
+# DevOps, GitHub GraphQL's internal error, or a dropped connection.
 _TRANSIENT_ERROR = re.compile(
     r"HTTP (?:499|5\d\d)\b|status code:?\s*5\d\d\b"
+    r"|Something went wrong while executing your query"
     r"|\b5\d\d (?:Bad Gateway|Service Unavailable|Gateway Timeout"
     r"|Internal Server Error)"
     r"|connection reset|connection aborted|i/o timeout|TLS handshake timeout"
