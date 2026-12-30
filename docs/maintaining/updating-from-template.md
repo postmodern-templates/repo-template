@@ -115,6 +115,9 @@ at the new release, and your project. Your own edits survive it. Where you and t
 both changed the same or adjacent lines, Copier writes both versions into the file between
 conflict markers, as `git merge` does: your project's lines follow a `<<<<<<< before updating`
 line, then a `=======` line, then the new template's lines, ending at `>>>>>>> after updating`.
+Between your lines and the `=======`, a `||||||| last update` line starts the template's lines
+at your last update, so you can see what each side changed. `mise run copier-update` adds that
+section unless you've set Git's `merge.conflictStyle` yourself or your Git is older than 2.35.
 
 To resolve the update's conflicts:
 

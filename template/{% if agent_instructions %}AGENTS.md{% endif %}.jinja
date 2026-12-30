@@ -163,7 +163,9 @@ Resolve an update's conflicts this way (`docs/maintaining/updating-from-template
 user's version):
 
 - Each conflict holds this project's lines after a `<<<<<<< before updating` line and the new
-  parent's before a `>>>>>>> after updating` line.
+  parent's before a `>>>>>>> after updating` line. `mise run copier-update` writes conflicts in
+  zdiff3 style, so the parent's lines at the last update sit between them, after a
+  `||||||| last update` line; compare against them to see what each side changed.
 - List the conflicts with `git diff --name-only --diff-filter=U`; Copier marks each conflicted
   file unmerged.
 - Work out what each side meant before editing: the parent's changelog entry for the release,
