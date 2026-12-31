@@ -1,20 +1,66 @@
 # Selected Rulesets
 #
+# ARG   = flake8-unused-arguments
 # B     = flake8-bugbear
-# C     = Pylint convention rules
-# D     = pydocstyle
+# C     = flake8-comprehensions (C4) and mccabe complexity (C90)
+# D     = pydocstyle, with the Google docstring convention below
 # DOC   = pydoclint
 # E & W = pycodestyle
 # F     = pyflakes
+# FURB  = refurb
 # I     = isort
+# LOG   = flake8-logging
 # N     = pep8-naming
-# UP    = pyupgrade
+# PERF  = perflint
+# PGH   = pygrep-hooks
+# PIE   = flake8-pie
+# PT    = flake8-pytest-style
+# PTH   = flake8-use-pathlib
+# RET   = flake8-return
+# RUF   = Ruff-specific rules
 # S     = flake8-bandit
+# SIM   = flake8-simplify
+# UP    = pyupgrade
 
 [lint]
 preview = true
-select = ["B", "C", "D", "DOC", "E", "F", "I", "N", "S", "UP", "W"]
-ignore = ["D203", "D213"]
+select = [
+  "ARG",
+  "B",
+  "C",
+  "D",
+  "DOC",
+  "E",
+  "F",
+  "FURB",
+  "I",
+  "LOG",
+  "N",
+  "PERF",
+  "PGH",
+  "PIE",
+  "PT",
+  "PTH",
+  "RET",
+  "RUF",
+  "S",
+  "SIM",
+  "UP",
+  "W",
+]
+# noqa-comments (preview) asks for `# ruff: ignore[...]` in place of every `# noqa`, a style
+# change with no effect on what's checked. uncapitalized-environment-variables would flag
+# the lowercase usage_* variables mise passes a task's `usage` arguments in.
+ignore = ["noqa-comments", "uncapitalized-environment-variables"]
+
+[lint.per-file-ignores]
+# pytest checks with bare assert statements, and a test names each parametrized argument
+# its fixtures read, such as `answers` for `rendered`, even when its own body doesn't use
+# it. The pattern also matches a template's own `{% if is_template %}tests{% endif %}/`.
+"**/*tests*/**" = ["assert", "unused-function-parameter"]
+
+[lint.pydocstyle]
+convention = "google"
 
 [format]
 quote-style = "double"

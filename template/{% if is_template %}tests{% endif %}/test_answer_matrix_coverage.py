@@ -74,8 +74,7 @@ def test_answer_matrix_covers_all_choices(template_source):
             errors.append(
                 f"{name!r}: no answer_matrix.py combination uses {sorted(missing)!r}"
             )
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not errors, "\n\n".join(errors)  # noqa: S101
+    assert not errors, "\n\n".join(errors)
 
 
 def test_warn_on_unanswered_required_questions(template_source):

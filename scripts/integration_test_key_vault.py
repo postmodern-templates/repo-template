@@ -697,7 +697,7 @@ def find_shared_resources(
                     "--name",
                     name,
                 ),
-            )  # fmt: skip
+            )
             for name in secrets or []
             if run_secret.fullmatch(name)
         ]
@@ -721,7 +721,7 @@ def find_shared_resources(
                     "--federated-credential-id",
                     c["id"],
                 ),
-            )  # fmt: skip
+            )
             for c in credentials or []
             if run_credential.fullmatch(c["name"])
         ]
@@ -797,7 +797,7 @@ def find_azdo_resources(
                     *scope,
                     "--yes",
                 ),
-            )  # fmt: skip
+            )
             for x in connections
             if pattern.fullmatch(x["name"])
         ),

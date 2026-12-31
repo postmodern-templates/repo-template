@@ -372,7 +372,7 @@ def _separate(parts: list[str], items: list) -> list[str]:
         if isinstance(item, Tag) and last.endswith("{"):
             out.append("\n")
             if part[2] != "-":
-                part = part[:2] + "-" + part[2:]  # noqa: PLW2901
+                part = part[:2] + "-" + part[2:]
         out.append(part)
         last = part or last
     return out

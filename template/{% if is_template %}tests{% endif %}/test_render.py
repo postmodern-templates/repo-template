@@ -7,6 +7,7 @@ along with its own copier.yml.
 """
 
 import json
+import operator
 import re
 import shutil
 import sys
@@ -68,7 +69,7 @@ def _check_structured_files(root: Path) -> list[str]:
                 json.load(path.open(encoding="utf-8"))
             elif path.suffix in (".yml", ".yaml"):
                 list(yaml.safe_load_all(path.open(encoding="utf-8")))
-        except Exception as exc:  # noqa: BLE001 - collecting all errors, not just the first
+        except Exception as exc:  # Collects every error, not just the first.
             errors.append(f"{rel}: {exc}")
     return errors
 
@@ -197,8 +198,7 @@ def test_render_combination(rendered, tmp_path, answers):
     dest = tmp_path / "out"
     shutil.copytree(rendered, dest)
     errors = _check_all(dest)
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not errors, "\n\n".join(errors)  # noqa: S101
+    assert not errors, "\n\n".join(errors)
 
 
 @pytest.mark.parametrize(
@@ -213,8 +213,8 @@ def test_author_prestaged_as_contributor(rendered, answers):
     config = json.loads((rendered / ".all-contributorsrc").read_text(encoding="utf-8"))
     (author,) = config["contributors"]
     login = answers["github_username"]
-    assert author["login"] == login, author  # noqa: S101
-    assert author["name"] == answers["author_name"], author  # noqa: S101
+    assert author["login"] == login, author
+    assert author["name"] == answers["author_name"], author
     # Each type's title, as the README's Contributors table shows it.
     expected = {
         "code": "Code",
@@ -223,15 +223,15 @@ def test_author_prestaged_as_contributor(rendered, answers):
         "maintenance": "Maintenance",
         "test": "Tests",
     }
-    assert set(author["contributions"]) == expected.keys(), author  # noqa: S101
+    assert set(author["contributions"]) == expected.keys(), author
 
     readme = (rendered / "README.md").read_text(encoding="utf-8")
-    assert f'<a href="https://github.com/{login}">' in readme  # noqa: S101
+    assert f'<a href="https://github.com/{login}">' in readme
     for title in expected.values():
-        assert f'title="{title}"' in readme, title  # noqa: S101
+        assert f'title="{title}"' in readme, title
 
 
-@pytest.mark.parametrize("answers", RENDERABLE_ANSWERS, ids=lambda a: a["id"])
+@pytest.mark.parametrize("answers", RENDERABLE_ANSWERS, ids=operator.itemgetter("id"))
 def test_update_from_last_tag(update_source, tmp_path, answers):
     """Copy at this repo's last tag, update to current, and re-run every check.
 
@@ -279,34 +279,33 @@ def test_update_from_last_tag(update_source, tmp_path, answers):
         ],
         cwd=dest,
     )
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert result.returncode == 0, (  # noqa: S101
+    assert result.returncode == 0, (
         f"copier update failed:\nSTDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
     )
 
     output = result.stdout + result.stderr
     # A migration that can't do its job warns instead of failing the update.
     warnings = [line for line in output.splitlines() if line.startswith("Warning:")]
-    assert not warnings, "\n".join(warnings)  # noqa: S101
+    assert not warnings, "\n".join(warnings)
     if rc_before is not None:
-        assert contributors_rc.read_bytes() == rc_before  # noqa: S101
+        assert contributors_rc.read_bytes() == rc_before
     if not answers.get("releases", True):
         # The update removed the release tooling the old copy had.
         leftovers = [path for path in RELEASE_FILES if (dest / path).exists()]
-        assert not leftovers, leftovers  # noqa: S101
+        assert not leftovers, leftovers
     else:
         # The source's HEAD commit is a `feat:`, so the changeset migration writes one.
-        assert list((dest / ".changeset").glob("template-update-*.md")), output  # noqa: S101
+        assert list((dest / ".changeset").glob("template-update-*.md")), output
     if answers.get("lifecycle") == "Stable":
         # current_knope_version reads the destination's version file, still 0.0.0,
         # so _message_after_update pins the first release to 1.0.0.
         override = json.loads(
             (dest / ".config/knope-release-override.json").read_text(encoding="utf-8")
         )
-        assert override["version"] == "1.0.0", override  # noqa: S101
+        assert override["version"] == "1.0.0", override
 
     errors = _check_all(dest, zensical=False)
-    assert not errors, "\n\n".join(errors)  # noqa: S101
+    assert not errors, "\n\n".join(errors)
 
 
 def test_update_from_prerelease(prerelease_source, tmp_path):
@@ -335,16 +334,16 @@ def test_update_from_prerelease(prerelease_source, tmp_path):
         cwd=dest,
     )
     output = result.stdout + result.stderr
-    assert result.returncode == 0, f"copier update failed:\n{output}"  # noqa: S101
+    assert result.returncode == 0, f"copier update failed:\n{output}"
 
     answers_file = (dest / ".config/copier-answers.yml").read_text(encoding="utf-8")
-    assert f"\n_commit: {RELEASE_TAG}\n" in answers_file, answers_file  # noqa: S101
+    assert f"\n_commit: {RELEASE_TAG}\n" in answers_file, answers_file
     changesets = [
         path.read_text(encoding="utf-8")
         for path in (dest / ".changeset").glob("template-update-*.md")
     ]
-    assert len(changesets) == 1, output  # noqa: S101
-    assert "change after the prerelease" in changesets[0], changesets  # noqa: S101
+    assert len(changesets) == 1, output
+    assert "change after the prerelease" in changesets[0], changesets
 
 
 def test_update_reminds_to_sync_settings(prerelease_source, tmp_path):
@@ -394,8 +393,8 @@ def test_update_reminds_to_sync_settings(prerelease_source, tmp_path):
             cwd=dest,
         )
         output = result.stdout + result.stderr
-        assert result.returncode == 0, f"copier update failed:\n{output}"  # noqa: S101
-        assert (reminder in output) == expected, f"{tag}:\n{output}"  # noqa: S101
+        assert result.returncode == 0, f"copier update failed:\n{output}"
+        assert (reminder in output) == expected, f"{tag}:\n{output}"
         _git_commit_all(dest, f"update to {tag}")
 
 
@@ -442,8 +441,7 @@ def test_first_fold_removes_renamed_files(
         if key not in ("id", "_old_tag_overrides"):
             args.extend(["-d", f"{key}={_answer_text(value)}"])
     result = _run([*args, str(source), str(child)])
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert result.returncode == 0, result.stdout + result.stderr  # noqa: S101
+    assert result.returncode == 0, result.stdout + result.stderr
     _git_init_repo(child)
     _git_commit_all(child, "initial copy")
 
@@ -463,7 +461,7 @@ def test_first_fold_removes_renamed_files(
         ],
         cwd=child,
     )
-    assert result.returncode == 0, result.stdout + result.stderr  # noqa: S101
+    assert result.returncode == 0, result.stdout + result.stderr
     expected = tmp_path / "folded-template"
     _folded_template(
         source / "template",
@@ -471,7 +469,7 @@ def test_first_fold_removes_renamed_files(
         leaf=not extensible,
         github_only=not offers_azdo,
     )
-    assert _files(child / "template") == _files(expected)  # noqa: S101
+    assert _files(child / "template") == _files(expected)
 
 
 def test_update_from_own_history(prerelease_source, tmp_path):
@@ -500,11 +498,11 @@ def test_update_from_own_history(prerelease_source, tmp_path):
         cwd=dest,
     )
     output = result.stdout + result.stderr
-    assert result.returncode == 0, f"copier update failed:\n{output}"  # noqa: S101
+    assert result.returncode == 0, f"copier update failed:\n{output}"
 
     answers_file = (dest / ".config/copier-answers.yml").read_text(encoding="utf-8")
-    assert f"\n_commit: {RELEASE_TAG}\n" in answers_file, answers_file  # noqa: S101
-    assert not list((dest / ".changeset").glob("template-update-*.md")), output  # noqa: S101
+    assert f"\n_commit: {RELEASE_TAG}\n" in answers_file, answers_file
+    assert not list((dest / ".changeset").glob("template-update-*.md")), output
 
 
 def test_update_from_release_line(release_lines_source, tmp_path):
@@ -534,10 +532,10 @@ def test_update_from_release_line(release_lines_source, tmp_path):
         cwd=dest,
     )
     output = result.stdout + result.stderr
-    assert result.returncode == 0, f"copier update failed:\n{output}"  # noqa: S101
+    assert result.returncode == 0, f"copier update failed:\n{output}"
 
     answers_file = (dest / ".config/copier-answers.yml").read_text(encoding="utf-8")
-    assert f"\n_commit: {NEXT_MAJOR_TAG}\n" in answers_file, answers_file  # noqa: S101
+    assert f"\n_commit: {NEXT_MAJOR_TAG}\n" in answers_file, answers_file
     changesets = " ".join(
         path.read_text(encoding="utf-8")
         for path in (dest / ".changeset").glob("template-update-*.md")
@@ -546,7 +544,7 @@ def test_update_from_release_line(release_lines_source, tmp_path):
     unexpected = ("fix backported to the line", "change before the line")
     problems = [f"missing {text!r}" for text in expected if text not in changesets]
     problems += [f"has {text!r}" for text in unexpected if text in changesets]
-    assert not problems, f"{problems}\n{changesets}\n{output}"  # noqa: S101
+    assert not problems, f"{problems}\n{changesets}\n{output}"
 
 
 def _files(root: Path, skip: tuple[str, ...] = ()) -> dict[str, bytes]:
@@ -575,7 +573,7 @@ def test_leaf_fold_keeps_output(rendered, template_source, tmp_path, answers):
     # The answers file records each source's own path.
     skip = (".config/copier-answers.yml",)
     original = _files(rendered, skip)
-    assert _files(tmp_path / "folded-out", skip) == original  # noqa: S101
+    assert _files(tmp_path / "folded-out", skip) == original
 
 
 @pytest.mark.skipif(IS_LEAF, reason="A leaf template's template/ has no fold script.")
@@ -605,7 +603,7 @@ def test_github_only_fold_keeps_output(rendered, template_source, tmp_path, answ
     # The answers file records each source's own path.
     skip = (".config/copier-answers.yml",)
     original = _files(rendered, skip)
-    assert _files(tmp_path / "folded-out", skip) == original  # noqa: S101
+    assert _files(tmp_path / "folded-out", skip) == original
 
 
 # Conditions that mix a gate fold_gates.py folds with other expressions, each with
@@ -648,14 +646,14 @@ def test_fold_mixed_condition(tmp_path, condition, flag, folded, contexts):
     The part that tests no known gate comes back as Jinja source, and the folded file
     renders as the original does under the fold's known values.
     """
-    import jinja2  # noqa: PLC0415 (only the fold tests render Jinja in-process)
+    import jinja2  # Only the fold tests render Jinja in-process.
 
     source = "{%- if " + condition + " %}\nA\n{%- else %}B{% endif %}\n"
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "page.md.jinja").write_text(source, encoding="utf-8")
     _folded_template(tmp_path / "src", tmp_path / "out", **{flag: True})
     result = (tmp_path / "out" / "page.md.jinja").read_text(encoding="utf-8")
-    assert result == source.replace(condition, folded)  # noqa: S101
+    assert result == source.replace(condition, folded)
     known = {
         "leaf": {"is_template": False, "is_extensible": False, "is_standard": True},
         "github_only": {
@@ -668,7 +666,7 @@ def test_fold_mixed_condition(tmp_path, condition, flag, folded, contexts):
     env = jinja2.Environment()  # noqa: S701 (renders test strings, not HTML)
     for context in contexts:
         expected = env.from_string(source).render(**known, **context)
-        assert env.from_string(result).render(**context) == expected  # noqa: S101
+        assert env.from_string(result).render(**context) == expected
 
 
 def _first_entry(**match) -> dict:
@@ -714,8 +712,7 @@ def test_nested_template(update_source, tmp_path, extensible, offers_azdo):
         if key not in ("id", "_old_tag_overrides"):
             args.extend(["-d", f"{key}={value}"])
     result = _run([*args, str(source), str(child)])
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert result.returncode == 0, (  # noqa: S101
+    assert result.returncode == 0, (
         f"copier copy failed:\nSTDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
     )
 
@@ -736,7 +733,7 @@ def test_nested_template(update_source, tmp_path, extensible, offers_azdo):
         ],
         cwd=child,
     )
-    assert result.returncode == 0, (  # noqa: S101
+    assert result.returncode == 0, (
         f"copier update failed:\nSTDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
     )
 
@@ -749,7 +746,7 @@ def test_nested_template(update_source, tmp_path, extensible, offers_azdo):
             leaf=not extensible,
             github_only=not offers_azdo,
         )
-    assert _files(child / "template") == _files(expected)  # noqa: S101
+    assert _files(child / "template") == _files(expected)
 
     # A leaf template's copier.yml drops what only a Template project uses.
     child_questions = yaml.safe_load((child / "copier.yml").read_text(encoding="utf-8"))
@@ -761,22 +758,22 @@ def test_nested_template(update_source, tmp_path, extensible, offers_azdo):
         "is_extensible",
     }
     present = project_type_keys & child_questions.keys()
-    assert present == (project_type_keys if extensible else set()), present  # noqa: S101
+    assert present == (project_type_keys if extensible else set()), present
     copies_template = "template_only" in str(child_questions["_tasks"])
-    assert copies_template == extensible  # noqa: S101
+    assert copies_template == extensible
     if not offers_azdo:
         platform = child_questions["developer_platform"]
-        assert platform == {"type": "str", "default": "GitHub", "when": False}  # noqa: S101
-        assert child_questions["template_offers_azdo"]["default"] is False  # noqa: S101
-        assert "azdo_org" not in child_questions  # noqa: S101
-        assert "az pipelines" not in str(child_questions["_tasks"])  # noqa: S101
+        assert platform == {"type": "str", "default": "GitHub", "when": False}
+        assert child_questions["template_offers_azdo"]["default"] is False
+        assert "azdo_org" not in child_questions
+        assert "az pipelines" not in str(child_questions["_tasks"])
         mentions = _azdo_mentions(child)
-        assert not mentions, "\n".join(mentions)  # noqa: S101
+        assert not mentions, "\n".join(mentions)
 
     grandchild = tmp_path / "grandchild"
     _render(child, grandchild, _first_entry(project_type="Standard"))
     errors = _check_all(grandchild, zensical=False)
-    assert not errors, "\n\n".join(errors)  # noqa: S101
+    assert not errors, "\n\n".join(errors)
 
     if not (extensible and offers_azdo):
         # The child's own suite, run as its maintainers run it. An extensible child's
@@ -795,11 +792,11 @@ def test_nested_template(update_source, tmp_path, extensible, offers_azdo):
             ],
             cwd=child,
         )
-        assert result.returncode == 0, result.stdout[-10000:]  # noqa: S101
+        assert result.returncode == 0, result.stdout[-10000:]
 
     # A template whose projects are Python turns on Ruff by changing using_ruff's
     # default in its copier.yml; the gates in its template/ follow it.
-    assert not (grandchild / ".config" / "ruff.toml").exists()  # noqa: S101
+    assert not (grandchild / ".config" / "ruff.toml").exists()
     copier_yml = child / "copier.yml"
     text = copier_yml.read_text(encoding="utf-8")
     # Leaf: `default: false`. Extensible: a block that tests is_template.
@@ -808,15 +805,15 @@ def test_nested_template(update_source, tmp_path, extensible, offers_azdo):
         r"\1true\n",
         text,
     )
-    assert count == 1, count  # noqa: S101
+    assert count == 1, count
     copier_yml.write_text(flipped, encoding="utf-8", newline="\n")
     _git_commit_all(child, "lint projects with Ruff")
     python_grandchild = tmp_path / "python-grandchild"
     _render(child, python_grandchild, _first_entry(project_type="Standard"), "HEAD")
-    assert (python_grandchild / ".config" / "ruff.toml").is_file()  # noqa: S101
+    assert (python_grandchild / ".config" / "ruff.toml").is_file()
     mise = tomllib.loads((python_grandchild / "mise.toml").read_text("utf-8"))
-    assert "ruff" in mise["tools"]  # noqa: S101
+    assert "ruff" in mise["tools"]
     prek = (python_grandchild / ".config" / "prek.toml").read_text("utf-8")
-    assert 'id = "ruff-check"' in prek  # noqa: S101
+    assert 'id = "ruff-check"' in prek
     errors = _check_all(python_grandchild, zensical=False)
-    assert not errors, "\n\n".join(errors)  # noqa: S101
+    assert not errors, "\n\n".join(errors)

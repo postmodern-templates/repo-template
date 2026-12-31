@@ -25,6 +25,7 @@ validity, links, nav).
 
 import argparse
 import json
+import operator
 import os
 import re
 import shutil
@@ -435,7 +436,7 @@ def cleanup(org_url: str, project: str, repo_prefix: str, *, yes: bool) -> None:
             )
             if pattern.fullmatch(repo["name"])
         ),
-        key=lambda repo: repo["name"],
+        key=operator.itemgetter("name"),
     )
     pipeline_name = re.compile(rf"\[({pattern.pattern})\] ")
     pipelines = sorted(
@@ -446,7 +447,7 @@ def cleanup(org_url: str, project: str, repo_prefix: str, *, yes: bool) -> None:
             )
             if pipeline_name.match(pipeline["name"])
         ),
-        key=lambda pipeline: pipeline["name"],
+        key=operator.itemgetter("name"),
     )
     clones = local_clones(pattern, "dev.azure.com")
     if not repos and not pipelines and not clones:
