@@ -256,8 +256,6 @@ stages:
               }
               Write-Host "Merging Pull Request..."
               Invoke-RestMethod @MergeSplat | Out-Null
-
-              apprise -i html -t "[$env:BUILD_REPOSITORY_NAME] Docs PR Merged" -b "PR #$(PULL_REQUEST_ID) ($(PR_TITLE)) passed PR validation and was merged automatically." $env:APPRISE_URL
             displayName: Merge Pull Request
             condition: and(succeeded(), eq(variables['DOCS_CHANGED'], 'true'))
             env:
