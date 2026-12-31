@@ -1820,8 +1820,7 @@ permissions</strong>.</p>
 <li><strong>Require status checks to pass</strong>, with:<ul>
 <li>Require branches to be up to date before merging: on</li>
 <li>Do not require status checks on creation: on, so pushing a new protected
-  branch, such as a maintenance line, doesn't wait on a check its commit never ran.
-  gh-infra can't set this; see <a href="#settings-repo-setup-applies">Settings Repo Setup Applies</a>.</li>
+  branch, such as a maintenance line, doesn't wait on a check its commit never ran.</li>
 <li>Status check: <code>tests</code> (the job in <code>Test (Auto): PR Validation</code>)</li>
 </ul>
 </li>
@@ -1842,15 +1841,9 @@ Security license for secret scanning.</p>
 Environments</strong>, open (or create) <code>github-pages</code> and set <strong>Deployment branches and tags</strong> to
 <strong>No restriction</strong>, since release docs deploy from a tag.</p>
 <h3 id="settings-repo-setup-applies">Settings Repo Setup Applies<a class="headerlink" href="#settings-repo-setup-applies" title="Permanent link">&para;</a></h3>
-<p>gh-infra can't manage these, so <code>.github/settings.yml</code> doesn't cover them, and with
-<code>repo_setup_actions: None</code> the copy doesn't apply them:</p>
-<ul>
-<li>In the <code>default-branch-protection</code> ruleset, under <strong>Require status checks to pass</strong>, turn
-  on <strong>Do not require status checks on creation</strong>. Later applies of <code>.github/settings.yml</code>
-  keep it.</li>
-<li>If the repo is public, enable CodeQL's default setup under <strong>Settings &gt; Advanced
-  Security</strong>.</li>
-</ul>
+<p>gh-infra can't manage CodeQL's default setup, so <code>.github/settings.yml</code> doesn't cover it, and
+with <code>repo_setup_actions: None</code> the copy doesn't enable it. If the repo is public, enable it
+under <strong>Settings &gt; Advanced Security</strong>.</p>
 <h3 id="settings-only-the-ui-applies">Settings Only the UI Applies<a class="headerlink" href="#settings-only-the-ui-applies" title="Permanent link">&para;</a></h3>
 <p>Neither gh-infra nor GitHub's API can set these, so every project, however it was set up,
 sets them by hand. In <strong>Settings &gt; Advanced Security &gt; Dependabot</strong>, turn on <strong>Malware
