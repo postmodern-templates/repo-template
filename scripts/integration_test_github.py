@@ -656,7 +656,7 @@ def report_settings_checks(
     check(
         failures,
         "settings.yml's labels exist",
-        EXPECTED_LABELS <= set(labels.stdout.splitlines()),
+        set(labels.stdout.splitlines()) >= EXPECTED_LABELS,
     )
 
     ruleset_id = run(
@@ -1850,7 +1850,7 @@ def check_release_flow(repo: str, dest: str, failures: list[str]) -> None:
             "gh",
             "release",
             "view",
-            sorted(new_tags)[-1],
+            max(new_tags),
             "--repo",
             repo,
             check=False,
@@ -1867,7 +1867,7 @@ def check_release_flow(repo: str, dest: str, failures: list[str]) -> None:
             "gh",
             "release",
             "verify",
-            sorted(new_tags)[-1],
+            max(new_tags),
             "--repo",
             repo,
             check=False,

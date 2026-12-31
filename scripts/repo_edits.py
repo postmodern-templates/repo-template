@@ -1,7 +1,6 @@
 """Changes the integration test scripts make to their test repos."""
 
 import json
-import os
 import re
 import shutil
 import stat
@@ -202,7 +201,7 @@ def remove_tree(path: Path) -> None:
     """Delete a directory tree, including a git clone's read-only files on Windows."""
 
     def clear_read_only(function: Callable, target: str, _error: BaseException) -> None:
-        os.chmod(target, stat.S_IWRITE)
+        Path(target).chmod(stat.S_IWRITE)
         function(target)
 
     shutil.rmtree(path, onexc=clear_read_only)

@@ -116,8 +116,7 @@ def _check_docs_in_nav(root: Path) -> list[str]:
 def test_nav_completeness(rendered, answers):
     """Verify zensical.toml's nav and the rendered docs/ tree agree both ways."""
     errors = _check_nav_completeness(rendered) + _check_docs_in_nav(rendered)
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not errors, "\n\n".join(errors)  # noqa: S101
+    assert not errors, "\n\n".join(errors)
 
 
 def _entry_tool(entry: str) -> str | None:
@@ -182,8 +181,7 @@ def test_hook_tools_available(rendered, answers):
     errors = _check_hook_tools_available(
         rendered / ".config" / "prek.toml", rendered / "mise.toml"
     )
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not errors, "\n\n".join(errors)  # noqa: S101
+    assert not errors, "\n\n".join(errors)
 
 
 def _check_prek_pins_renovate_can_update(prek_toml: Path) -> list[str]:
@@ -221,8 +219,7 @@ def _check_prek_pins_renovate_can_update(prek_toml: Path) -> list[str]:
 def test_prek_pins_renovate_can_update(rendered, answers):
     """Verify every prek hook is local or builtin, so mise.toml pins its tool."""
     errors = _check_prek_pins_renovate_can_update(rendered / ".config" / "prek.toml")
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not errors, "\n\n".join(errors)  # noqa: S101
+    assert not errors, "\n\n".join(errors)
 
 
 def _check_lychee_skips_own_docs(dest: Path) -> list[str]:
@@ -266,8 +263,7 @@ def _check_lychee_skips_own_docs(dest: Path) -> list[str]:
 def test_lychee_skips_own_docs(rendered, answers):
     """Verify the lychee hook skips site_url along with the pages under it."""
     errors = _check_lychee_skips_own_docs(rendered)
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not errors, "\n\n".join(errors)  # noqa: S101
+    assert not errors, "\n\n".join(errors)
 
 
 def _check_python_lint_clean(dest: Path) -> list[str]:
@@ -317,16 +313,14 @@ def test_github_only_template_omits_azdo(rendered, answers):
     here.
     """
     mentions = _azdo_mentions(rendered)
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not mentions, "\n".join(mentions)  # noqa: S101
+    assert not mentions, "\n".join(mentions)
 
 
 @pytest.mark.parametrize("answers", rendered_params())
 def test_python_lint_clean(rendered, answers):
     """Verify the render's Python files pass its own ruff check and ruff format."""
     errors = _check_python_lint_clean(rendered)
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not errors, "\n\n".join(errors)  # noqa: S101
+    assert not errors, "\n\n".join(errors)
 
 
 @pytest.mark.parametrize(
@@ -350,9 +344,8 @@ def test_typos_skips_test_records_hashes(rendered, answers, tmp_path):
         results[name] = _run(
             ["typos", "--config", str(config), str(page)], cwd=rendered
         )
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert results["hash"].returncode == 0, results["hash"].stdout  # noqa: S101
-    assert results["notes"].returncode != 0, results["notes"].stdout  # noqa: S101
+    assert results["hash"].returncode == 0, results["hash"].stdout
+    assert results["notes"].returncode != 0, results["notes"].stdout
 
 
 def _task_command_text(task: dict | str) -> str:
@@ -405,8 +398,7 @@ def _check_azdo_pipelines_registered(dest: Path) -> list[str]:
 def test_azdo_pipelines_registered(rendered, answers):
     """Verify every Azure Pipelines file in the render has a matching _tasks entry."""
     errors = _check_azdo_pipelines_registered(rendered)
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not errors, "\n\n".join(errors)  # noqa: S101
+    assert not errors, "\n\n".join(errors)
 
 
 @pytest.mark.parametrize("answers", rendered_params())
@@ -423,7 +415,7 @@ def test_azdo_api_urls_use_project_id(rendered, answers):
         for path in sorted(pipelines.rglob("*.yml"))
         if "$(System.TeamProject)/_apis" in path.read_text(encoding="utf-8")
     ]
-    assert not offenders, offenders  # noqa: S101
+    assert not offenders, offenders
 
 
 # Files whose pins come from the parent template, in a render or in template/ (where a
@@ -474,9 +466,10 @@ def _mise_tool_names(text: str) -> set[str]:
             if table := _MISE_TABLE.match(section):
                 names.add(table[1])
             continue
-        if section == "tools" or re.fullmatch(r"tasks\.[\w-]+\.tools", section):
-            if key := _MISE_KEY.match(line):
-                names.add(key[1])
+        if (section == "tools" or re.fullmatch(r"tasks\.[\w-]+\.tools", section)) and (
+            key := _MISE_KEY.match(line)
+        ):
+            names.add(key[1])
     # A git-sourced pipx tool is left to its custom manager, which names it by repo.
     return {name for name in names if not name.startswith("pipx:git+")}
 
@@ -538,15 +531,14 @@ def test_renovate_parent_dependencies_listed(rendered, template_source, answers)
     """
     rule = _parent_dependencies_rule(rendered / "renovate.json")
     if answers.get("renovate_parent_dependencies"):
-        # S101: `assert` is the normal, expected way to fail a pytest test.
-        assert rule is None, rule  # noqa: S101
+        assert rule is None, rule
         return
-    assert rule is not None  # noqa: S101
+    assert rule is not None
     pinned = _pinned_dependencies(rendered)
     if answers["project_type"] == "Template":
         pinned |= _pinned_dependencies(template_source / "template")
     missing = sorted(pinned - set(rule["matchPackageNames"]), key=str.lower)
-    assert not missing, f"add these to renovate.json.jinja's rule: {missing}"  # noqa: S101
+    assert not missing, f"add these to renovate.json.jinja's rule: {missing}"
 
 
 _MISE_ACTION_PIN = re.compile(r"version: \d+\.\d+\.\d+ # jdx/mise")
@@ -598,8 +590,7 @@ def test_template_keeps_jinja_tooling(rendered, template_source, answers):
             for m in managers
         ):
             errors.append(f"no Renovate manager updates mise-action's pin in {path}")
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not errors, "\n".join(errors)  # noqa: S101
+    assert not errors, "\n".join(errors)
 
 
 @pytest.mark.parametrize("answers", rendered_params())
@@ -611,8 +602,7 @@ def test_renovate_schedule_only_on_github(rendered, answers):
     """
     renovate = json.loads((rendered / "renovate.json").read_text(encoding="utf-8"))
     on_github = answers["developer_platform"] == "GitHub"
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert ("schedule" in renovate) == on_github, renovate.get("schedule")  # noqa: S101
+    assert ("schedule" in renovate) == on_github, renovate.get("schedule")
 
 
 @pytest.mark.parametrize(
@@ -661,8 +651,7 @@ def test_no_release_tooling_without_releases(rendered, answers):
         errors.extend(
             f"{name} mentions {word!r}" for word in words if word.lower() in text
         )
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not errors, "\n".join(errors)  # noqa: S101
+    assert not errors, "\n".join(errors)
 
 
 def _on(workflow: dict) -> dict:
@@ -775,8 +764,7 @@ def test_release_lines_wired(rendered, answers):
         path = rendered / name
         if path.is_file() and heading not in path.read_text(encoding="utf-8"):
             errors.append(f"{name} has no {heading!r} section")
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not errors, "\n".join(errors)  # noqa: S101
+    assert not errors, "\n".join(errors)
 
 
 def _stand_in_parent(path: Path) -> Path:
@@ -864,8 +852,7 @@ def test_cli_retries_transient_errors(rendered, answers, monkeypatch):
         for name, (args, expected) in cases.items()
         if (result := calls(*args)) != expected
     ]
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not errors, "\n".join(errors)  # noqa: S101
+    assert not errors, "\n".join(errors)
 
 
 @pytest.mark.parametrize(
@@ -932,9 +919,8 @@ def test_azdo_requeues_expired_pr_policy(rendered, answers, monkeypatch):
         evaluation("approved", 2),
     ]
     waiting_for_an_agent = [evaluation("queued", None), evaluation("approved", 1)]
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert queues(expired_mid_run) == ("approved", 1)  # noqa: S101
-    assert queues(waiting_for_an_agent) == ("approved", 0)  # noqa: S101
+    assert queues(expired_mid_run) == ("approved", 1)
+    assert queues(waiting_for_an_agent) == ("approved", 0)
 
 
 @pytest.mark.parametrize(
@@ -960,9 +946,8 @@ def test_key_vault_passes_data_answers(rendered, answers, monkeypatch):
     script = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(script)
     key_vault = ("-d", "secrets_store=Azure Key Vault")
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert script.copy_answers([]) == key_vault  # noqa: S101
-    assert script.copy_answers(["acr_name=kvtest", "note=a=b"]) == (  # noqa: S101
+    assert script.copy_answers([]) == key_vault
+    assert script.copy_answers(["acr_name=kvtest", "note=a=b"]) == (
         *key_vault, "-d", "acr_name=kvtest", "-d", "note=a=b",
     )  # fmt: skip
     with pytest.raises(SystemExit, match="QUESTION=ANSWER"):
@@ -996,8 +981,7 @@ def test_copier_update_stays_within_major(rendered, answers, tmp_path):
         for name, (args, branch, expected) in cases.items()
         if (result := script.update_args(args, branch, answers_text)) != expected
     ]
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not errors, "\n".join(errors)  # noqa: S101
+    assert not errors, "\n".join(errors)
 
 
 @pytest.mark.parametrize("answers", rendered_params())
@@ -1035,8 +1019,7 @@ def test_copier_update_report(rendered, answers, tmp_path):
             f"{commit}: no {part!r} in {text!r}" for part in present if part not in text
         ]
         errors += [f"{commit}: {part!r} in {text!r}" for part in absent if part in text]
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not errors, "\n".join(errors)  # noqa: S101
+    assert not errors, "\n".join(errors)
 
 
 @pytest.mark.parametrize("answers", rendered_params())
@@ -1081,8 +1064,7 @@ def test_copier_update_conflict_style(rendered, answers, tmp_path):
     extended = script.copier_env({"GIT_CONFIG_COUNT": "1"}, version, "")
     if extended.get("GIT_CONFIG_COUNT") != "2" or "GIT_CONFIG_KEY_1" not in extended:
         errors.append(f"didn't append to an existing GIT_CONFIG_COUNT: {extended}")
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not errors, "\n".join(errors)  # noqa: S101
+    assert not errors, "\n".join(errors)
 
 
 # The secrets CI reads; a job that reads one through Key Vault has to fetch it first.
@@ -1295,8 +1277,7 @@ def test_key_vault_wiring(rendered, answers):
     """Verify each job that reads a secret fetches it from Key Vault, or none does."""
     key_vault = answers.get("secrets_store") == "Azure Key Vault"
     errors = _check_key_vault_wiring(rendered, key_vault=key_vault)
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not errors, "\n".join(errors)  # noqa: S101
+    assert not errors, "\n".join(errors)
 
 
 def _expects_private_parent_access(answers: dict, template_source: Path) -> bool:
@@ -1406,8 +1387,7 @@ def test_private_parent_access(rendered, template_source, answers):
     """Verify the Copier Update Check signs in to a private parent, and only then."""
     expected = _expects_private_parent_access(answers, template_source)
     errors = _private_parent_errors(rendered, expected=expected)
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not errors, "\n".join(errors)  # noqa: S101
+    assert not errors, "\n".join(errors)
 
 
 # A private parent in another project of the entry's organization. The matrix can't
@@ -1442,9 +1422,8 @@ def test_private_azdo_parent_access(template_source, tmp_path, answers):
     names = [repo.get("name") for repo in resources.get("repositories") or []]
     if names != [_AZDO_PRIVATE_PARENT["parent_template_repo"]]:
         errors.append(f"{pipeline.name}: repository resources are {names}")
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert _expects_private_parent_access(answers, template_source)  # noqa: S101
-    assert not errors, "\n".join(errors)  # noqa: S101
+    assert _expects_private_parent_access(answers, template_source)
+    assert not errors, "\n".join(errors)
 
 
 _BEFORE_STAGE = re.compile(r"""_stage\s*==\s*["']before["']""")
@@ -1472,5 +1451,4 @@ def test_before_migrations_read_no_answers(template_source):
         }
         if answers:
             errors.append(f"{when!r} reads {sorted(answers)}")
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert not errors, "\n".join(errors)  # noqa: S101
+    assert not errors, "\n".join(errors)

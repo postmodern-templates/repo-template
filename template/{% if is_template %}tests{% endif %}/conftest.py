@@ -169,8 +169,7 @@ def _run(args: list[str], cwd: Path | None = None) -> subprocess.CompletedProces
 
 def _git(args: list[str], cwd: Path) -> subprocess.CompletedProcess:
     result = _run(["git", *args], cwd=cwd)
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert result.returncode == 0, (  # noqa: S101
+    assert result.returncode == 0, (
         f"git {' '.join(args)} failed:\n"
         f"STDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
     )
@@ -198,7 +197,7 @@ def _git_commit_all(path: Path, message: str) -> None:
     _git(["commit", "-q", "-m", message], path)
 
 
-def _ignore_for_copy(directory, names):
+def _ignore_for_copy(_directory, names):
     skip = {
         ".git",
         ".cache",
@@ -302,8 +301,7 @@ def _assemble_update_scratch_repo(repo_root: Path, old_tag: str, dest: Path) -> 
         cwd=repo_root,
         capture_output=True,
     )
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert archive.returncode == 0, f"git archive {old_tag} failed: {archive.stderr!r}"  # noqa: S101
+    assert archive.returncode == 0, f"git archive {old_tag} failed: {archive.stderr!r}"
     with tarfile.open(fileobj=io.BytesIO(archive.stdout)) as tar:
         tar.extractall(dest, filter="data")  # trusted content: this repo's own history
     _git_commit_all(dest, old_tag)
@@ -526,8 +524,7 @@ def _folded_template(
     )
     flags = ["--leaf"] * leaf + ["--github-only"] * github_only
     result = _run([sys.executable, str(FOLD_SCRIPT), str(dest), *flags])
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert result.returncode == 0, result.stderr  # noqa: S101
+    assert result.returncode == 0, result.stderr
 
 
 # Text naming Azure DevOps. Azure Key Vault, which GitHub projects use too, doesn't
@@ -603,7 +600,6 @@ def _render(source: Path, dest: Path, answers: dict, vcs_ref: str | None = None)
         args.extend(["-d", f"{key}={_answer_text(value)}"])
     args.extend([str(source), str(dest)])
     result = _run(args)
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert result.returncode == 0, (  # noqa: S101
+    assert result.returncode == 0, (
         f"copier copy failed:\nSTDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}"
     )

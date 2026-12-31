@@ -5,6 +5,8 @@ assert it fails with a given message; which combinations should be rejected, and
 lives in answer_matrix.py's INVALID_ANSWER_MATRIX.
 """
 
+import operator
+
 import pytest
 from answer_matrix import INVALID_ANSWER_MATRIX
 from conftest import OFFERS_AZDO, _answer_text, _run
@@ -19,7 +21,9 @@ OFFERED_INVALID_ANSWERS = [
 ]
 
 
-@pytest.mark.parametrize("answers", OFFERED_INVALID_ANSWERS, ids=lambda a: a["id"])
+@pytest.mark.parametrize(
+    "answers", OFFERED_INVALID_ANSWERS, ids=operator.itemgetter("id")
+)
 def test_invalid_combination_rejected(template_source, tmp_path, answers):
     """Verify a known-invalid answer combination is rejected, not silently accepted."""
     args = ["copier", "copy", "--trust", "--defaults", "--skip-tasks"]
@@ -31,10 +35,9 @@ def test_invalid_combination_rejected(template_source, tmp_path, answers):
     result = _run(args)
 
     expected_error = answers["expected_error"]
-    # S101: `assert` is the normal, expected way to fail a pytest test.
-    assert result.returncode != 0, (  # noqa: S101
+    assert result.returncode != 0, (
         f"expected copier copy to reject this combination, but it succeeded:\n{answers}"
     )
-    assert expected_error in result.stderr, (  # noqa: S101
+    assert expected_error in result.stderr, (
         f"expected {expected_error!r} in stderr, got:\n{result.stderr}"
     )

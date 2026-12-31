@@ -37,7 +37,7 @@ def _clock() -> str:
 
 def _log_write(text: str) -> None:
     """Append `text` to the log, minus color codes, with a timestamp on each line."""
-    global _log_at_line_start  # noqa: PLW0603
+    global _log_at_line_start
     if not _log_file or not text:
         return
     with _lock:
@@ -144,7 +144,7 @@ def start_log(platform: str) -> Path:
         current directory.
 
     """
-    global _log_file, log_dir  # noqa: PLW0603
+    global _log_file, log_dir
     log_dir = (
         Path.cwd()
         / ".cache"
@@ -317,7 +317,7 @@ def _ansi_supported() -> bool:
     if os.name != "nt":
         return True
     # Windows consoles interpret ANSI codes only once a program turns that on.
-    import ctypes  # noqa: PLC0415
+    import ctypes
 
     kernel32 = ctypes.windll.kernel32
     handle = kernel32.GetStdHandle(-11)  # STD_OUTPUT_HANDLE
