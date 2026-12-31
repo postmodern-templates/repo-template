@@ -181,6 +181,9 @@ repo = "builtin"
 
 [[repos.hooks]]
 id = "check-merge-conflict"
+# Without --assume-in-merge, the hook checks only during a `git merge`. `copier update`
+# writes its conflict markers outside one, so they'd pass unnoticed.
+args = ["--assume-in-merge"]
 
 [[repos.hooks]]
 id = "end-of-file-fixer"
