@@ -12,20 +12,30 @@ extend-ignore-re = [
 ]
 
 [default.extend-words]
+{#- Writes each word once, since TOML rejects a repeated key, and quotes a key that isn't
+    a valid bare key, such as a name with a '.', which TOML would read as a dotted key. #}
+{%- set seen = [] %}
+{%- macro toml_string(text) -%}
+"{{ text | replace('\\', '\\\\') | replace('"', '\\"') }}"
+{%- endmacro %}
+{%- macro word(text) %}
+{%- if text not in seen %}
+{%- set _ = seen.append(text) %}
+{{ text if text | regex_search('^[A-Za-z0-9_-]+$') else toml_string(text) }} = {{ toml_string(text) }}
+{%- endif %}
+{%- endmacro %}
 # Author Name Components
-{%- for name_component in author_name.split(" ") %}
-{{ name_component }} = "{{ name_component }}"
-{%- endfor %}
+{%- for name_component in author_name.split() %}{{ word(name_component) }}{% endfor %}
 {%- if using_github %}
 # GitHub Username
-{{ github_username }} = "{{ github_username }}"
+{{- word(github_username) }}
 {%- if github_org and github_org != 'None' %}
 # GitHub Organization
-{{ github_org }} = "{{ github_org }}"
+{{- word(github_org) }}
 {%- endif %}
 {%- endif %}
 # Repo Name
-{{ repo_name }} = "{{ repo_name }}"
+{{- word(repo_name) }}
 # Tool Names
 arbitre = "arbitre"
 # Custom Words Below
