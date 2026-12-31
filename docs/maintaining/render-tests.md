@@ -62,7 +62,9 @@ Checks the rendered content and config agree with each other, per `ANSWER_MATRIX
 | `test_key_vault_passes_data_answers` | A Template project's Key Vault integration test adds each `--data QUESTION=ANSWER` answer to its test repo's copy, after the Key Vault one, and rejects a malformed one |
 | `test_copier_update_stays_within_major` | Every project's `scripts/copier_update.py` updates to the newest parent release by default, to the newest in the parent's current major with `--within-major` or on a `release/<major>.x` branch, and to an explicit `--vcs-ref` as given |
 | `test_copier_update_report` | Every project's `scripts/copier_update.py --report`, the Copier Update Check's notification body, names the newest release in the current parent major apart from a new major |
+| `test_copier_update_conflict_style` | Every project's `scripts/copier_update.py` has Copier write conflicts in Git's zdiff3 style, unless the user set `merge.conflictStyle` or Git predates 2.35 |
 | `test_key_vault_wiring` | Each job that reads a secret fetches it from Key Vault, or none does |
+| `test_private_parent_access` | Monthly Maintenance's Copier Update Check signs in to read the parent template (a GitHub App token on GitHub; a repository resource and the job's token on Azure DevOps) only when the parent is private and on the project's platform (on Azure DevOps, in its organization) |
 | `test_before_migrations_read_no_answers` | No before-stage migration's `when:` reads an answer, which Copier leaves unset there |
 
 ## `tests/test_validators.py`

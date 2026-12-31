@@ -17,6 +17,17 @@ schedules:
     # Azure Pipelines skips a scheduled run when main hasn't changed since the last
     # one by default; these checks matter most in a quiet repo.
     always: true
+{%- if private_parent_access %}
+
+# The Copier Update Check job reads the private parent template. With "Protect access to
+# repositories in YAML pipelines" on, a job's token reads only the repos it names, and
+# naming one takes a resource.
+resources:
+  repositories:
+    - repository: parent_template
+      type: git
+      name: {{ parent_template_repo }}
+{%- endif %}
 
 # A manual run from "Run pipeline" can run one job alone.
 parameters:
@@ -46,6 +57,11 @@ jobs:
       - job: copier_update_check
         timeoutInMinutes: 15
         displayName: Copier Update Check
+{%- if private_parent_access %}
+        uses:
+          repositories:
+            - parent_template
+{%- endif %}
 {%- if using_key_vault %}
         variables:
           - template: templates/key-vault-settings.yml
@@ -97,6 +113,13 @@ jobs:
               }
             env:
               APPRISE_URL: $(APPRISE_URL)
+{%- if private_parent_access %}
+              # Command-scope Git config, so Copier's git sends the job's token to the
+              # private parent template.
+              GIT_CONFIG_COUNT: 1
+              GIT_CONFIG_KEY_0: http.https://dev.azure.com/{{ azdo_org }}/.extraheader
+              GIT_CONFIG_VALUE_0: "AUTHORIZATION: bearer $(System.AccessToken)"
+{%- endif %}
             displayName: Check for Template Updates
 {%- endif %}
 

@@ -7,11 +7,16 @@ records. On a maintenance line (a `release/<major>.x` branch) that's the default
 a line takes fixes only and a new parent major can break it. An explicit `--vcs-ref`
 wins over both. Every other argument passes through to `copier update`.
 
+Copier writes its conflicts in Git's zdiff3 style, which adds the parent's lines at
+the last update, unless the user has chosen a conflict style of their own or Git is
+older than 2.35.
+
 With `--report`, it updates nothing and prints what an update would bring, for Monthly
 Maintenance's Copier Update Check notification: the newest release in the current
 major, and a new major separately, since that one can break the project.
 """
 
+import os
 import re
 import shutil
 
@@ -31,6 +36,8 @@ COPIER = (
 )  # fmt: skip
 STABLE_TAG = re.compile(r"v?(\d+)\.(\d+)\.(\d+)")
 LINE_BRANCH = re.compile(r"release/\d+\.x")
+# zdiff3 arrived in Git 2.35; an older Git rejects it.
+ZDIFF3_GIT = (2, 35)
 
 
 def git(*args: str) -> str:
@@ -190,6 +197,35 @@ def update_args(args: list[str], branch: str, answers: str) -> list[str]:
     return [f"--vcs-ref={tag}", *args]
 
 
+def copier_env(
+    environ: dict[str, str], git_version: str, conflict_style: str
+) -> dict[str, str]:
+    """Return Copier's environment, with Git's zdiff3 conflict style added.
+
+    GIT_CONFIG_COUNT and its numbered GIT_CONFIG_KEY_n and GIT_CONFIG_VALUE_n pairs set
+    Git config for every git command Copier runs, including the `git merge-file` that
+    writes its conflicts, without touching the user's own config.
+
+    Args:
+        environ: The environment to extend.
+        git_version: `git --version`'s output.
+        conflict_style: The user's `merge.conflictStyle`, or "" if unset.
+
+    Returns:
+        A copy of `environ`; unchanged if the user set a style or Git predates zdiff3.
+
+    """
+    env = dict(environ)
+    match = re.search(r"(\d+)\.(\d+)", git_version)
+    if conflict_style or not match or tuple(map(int, match.groups())) < ZDIFF3_GIT:
+        return env
+    count = int(env.get("GIT_CONFIG_COUNT") or 0)
+    env[f"GIT_CONFIG_KEY_{count}"] = "merge.conflictStyle"
+    env[f"GIT_CONFIG_VALUE_{count}"] = "zdiff3"
+    env["GIT_CONFIG_COUNT"] = str(count + 1)
+    return env
+
+
 def main() -> None:
     """Run `copier update` with the arguments update_args() resolves."""
     answers = ANSWERS_FILE.read_text(encoding="utf-8")
@@ -206,8 +242,18 @@ def main() -> None:
         "--trust",
         *update_args(sys.argv[1:], branch, answers),
     ]
+    # `git config --get` exits 1 when the key is unset, so this can't use git().
+    style = subprocess.run(  # noqa: S603
+        [shutil.which("git") or "git", "config", "--get", "merge.conflictStyle"],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
+    env = copier_env(dict(os.environ), git("--version"), style)
     executable = shutil.which(command[0]) or command[0]
-    sys.exit(subprocess.run([executable, *command[1:]], check=False).returncode)  # noqa: S603
+    sys.exit(
+        subprocess.run([executable, *command[1:]], check=False, env=env).returncode  # noqa: S603
+    )
 
 
 if __name__ == "__main__":

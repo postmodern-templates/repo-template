@@ -39,18 +39,58 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0 # Ensures tags are checked out
+{%- if private_parent_access %}
+          # Git would send GITHUB_TOKEN, which reads only this repo, alongside the
+          # parent template's token.
+          persist-credentials: false
+{%- endif %}
 {%- if using_key_vault %}
       - name: Read Secrets from Key Vault
         uses: ./.github/actions/key-vault-secrets
         with:
           secrets: |
             APPRISE_URL
+{%- if private_parent_access %}
+            PARENT_TEMPLATE_APP_CLIENT_ID
+            PARENT_TEMPLATE_APP_PRIVATE_KEY
+{%- endif %}
 {%- else %}
       - name: Validate Secrets Exist
         uses: ./.github/actions/require-secrets
         with:
           secrets: |
             APPRISE_URL={% raw %}${{ secrets.APPRISE_URL }}{% endraw %}
+{%- if private_parent_access %}
+            PARENT_TEMPLATE_APP_CLIENT_ID={% raw %}${{ secrets.PARENT_TEMPLATE_APP_CLIENT_ID }}{% endraw %}
+            PARENT_TEMPLATE_APP_PRIVATE_KEY={% raw %}${{ secrets.PARENT_TEMPLATE_APP_PRIVATE_KEY }}{% endraw %}
+{%- endif %}
+{%- endif %}
+{%- if private_parent_access %}
+      # The parent template is private, so reading its tags needs a token from a GitHub
+      # App installed on it.
+      - name: Get Parent Template Token
+        id: parent-template-token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
+        with:
+          client-id: {% raw %}${{ {% endraw %}{{ 'env' if using_key_vault else 'secrets' }}{% raw %}.PARENT_TEMPLATE_APP_CLIENT_ID }}{% endraw %}
+          private-key: {% raw %}${{ {% endraw %}{{ 'env' if using_key_vault else 'secrets' }}{% raw %}.PARENT_TEMPLATE_APP_PRIVATE_KEY }}{% endraw %}
+          owner: {{ parent_template_repo.split('/') | first }}
+          repositories: {{ parent_template_repo.split('/') | last }}
+          permission-contents: read
+      # Command-scope Git config, so every later step's git, Copier's included, sends
+      # the token to the parent template's owner.
+      - name: Give Git the Parent Template Token
+        shell: bash
+        env:
+          TOKEN: {% raw %}${{ steps.parent-template-token.outputs.token }}{% endraw %}
+        run: |
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          {
+            echo "GIT_CONFIG_COUNT=1"
+            echo "GIT_CONFIG_KEY_0=http.https://github.com/{{ parent_template_repo.split('/') | first }}/.extraheader"
+            echo "GIT_CONFIG_VALUE_0=AUTHORIZATION: basic $auth"
+          } >> "$GITHUB_ENV"
 {%- endif %}
       - name: Check for Copier Template Updates
         id: copier
