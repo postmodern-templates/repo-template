@@ -614,8 +614,7 @@ def report_settings_checks(
     reporting in `security`, and, when `release_immutability` says the file sets it,
     immutable releases. verify() checks `pages`. The `github-pages` environment
     only exists when `zensical_ghpages` is true: settings.yml.jinja only declares it in
-    that case. Also checks the ruleset's do_not_enforce_on_create, which a copy task
-    sets alongside the file.
+    that case.
     """
     repo_data = json.loads(
         run("gh", "api", f"repos/{repo}", check=False, capture=True).stdout or "{}"
@@ -670,7 +669,6 @@ def report_settings_checks(
     ).stdout.strip()
     check(failures, "default-branch-protection ruleset exists", bool(ruleset_id))
     if ruleset_id:
-        # gh-infra can't set this, so a copy task does; a later apply keeps it.
         on_create = run(
             "gh",
             "api",
