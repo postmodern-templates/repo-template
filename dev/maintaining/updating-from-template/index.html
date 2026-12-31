@@ -826,6 +826,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#resolving-conflicts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Resolving Conflicts
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#troubleshooting" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1399,6 +1410,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#resolving-conflicts" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Resolving Conflicts
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#troubleshooting" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1518,8 +1540,8 @@ major version, which can break the project. A project that answers no to <code>t
    versions; add <code>--within-major</code> to move to the newest release in the major you're on
    instead, which is the default on a
    <a href="../branching/#updating-a-line-from-the-parent-template">maintenance line</a>.</li>
-<li>Resolve any conflicts where your own edits overlap a template change; Copier marks
-   them inline.</li>
+<li>Resolve any conflicts where your own edits overlap a template change; see
+   <a href="#resolving-conflicts">Resolving Conflicts</a>.</li>
 <li>Review the new files in <code>.changeset/</code>, one per relevant upstream change, and delete the
    ones that don't apply to your project. Each links to the upstream PR it came from.</li>
 <li>Commit and open a pull request as usual. The remaining changesets go into your
@@ -1611,6 +1633,42 @@ starts, since Azure DevOps resolves the resource before any job runs.</p>
 </div>
 </div>
 </div>
+<h2 id="resolving-conflicts">Resolving Conflicts<a class="headerlink" href="#resolving-conflicts" title="Permanent link">&para;</a></h2>
+<p>An update merges three versions of each file: the template at your last update, the template
+at the new release, and your project. Your own edits survive it. Where you and the template
+both changed the same or adjacent lines, Copier writes both versions into the file between
+conflict markers, as <code>git merge</code> does: your project's lines follow a <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; before updating</code>
+line, then a <code>=======</code> line, then the new template's lines, ending at <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt; after updating</code>.
+Between your lines and the <code>=======</code>, a <code>||||||| last update</code> line starts the template's lines
+at your last update, so you can see what each side changed. <code>mise run copier-update</code> adds that
+section unless you've set Git's <code>merge.conflictStyle</code> yourself or your Git is older than 2.35.</p>
+<p>To resolve the update's conflicts:</p>
+<ol>
+<li>Run <code>git status</code>. Copier marks each conflicted file unmerged, so it's listed under
+   <strong>Unmerged paths</strong>.</li>
+<li>In each file, replace everything from <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> to <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code> with the lines the project
+   should have. That's usually neither side whole: keep your customization, and take the
+   template's fix or new setting with it.</li>
+<li>Run <code>git add &lt;file&gt;</code> to mark it resolved. The commit hook's <code>check-merge-conflict</code> rejects a
+   commit that still has a marker in it.</li>
+<li>If <code>mise.toml</code> or <code>mise.ci.toml</code> had a conflict, run <code>mise run lock</code> after resolving it,
+   and commit the lockfiles with the update.</li>
+</ol>
+<p>In a template, a parent change can conflict in two copies of a file: the rendered one at the
+root, and the unrendered one under <code>template/</code> that your projects get. Resolve each copy on its
+own terms; your <code>template/</code> copy keeps your template's additions, which the root copy never
+has. In a <code>.jinja</code> file, keep the Jinja conditions around your lines intact.</p>
+<p>Then run the <a href="../render-tests/">render-validation suite</a>. A parent release that adds a question
+or a choice needs each new value in some <code>ANSWER_MATRIX</code> entry in <code>tests/answer_matrix.py</code>
+(in each copy of the suite). <code>test_answer_matrix_coverage.py</code> reports a missing choice, but
+not a missing yes/no value.</p>
+<p>An update never brings back a template file that you deleted from the project: Copier leaves
+it out.</p>
+<p>To abandon an update and start over, discard everything it changed:</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>git<span class="w"> </span>reset<span class="w"> </span>--hard
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>git<span class="w"> </span>clean<span class="w"> </span>-d<span class="w"> </span>-i
+</span></code></pre></div>
+<p><code>git clean -i</code> lists the untracked files the update added and asks before deleting them.</p>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <p>If <code>copier update</code> fails while rendering your project's <em>old</em> template version (for example,
 because that version depends on something that no longer exists), re-apply the current template
@@ -1620,7 +1678,7 @@ over the project:</p>
    that starts with <code>_</code> from the copy.</li>
 <li>
 <p>Run:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>mise<span class="w"> </span>x<span class="w"> </span>--<span class="w"> </span>copier<span class="w"> </span>copy<span class="w"> </span>--trust<span class="w"> </span>--overwrite<span class="w"> </span>--data-file<span class="w"> </span>&lt;temporary-answers-file&gt;<span class="w"> </span>https://github.com/postmodern-templates/repo-template<span class="w"> </span>.
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>mise<span class="w"> </span>x<span class="w"> </span>--<span class="w"> </span>copier<span class="w"> </span>copy<span class="w"> </span>--trust<span class="w"> </span>--overwrite<span class="w"> </span>--data-file<span class="w"> </span>&lt;temporary-answers-file&gt;<span class="w"> </span>https://github.com/postmodern-templates/repo-template<span class="w"> </span>.
 </span></code></pre></div>
 </li>
 <li>
