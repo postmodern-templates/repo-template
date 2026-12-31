@@ -37,9 +37,9 @@ To pull in its latest changes:
 ## Private Parent Templates
 
 When the parent template's repo is private (its `project_visibility` is Private), the Copier
-Update Check job signs in to read it. CI can read a private parent only on the project's own
-platform, and on Azure DevOps only in the project's organization; for any other
-project, Copier rejects `template_update_alerts`.
+Update Check job signs in to read it. CI can read a private parent only from a project on
+its platform (on Azure DevOps, in its organization), so Copier rejects
+`template_update_alerts` everywhere else.
 
 `mise run copier-update` runs as you, so it needs only your own access to the parent.
 
@@ -101,8 +101,9 @@ project, Copier rejects `template_update_alerts`.
            parent template's repo, add the identity on its **Security** tab, and allow
            **Read**.
 
-        Until the identity can read the repo, every Monthly Maintenance run fails as it
-        starts, since Azure DevOps resolves the resource before any job runs.
+        Until the identity can read the repo, the Copier Update Check's **Check for
+        Template Updates** step fails with `TF401019: The Git repository with name or
+        identifier <repo> does not exist or you do not have permissions`.
 
     1. Run Monthly Maintenance by hand once. The run waits for permission to use the parent
        template's repo: open it, choose **View** on the permission prompt, then **Permit**.
