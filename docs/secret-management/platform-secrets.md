@@ -9,6 +9,10 @@ secrets or Azure Pipelines secret variables.
 Once you have each value, run `mise run provision-secrets`. It prompts for each one through
 the platform's CLI (`gh secret set` / `az pipelines variable create`), masked as you type and
 never passed as a command-line argument. Rerun it any time, for example to rotate a value.
+With a private parent template, it skips `PARENT_TEMPLATE_APP_PRIVATE_KEY`, which spans
+lines that `gh secret set`'s prompt can't take; set it from its file, as
+[Private Parent Templates](../maintaining/updating-from-template.md#private-parent-templates)
+describes.
 
 ## Set Them by Hand
 

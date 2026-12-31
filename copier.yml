@@ -1466,6 +1466,9 @@ _message_after_copy: |-
     - {{ name }}
   {%- endfor %}
   Run `mise run provision-secrets`, or see {{ parent_template_docs_url }}secret-management/platform-secrets{{ parent_template_docs_suffix }} to set them by hand.
+  {%- if private_parent_access %}
+  `mise run provision-secrets` skips PARENT_TEMPLATE_APP_PRIVATE_KEY, which spans lines: set it from its .pem file, as {{ parent_template_docs_url }}maintaining/updating-from-template{{ parent_template_docs_suffix }} describes.
+  {%- endif %}
   {%- elif using_azdo -%}
   Before CI works, set these as secret variables on the pipelines that use them:
     - APPRISE_URL

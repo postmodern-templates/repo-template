@@ -73,10 +73,15 @@ run = "zensical serve"
 # {{ docs_url }}secret-management/platform-secrets{{ docs_page_suffix }}. `raw` hands
 # the terminal to gh and az, so each CLI's own masked prompt reads the value directly;
 # it never appears in a command-line argument, mise's logs, or a script.
+{%- if private_parent_access %}
+# It skips PARENT_TEMPLATE_APP_PRIVATE_KEY, which spans lines that gh's one-line prompt
+# can't take; set it from its file, as
+# {{ parent_template_docs_url }}maintaining/updating-from-template{{ parent_template_docs_suffix }} describes.
+{%- endif %}
 raw = true
 run = [
 {%- if using_github %}
-{%- for name in key_vault_secrets %}
+{%- for name in key_vault_secrets if name != 'PARENT_TEMPLATE_APP_PRIVATE_KEY' %}
   "gh secret set {{ name }}",
 {%- endfor %}
 {%- elif using_azdo %}

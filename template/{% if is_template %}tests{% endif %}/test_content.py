@@ -1311,6 +1311,30 @@ def _expects_private_parent_access(answers: dict, template_source: Path) -> bool
     return bool(alerts and private and colocated)
 
 
+def _private_key_errors(dest: Path, steps: list[dict]) -> list[str]:
+    """Check that nothing reads the App's private key one line at a time.
+
+    The key spans lines, but require-secrets reads one NAME=value pair per line, and
+    `gh secret set`'s prompt reads one line.
+
+    Returns:
+        One error string per place that reads the key's value line by line.
+
+    """
+    errors = []
+    validated = [
+        step
+        for step in steps
+        if step.get("uses") == "./.github/actions/require-secrets"
+    ]
+    if "secrets.PARENT_TEMPLATE_APP_PRIVATE_KEY }}" in yaml.safe_dump(validated):
+        errors.append("require-secrets gets the private key's value")
+    mise = (dest / "mise.toml").read_text("utf-8")
+    if "gh secret set PARENT_TEMPLATE_APP_PRIVATE_KEY" in mise:
+        errors.append("mise.toml: provision-secrets prompts for the private key")
+    return errors
+
+
 def _private_parent_errors(dest: Path, *, expected: bool) -> list[str]:
     """Check how Monthly Maintenance's Copier Update Check reads the parent template.
 
@@ -1341,6 +1365,7 @@ def _private_parent_errors(dest: Path, *, expected: bool) -> list[str]:
             errors.append(f"{workflow.name}: Git token config present is {header}")
         if kept == expected:
             errors.append(f"{workflow.name}: checkout keeps GITHUB_TOKEN is {kept}")
+        errors += _private_key_errors(dest, steps)
     pipeline = dest / ".azurepipelines" / "maint-auto-monthlymaintenance.yml"
     if pipeline.exists():
         parsed = yaml.safe_load(pipeline.read_text("utf-8"))

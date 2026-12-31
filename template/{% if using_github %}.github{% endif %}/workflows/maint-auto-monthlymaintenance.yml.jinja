@@ -55,6 +55,10 @@ jobs:
             PARENT_TEMPLATE_APP_PRIVATE_KEY
 {%- endif %}
 {%- else %}
+{%- if private_parent_access %}
+      # The private key spans lines, which the list's one NAME=value pair per line
+      # can't hold, so the list gets whether it's set instead.
+{%- endif %}
       - name: Validate Secrets Exist
         uses: ./.github/actions/require-secrets
         with:
@@ -62,7 +66,7 @@ jobs:
             APPRISE_URL={% raw %}${{ secrets.APPRISE_URL }}{% endraw %}
 {%- if private_parent_access %}
             PARENT_TEMPLATE_APP_CLIENT_ID={% raw %}${{ secrets.PARENT_TEMPLATE_APP_CLIENT_ID }}{% endraw %}
-            PARENT_TEMPLATE_APP_PRIVATE_KEY={% raw %}${{ secrets.PARENT_TEMPLATE_APP_PRIVATE_KEY }}{% endraw %}
+            PARENT_TEMPLATE_APP_PRIVATE_KEY={% raw %}${{ secrets.PARENT_TEMPLATE_APP_PRIVATE_KEY != '' && 'set' || '' }}{% endraw %}
 {%- endif %}
 {%- endif %}
 {%- if private_parent_access %}
