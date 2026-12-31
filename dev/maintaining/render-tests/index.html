@@ -1733,6 +1733,10 @@ lists combinations the questions' validators must reject.</p>
 <td>Every project's <code>scripts/copier_update.py --report</code>, the Copier Update Check's notification body, names the newest release in the current parent major apart from a new major</td>
 </tr>
 <tr>
+<td><code>test_copier_update_conflict_style</code></td>
+<td>Every project's <code>scripts/copier_update.py</code> has Copier write conflicts in Git's zdiff3 style, unless the user set <code>merge.conflictStyle</code> or Git predates 2.35</td>
+</tr>
+<tr>
 <td><code>test_key_vault_wiring</code></td>
 <td>Each job that reads a secret fetches it from Key Vault, or none does</td>
 </tr>
