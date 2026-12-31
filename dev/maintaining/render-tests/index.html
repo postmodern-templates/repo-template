@@ -1737,6 +1737,10 @@ lists combinations the questions' validators must reject.</p>
 <td>Each job that reads a secret fetches it from Key Vault, or none does</td>
 </tr>
 <tr>
+<td><code>test_private_parent_access</code></td>
+<td>Monthly Maintenance's Copier Update Check signs in to read the parent template (a GitHub App token on GitHub; a repository resource and the job's token on Azure DevOps) only when the parent is private and on the project's platform (on Azure DevOps, in its organization)</td>
+</tr>
+<tr>
 <td><code>test_before_migrations_read_no_answers</code></td>
 <td>No before-stage migration's <code>when:</code> reads an answer, which Copier leaves unset there</td>
 </tr>

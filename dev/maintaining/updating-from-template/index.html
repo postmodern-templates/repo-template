@@ -815,6 +815,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#private-parent-templates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Private Parent Templates
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#troubleshooting" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1377,6 +1388,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#private-parent-templates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Private Parent Templates
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#troubleshooting" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1512,6 +1534,83 @@ major version, which can break the project. A project that answers no to <code>t
    recreating it, which would lose its run history and variables. Wait for the merge, since
    Azure DevOps reads pipeline YAML from <code>main</code>.</li>
 </ol>
+<h2 id="private-parent-templates">Private Parent Templates<a class="headerlink" href="#private-parent-templates" title="Permanent link">&para;</a></h2>
+<p>When the parent template's repo is private (its <code>project_visibility</code> is Private), the Copier
+Update Check job signs in to read it. CI can read a private parent only on the project's own
+platform, and on Azure DevOps only in the project's organization; for any other
+project, Copier rejects <code>template_update_alerts</code>.</p>
+<p><code>mise run copier-update</code> runs as you, so it needs only your own access to the parent.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">GitHub</label><label for="__tabbed_1_2">Azure DevOps</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>GitHub's built-in <code>GITHUB_TOKEN</code> reads only the project's own repo, so the job signs in as
+a GitHub App. The app belongs to the parent template's owner, so one app serves projects
+under any owner.</p>
+<ol>
+<li>Under the parent template's owner, create a GitHub App (<strong>Settings &gt; Developer
+   settings &gt; GitHub Apps &gt; New GitHub App</strong>) with the webhook off and one repository
+   permission: <strong>Contents: Read-only</strong>.</li>
+<li>Install the app on the parent template's owner, with access to the parent template's
+   repo only.</li>
+<li>In the app's settings, note its <strong>Client ID</strong>, and generate a private key.</li>
+<li>
+<p>Store the client ID as <code>PARENT_TEMPLATE_APP_CLIENT_ID</code> and the private key's contents
+   as <code>PARENT_TEMPLATE_APP_PRIVATE_KEY</code>, as
+   <a href="../../secret-management/">Secret Management</a> describes. For GitHub Actions
+   secrets, <code>gh secret set</code> prompts for one line, so set the key from its file
+   instead. Name the file, then, in the project's clone, set the secret from it:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Bash/Zsh/etc</label><label for="__tabbed_2_2">PowerShell</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nv">KEY_FILE</span><span class="o">=</span>&lt;path<span class="w"> </span>to<span class="w"> </span>the<span class="w"> </span>downloaded<span class="w"> </span>.pem<span class="w"> </span>file&gt;
+</span></code></pre></div>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>gh<span class="w"> </span>secret<span class="w"> </span><span class="nb">set</span><span class="w"> </span>PARENT_TEMPLATE_APP_PRIVATE_KEY<span class="w"> </span>&lt;<span class="w"> </span><span class="s2">"</span><span class="nv">$KEY_FILE</span><span class="s2">"</span>
+</span></code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nv">$KEY_FILE</span> <span class="p">=</span> <span class="s2">"&lt;path to the downloaded .pem file&gt;"</span>
+</span></code></pre></div>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nb">Get-Content</span> <span class="n">-Raw</span> <span class="nv">$KEY_FILE</span> <span class="p">|</span> <span class="n">gh</span> <span class="n">secret</span> <span class="nb">set </span><span class="n">PARENT_TEMPLATE_APP_PRIVATE_KEY</span>
+</span></code></pre></div>
+</div>
+</div>
+</div>
+</li>
+</ol>
+</div>
+<div class="tabbed-block">
+<p>Monthly Maintenance names the parent template's repo as a pipeline resource, so the job's
+own token can read it while <strong>Protect access to repositories in YAML pipelines</strong> is on.</p>
+<ol>
+<li>
+<ol>
+<li>Find the identity. Check <strong>Limit job authorization scope to current project for
+   non-release pipelines</strong> under <strong>Organization settings &gt; Pipelines &gt; Settings</strong>,
+   then under this project's <strong>Project settings &gt; Pipelines &gt; Settings</strong>. If either
+   is on, the job runs as <code>&lt;project&gt; Build Service (&lt;organization&gt;)</code>, named for this
+   project; if both are off, it runs as
+   <code>Project Collection Build Service (&lt;organization&gt;)</code>.</li>
+<li>In the parent's project, under <strong>Project settings &gt; Permissions</strong>, create a
+   group, add the identity to it, and allow the group <strong>View project-level
+   information</strong>.</li>
+<li>In the parent's project, under <strong>Project settings &gt; Repositories</strong>, select the
+   parent template's repo, add the identity on its <strong>Security</strong> tab, and allow
+   <strong>Read</strong>.</li>
+</ol>
+<p>If the parent template is in another project, give the job's build identity read
+   access to it:</p>
+<p>Until the identity can read the repo, every Monthly Maintenance run fails as it
+starts, since Azure DevOps resolves the resource before any job runs.</p>
+</li>
+<li>
+<p>Run Monthly Maintenance by hand once. The run waits for permission to use the parent
+   template's repo: open it, choose <strong>View</strong> on the permission prompt, then <strong>Permit</strong>.
+   Scheduled runs wait the same way until someone permits it.</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <p>If <code>copier update</code> fails while rendering your project's <em>old</em> template version (for example,
 because that version depends on something that no longer exists), re-apply the current template
@@ -1521,7 +1620,7 @@ over the project:</p>
    that starts with <code>_</code> from the copy.</li>
 <li>
 <p>Run:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>mise<span class="w"> </span>x<span class="w"> </span>--<span class="w"> </span>copier<span class="w"> </span>copy<span class="w"> </span>--trust<span class="w"> </span>--overwrite<span class="w"> </span>--data-file<span class="w"> </span>&lt;temporary-answers-file&gt;<span class="w"> </span>https://github.com/postmodern-templates/repo-template<span class="w"> </span>.
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>mise<span class="w"> </span>x<span class="w"> </span>--<span class="w"> </span>copier<span class="w"> </span>copy<span class="w"> </span>--trust<span class="w"> </span>--overwrite<span class="w"> </span>--data-file<span class="w"> </span>&lt;temporary-answers-file&gt;<span class="w"> </span>https://github.com/postmodern-templates/repo-template<span class="w"> </span>.
 </span></code></pre></div>
 </li>
 <li>

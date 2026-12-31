@@ -1312,6 +1312,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#parent_template_app_client_id-and-parent_template_app_private_key" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        PARENT_TEMPLATE_APP_CLIENT_ID and PARENT_TEMPLATE_APP_PRIVATE_KEY
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#codecov_token" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1472,6 +1483,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#parent_template_app_client_id-and-parent_template_app_private_key" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        PARENT_TEMPLATE_APP_CLIENT_ID and PARENT_TEMPLATE_APP_PRIVATE_KEY
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#codecov_token" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1579,7 +1601,8 @@
 <h1 id="secrets-and-tokens">Secrets and Tokens<a class="headerlink" href="#secrets-and-tokens" title="Permanent link">&para;</a></h1>
 <p>This page lists the credentials this project needs and why. No workflow or pipeline needs a
 Personal Access Token: CI runs as each platform's built-in identity (<code>GITHUB_TOKEN</code> /
-<code>$(System.AccessToken)</code>), and repo setup uses your own CLI session.</p>
+<code>$(System.AccessToken)</code>), and repo setup uses your own CLI session.
+A GitHub project with a private parent template reads it as a GitHub App.</p>
 <h2 id="cli-session">CLI Session<a class="headerlink" href="#cli-session" title="Permanent link">&para;</a></h2>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">GitHub</label><label for="__tabbed_1_2">Azure DevOps</label></div>
 <div class="tabbed-content">
@@ -1615,6 +1638,12 @@ unauthenticated rate limit by IP, so a run without a token can fail on a 403. Cr
 <a href="https://github.com/settings/tokens">personal access token</a> with <strong>no scopes</strong> on any GitHub
 account, then store it. With Azure Key
 Vault, it's required: every pipeline reads it from the vault, and fails without it.</p>
+<h3 id="parent_template_app_client_id-and-parent_template_app_private_key">PARENT_TEMPLATE_APP_CLIENT_ID and PARENT_TEMPLATE_APP_PRIVATE_KEY<a class="headerlink" href="#parent_template_app_client_id-and-parent_template_app_private_key" title="Permanent link">&para;</a></h3>
+<p>(GitHub with <code>template_update_alerts</code> and a private parent template only.) The Copier
+Update Check reads the parent template's private repo as a GitHub App, since <code>GITHUB_TOKEN</code>
+reads only this repo. Store the app's client ID and a private key it generated;
+<a href="../../maintaining/updating-from-template/#private-parent-templates">Private Parent Templates</a>
+says how to create the app.</p>
 <h3 id="codecov_token">CODECOV_TOKEN<a class="headerlink" href="#codecov_token" title="Permanent link">&para;</a></h3>
 <p>(GitHub with <code>code_coverage</code> only.) The PR validation workflow uploads <code>coverage.xml</code> to
 <a href="https://codecov.io/">Codecov</a> with this token. Copy it from the repo's settings page on
