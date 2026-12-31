@@ -1742,7 +1742,7 @@ lists combinations the questions' validators must reject.</p>
 </tr>
 <tr>
 <td><code>test_private_parent_access</code></td>
-<td>Monthly Maintenance's Copier Update Check signs in to read the parent template (a GitHub App token on GitHub; a repository resource and the job's token on Azure DevOps) only when the parent is private and on the project's platform (on Azure DevOps, in its organization)</td>
+<td>Monthly Maintenance's Copier Update Check signs in to read the parent template (a GitHub App token on GitHub; a repository resource and the job's token on Azure DevOps) only when the parent is private and on the project's platform (on Azure DevOps, in its organization), and that neither require-secrets nor <code>provision-secrets</code> reads the App's multi-line private key one line at a time</td>
 </tr>
 <tr>
 <td><code>test_before_migrations_read_no_answers</code></td>

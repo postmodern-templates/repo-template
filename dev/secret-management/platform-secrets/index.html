@@ -1499,7 +1499,11 @@ secrets or Azure Pipelines secret variables.
 <h2 id="set-them-with-mise">Set Them with mise<a class="headerlink" href="#set-them-with-mise" title="Permanent link">&para;</a></h2>
 <p>Once you have each value, run <code>mise run provision-secrets</code>. It prompts for each one through
 the platform's CLI (<code>gh secret set</code> / <code>az pipelines variable create</code>), masked as you type and
-never passed as a command-line argument. Rerun it any time, for example to rotate a value.</p>
+never passed as a command-line argument. Rerun it any time, for example to rotate a value.
+With a private parent template, it skips <code>PARENT_TEMPLATE_APP_PRIVATE_KEY</code>, which spans
+lines that <code>gh secret set</code>'s prompt can't take; set it from its file, as
+<a href="../../maintaining/updating-from-template/#private-parent-templates">Private Parent Templates</a>
+describes.</p>
 <h2 id="set-them-by-hand">Set Them by Hand<a class="headerlink" href="#set-them-by-hand" title="Permanent link">&para;</a></h2>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">GitHub</label><label for="__tabbed_1_2">Azure DevOps</label></div>
 <div class="tabbed-content">
