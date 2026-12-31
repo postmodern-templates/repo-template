@@ -8,6 +8,7 @@ changes.
 
 import importlib.util
 import json
+import os
 import re
 import subprocess  # noqa: S404
 import sys
@@ -1021,6 +1022,52 @@ def test_copier_update_report(rendered, answers, tmp_path):
             f"{commit}: no {part!r} in {text!r}" for part in present if part not in text
         ]
         errors += [f"{commit}: {part!r} in {text!r}" for part in absent if part in text]
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n".join(errors)  # noqa: S101
+
+
+@pytest.mark.parametrize("answers", rendered_params())
+def test_copier_update_conflict_style(rendered, answers, tmp_path):
+    """Verify `mise run copier-update` has Copier write zdiff3 conflicts.
+
+    Runs `git merge-file`, as Copier does for a conflict, in the environment the
+    rendered scripts/copier_update.py builds, and checks for the zdiff3 base section.
+    Also checks that a user's own conflict style, an older Git, and an existing
+    GIT_CONFIG_COUNT are respected.
+    """
+    script = _copier_update_script(rendered)
+    git = "git"
+    version = subprocess.run(  # noqa: S603
+        [git, "--version"], capture_output=True, text=True, check=True
+    ).stdout
+    # Outside a repo, `git merge-file` ignores merge.conflictStyle; Copier runs it in
+    # the project's.
+    subprocess.run([git, "init", "--quiet"], cwd=tmp_path, check=True)  # noqa: S603
+    files = {"base": "a\nb\nc\n", "ours": "a\nX\nc\n", "theirs": "a\nY\nc\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    subprocess.run(  # noqa: S603
+        [
+            git, "merge-file",
+            "-L", "before updating", "-L", "last update", "-L", "after updating",
+            "ours", "base", "theirs",
+        ],
+        cwd=tmp_path,
+        env=script.copier_env(dict(os.environ), version, ""),
+        check=False,
+    )  # fmt: skip
+    merged = (tmp_path / "ours").read_text(encoding="utf-8")
+
+    errors = []
+    if "||||||| last update" not in merged:
+        errors.append(f"no zdiff3 base section in:\n{merged}")
+    if script.copier_env({}, version, "merge") != {}:
+        errors.append("overrode the user's own conflict style")
+    if script.copier_env({}, "git version 2.34.1", "") != {}:
+        errors.append("set zdiff3 for a Git older than 2.35")
+    extended = script.copier_env({"GIT_CONFIG_COUNT": "1"}, version, "")
+    if extended.get("GIT_CONFIG_COUNT") != "2" or "GIT_CONFIG_KEY_1" not in extended:
+        errors.append(f"didn't append to an existing GIT_CONFIG_COUNT: {extended}")
     # S101: `assert` is the normal, expected way to fail a pytest test.
     assert not errors, "\n".join(errors)  # noqa: S101
 
