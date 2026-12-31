@@ -34,6 +34,80 @@ To pull in its latest changes:
    recreating it, which would lose its run history and variables. Wait for the merge, since
    Azure DevOps reads pipeline YAML from `main`.
 
+## Private Parent Templates
+
+When the parent template's repo is private (its `project_visibility` is Private), the Copier
+Update Check job signs in to read it. CI can read a private parent only on the project's own
+platform, and on Azure DevOps only in the project's organization; for any other
+project, Copier rejects `template_update_alerts`.
+
+`mise run copier-update` runs as you, so it needs only your own access to the parent.
+
+=== "GitHub"
+
+    GitHub's built-in `GITHUB_TOKEN` reads only the project's own repo, so the job signs in as
+    a GitHub App. The app belongs to the parent template's owner, so one app serves projects
+    under any owner.
+
+    1. Under the parent template's owner, create a GitHub App (**Settings > Developer
+       settings > GitHub Apps > New GitHub App**) with the webhook off and one repository
+       permission: **Contents: Read-only**.
+    1. Install the app on the parent template's owner, with access to the parent template's
+       repo only.
+    1. In the app's settings, note its **Client ID**, and generate a private key.
+    1. Store the client ID as `PARENT_TEMPLATE_APP_CLIENT_ID` and the private key's contents
+       as `PARENT_TEMPLATE_APP_PRIVATE_KEY`, as
+       [Secret Management](../secret-management/index.md) describes. For GitHub Actions
+       secrets, `gh secret set` prompts for one line, so set the key from its file
+       instead. Name the file, then, in the project's clone, set the secret from it:
+
+        === "Bash/Zsh/etc"
+
+            ```bash
+            KEY_FILE=<path to the downloaded .pem file>
+            ```
+
+            ```bash
+            gh secret set PARENT_TEMPLATE_APP_PRIVATE_KEY < "$KEY_FILE"
+            ```
+
+        === "PowerShell"
+
+            ```powershell
+            $KEY_FILE = "<path to the downloaded .pem file>"
+            ```
+
+            ```powershell
+            Get-Content -Raw $KEY_FILE | gh secret set PARENT_TEMPLATE_APP_PRIVATE_KEY
+            ```
+
+=== "Azure DevOps"
+
+    Monthly Maintenance names the parent template's repo as a pipeline resource, so the job's
+    own token can read it while **Protect access to repositories in YAML pipelines** is on.
+
+    1. If the parent template is in another project, give the job's build identity read
+       access to it:
+        1. Find the identity. Check **Limit job authorization scope to current project for
+           non-release pipelines** under **Organization settings > Pipelines > Settings**,
+           then under this project's **Project settings > Pipelines > Settings**. If either
+           is on, the job runs as `<project> Build Service (<organization>)`, named for this
+           project; if both are off, it runs as
+           `Project Collection Build Service (<organization>)`.
+        1. In the parent's project, under **Project settings > Permissions**, create a
+           group, add the identity to it, and allow the group **View project-level
+           information**.
+        1. In the parent's project, under **Project settings > Repositories**, select the
+           parent template's repo, add the identity on its **Security** tab, and allow
+           **Read**.
+
+        Until the identity can read the repo, every Monthly Maintenance run fails as it
+        starts, since Azure DevOps resolves the resource before any job runs.
+
+    1. Run Monthly Maintenance by hand once. The run waits for permission to use the parent
+       template's repo: open it, choose **View** on the permission prompt, then **Permit**.
+       Scheduled runs wait the same way until someone permits it.
+
 ## Troubleshooting
 
 If `copier update` fails while rendering your project's *old* template version (for example,

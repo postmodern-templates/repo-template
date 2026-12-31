@@ -3,6 +3,9 @@
 This page lists the credentials this project needs and why. No {% if covers_github and covers_azdo %}workflow or pipeline{% elif covers_github %}workflow{% else %}pipeline{% endif %} needs a
 Personal Access Token: CI runs as {% if covers_github and covers_azdo %}each platform's built-in identity (`GITHUB_TOKEN` /
 `$(System.AccessToken)`){% elif covers_github %}GitHub's built-in `GITHUB_TOKEN`{% else %}Azure DevOps's built-in `$(System.AccessToken)`{% endif %}, and repo setup uses your own CLI session.
+{%- if covers_github and (is_template or private_parent_access) %}
+{% if is_template %}A GitHub project with a private parent template reads it as a GitHub App.{% else %}The Copier Update Check reads the private parent template as a GitHub App.{% endif %}
+{%- endif %}
 
 ## CLI Session
 {%- if covers_github %}
@@ -56,6 +59,16 @@ unauthenticated rate limit by IP, so a run without a token can fail on a 403. Cr
 [personal access token](https://github.com/settings/tokens) with **no scopes** on any GitHub
 account, then store it.{% if is_template or using_key_vault %} {% if is_template %}With Azure Key
 Vault, it's required{% else %}It's required{% endif %}: every pipeline reads it from the vault, and fails without it.{% endif %}
+{%- endif %}
+{%- if covers_github and (is_template or private_parent_access) %}
+
+### PARENT_TEMPLATE_APP_CLIENT_ID and PARENT_TEMPLATE_APP_PRIVATE_KEY
+
+{% if is_template %}(GitHub with `template_update_alerts` and a private parent template only.) {% endif %}The Copier
+Update Check reads the parent template's private repo as a GitHub App, since `GITHUB_TOKEN`
+reads only this repo. Store the app's client ID and a private key it generated;
+[Private Parent Templates](../maintaining/updating-from-template.md#private-parent-templates)
+says how to create the app.
 {%- endif %}
 {%- if covers_github and (is_template or code_coverage) %}
 

@@ -188,11 +188,16 @@ Whether Monthly Maintenance's Copier Update Check job notifies `APPRISE_URL` whe
 template publishes a new release. Choose no for a project that doesn't keep up with the
 template: the job is left out, and on GitHub, so is the `APPRISE_URL` secret, which nothing
 else there reads. `mise run copier-update` still updates the project whenever you run it.
+When the parent template's repo is private, the job signs in to read it, which works only on
+the project's own platform and, on Azure DevOps, in its organization; Copier rejects yes
+anywhere else and defaults to no. See
+[Private Parent Templates](../maintaining/updating-from-template.md#private-parent-templates).
 
 ## `secrets_store`: Platform Secrets / Azure Key Vault
 
 Where CI reads its secrets (`APPRISE_URL` and `GITHUB_COM_TOKEN` on Azure DevOps; on GitHub,
-`APPRISE_URL` with `template_update_alerts` and `CODECOV_TOKEN` with `code_coverage`); see
+`APPRISE_URL` with `template_update_alerts`, a GitHub App's credentials with a private parent
+template, and `CODECOV_TOKEN` with `code_coverage`); see
 [Secrets and Tokens](token-permissions.md). A GitHub project with neither reads no secrets, so
 Copier doesn't ask, and uses Platform Secrets.
 

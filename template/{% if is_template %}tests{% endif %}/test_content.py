@@ -22,6 +22,7 @@ from conftest import (
     _git,
     _git_commit_all,
     _git_init_repo,
+    _render,
     _run,
     rendered_params,
 )
@@ -1025,7 +1026,13 @@ def test_copier_update_report(rendered, answers, tmp_path):
 
 
 # The secrets CI reads; a job that reads one through Key Vault has to fetch it first.
-_CI_SECRETS = ("APPRISE_URL", "GITHUB_COM_TOKEN", "CODECOV_TOKEN")
+_CI_SECRETS = (
+    "APPRISE_URL",
+    "GITHUB_COM_TOKEN",
+    "CODECOV_TOKEN",
+    "PARENT_TEMPLATE_APP_CLIENT_ID",
+    "PARENT_TEMPLATE_APP_PRIVATE_KEY",
+)
 
 
 def _azdo_jobs(node):
@@ -1229,6 +1236,129 @@ def test_key_vault_wiring(rendered, answers):
     key_vault = answers.get("secrets_store") == "Azure Key Vault"
     errors = _check_key_vault_wiring(rendered, key_vault=key_vault)
     # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n".join(errors)  # noqa: S101
+
+
+def _expects_private_parent_access(answers: dict, template_source: Path) -> bool:
+    """Return whether the Copier Update Check should sign in to read the parent.
+
+    An entry that leaves a parent value unset gets the template's own, from copier.yml.
+
+    Returns:
+        True for update alerts from a private parent on the project's platform and, on
+        Azure DevOps, in its organization.
+
+    """
+    questions = yaml.safe_load((template_source / "copier.yml").read_text("utf-8"))
+
+    def value(key: str):
+        return answers.get(key, questions[key]["default"])
+
+    if answers["developer_platform"] == "GitHub":
+        home = "https://github.com/"
+    else:
+        home = f"https://dev.azure.com/{answers['azdo_org']}/".lower()
+    colocated = value("parent_template_url").lower().startswith(home)
+    private = value("parent_template_private")
+    alerts = answers.get("template_update_alerts", colocated or not private)
+    return bool(alerts and private and colocated)
+
+
+def _private_parent_errors(dest: Path, *, expected: bool) -> list[str]:
+    """Check how Monthly Maintenance's Copier Update Check reads the parent template.
+
+    Returns:
+        One error string per piece of the sign-in that's present or missing wrongly.
+
+    """
+    errors = []
+    workflow = dest / ".github" / "workflows" / "maint-auto-monthlymaintenance.yml"
+    if workflow.exists():
+        job = yaml.safe_load(workflow.read_text("utf-8"))["jobs"].get(
+            "copier-update-check"
+        ) or {"steps": []}
+        steps = job["steps"]
+        token = any(
+            str(step.get("uses", "")).startswith("actions/create-github-app-token@")
+            for step in steps
+        )
+        header = any("GIT_CONFIG_KEY_0" in str(step.get("run", "")) for step in steps)
+        kept = all(
+            (step.get("with") or {}).get("persist-credentials", True)
+            for step in steps
+            if str(step.get("uses", "")).startswith("actions/checkout@")
+        )
+        if token != expected:
+            errors.append(f"{workflow.name}: App token step present is {token}")
+        if header != expected:
+            errors.append(f"{workflow.name}: Git token config present is {header}")
+        if kept == expected:
+            errors.append(f"{workflow.name}: checkout keeps GITHUB_TOKEN is {kept}")
+    pipeline = dest / ".azurepipelines" / "maint-auto-monthlymaintenance.yml"
+    if pipeline.exists():
+        parsed = yaml.safe_load(pipeline.read_text("utf-8"))
+        repos = (parsed.get("resources") or {}).get("repositories") or []
+        named = any(repo.get("repository") == "parent_template" for repo in repos)
+        jobs = [
+            job for job in _azdo_jobs(parsed) if job.get("job") == "copier_update_check"
+        ]
+        uses = any(
+            "parent_template" in ((job.get("uses") or {}).get("repositories") or [])
+            for job in jobs
+        )
+        header = "GIT_CONFIG_KEY_0" in yaml.safe_dump(jobs)
+        if named != expected:
+            errors.append(f"{pipeline.name}: parent_template resource is {named}")
+        if uses != expected:
+            errors.append(f"{pipeline.name}: job uses parent_template is {uses}")
+        if header != expected:
+            errors.append(f"{pipeline.name}: Git token config present is {header}")
+    return errors
+
+
+@pytest.mark.parametrize("answers", rendered_params())
+def test_private_parent_access(rendered, template_source, answers):
+    """Verify the Copier Update Check signs in to a private parent, and only then."""
+    expected = _expects_private_parent_access(answers, template_source)
+    errors = _private_parent_errors(rendered, expected=expected)
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert not errors, "\n".join(errors)  # noqa: S101
+
+
+# A private parent in another project of the entry's organization. The matrix can't
+# hold it: Copier doesn't record parent values, so an update would replay the old
+# version with the template's own and conflict.
+_AZDO_PRIVATE_PARENT = {
+    "parent_template_url": (
+        "https://dev.azure.com/test-org/Parent%20Project/_git/parent-template"
+    ),
+    "parent_template_repo": "Parent Project/parent-template",
+    "parent_template_private": True,
+}
+
+
+@pytest.mark.parametrize(
+    "answers",
+    rendered_params(
+        lambda entry: (
+            entry["developer_platform"] == "Azure DevOps"
+            and entry.get("template_update_alerts", True)
+        )
+    )[:1],
+)
+def test_private_azdo_parent_access(template_source, tmp_path, answers):
+    """Verify Monthly Maintenance names a private Azure DevOps parent and reads it."""
+    answers = {**answers, **_AZDO_PRIVATE_PARENT}
+    dest = tmp_path / "out"
+    _render(template_source, dest, answers)
+    errors = _private_parent_errors(dest, expected=True)
+    pipeline = dest / ".azurepipelines" / "maint-auto-monthlymaintenance.yml"
+    resources = yaml.safe_load(pipeline.read_text("utf-8")).get("resources") or {}
+    names = [repo.get("name") for repo in resources.get("repositories") or []]
+    if names != [_AZDO_PRIVATE_PARENT["parent_template_repo"]]:
+        errors.append(f"{pipeline.name}: repository resources are {names}")
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert _expects_private_parent_access(answers, template_source)  # noqa: S101
     assert not errors, "\n".join(errors)  # noqa: S101
 
 

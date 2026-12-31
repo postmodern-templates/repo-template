@@ -9,6 +9,7 @@ how to get its value.
 | --- | --- |
 | `APPRISE_URL` | Monthly Maintenance, to notify when a template update is available (with `template_update_alerts`); on Azure DevOps, also its Renovate job and the docs pipeline |
 | `GITHUB_COM_TOKEN` | (Azure DevOps only) Every pipeline, for github.com downloads and lookups |
+| `PARENT_TEMPLATE_APP_CLIENT_ID`, `PARENT_TEMPLATE_APP_PRIVATE_KEY` | (GitHub with a private parent template only) Monthly Maintenance, to read the parent template |
 | `CODECOV_TOKEN` | (GitHub with `code_coverage` only) PR Validation, to upload coverage |
 
 ## Where CI Reads Them
