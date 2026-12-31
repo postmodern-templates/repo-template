@@ -17,9 +17,10 @@ Azure DevOps support is best-effort, and differs from GitHub in these ways:
   offered, so there's no release-versioned docs site; see [Features](features.md#documentation).
 - **Renovate runs as a pipeline job, not an app.** The Renovate job in
   `.azurepipelines/maint-auto-monthlymaintenance.yml` runs on a schedule and authenticates with the pipeline's own `$(System.AccessToken)`, not a stored
-  secret. It pushes branches and opens PRs as the build service identity, so it needs the same
-  permissions as the release and docs pipelines; see
-  [Prerequisites](../getting-started/prerequisites.md).
+  secret. The pipeline's cron decides when it runs, so `renovate.json` sets no `schedule`
+  window, and a manual run with the `renovate` job opens its PRs at once. It pushes branches
+  and opens PRs as the build service identity, so it needs the same permissions as the release
+  and docs pipelines; see [Prerequisites](../getting-started/prerequisites.md).
 - **The release pipeline detects PR merges through the API.** The release flow matches GitHub's:
   every push to `main` opens or updates the `knope/release` PR, and merging it publishes the
   release; see [Releasing](../maintaining/releasing.md). Azure Pipelines has no "PR completed"

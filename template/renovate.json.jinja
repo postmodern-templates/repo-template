@@ -10,9 +10,13 @@
     "helpers:pinGitHubActionDigests"
     {%- endif %}
   ],
+  {%- if not using_azdo %}
+  {#- Only the GitHub app needs a window. A self-hosted pipeline's own cron decides when
+      Renovate runs, and a window would make a manual run of its Renovate job do nothing. #}
   "schedule": [
     "* * 1 * *"
   ],
+  {%- endif %}
   "prConcurrentLimit": 0,
   "prHourlyLimit": 0,
   {#- Rebase only on a conflict. Branch protection requires PRs to be up to date, so the

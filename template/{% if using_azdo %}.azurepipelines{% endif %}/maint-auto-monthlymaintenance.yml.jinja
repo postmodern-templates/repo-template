@@ -6,9 +6,8 @@ trigger:
       - "*"
 
 schedules:
-  # Runs inside renovate.json's "schedule": ["* * 1 * *"] window (all of the 1st, UTC).
-  # Azure Pipelines cron is standard cron with minute granularity, so it fires once in
-  # that window instead of polling.
+  # This cron sets when the Renovate job runs: renovate.json sets no schedule on Azure
+  # DevOps, so a manual run of the job also opens PRs at once.
   - cron: 0 18 1 * *
     displayName: Run Monthly Maintenance on the 1st of Each Month at 6pm UTC
     branches:

@@ -47,7 +47,7 @@ push a bot makes to the release PR waits for someone to click **Approve and run 
 ## Dependencies
 
 **Renovate doesn't update a dependency.** Renovate skips a release until it's 7 days old
-(`minimumReleaseAge` in `renovate.json`), so a newer one waits for a later monthly window;
+(`minimumReleaseAge` in `renovate.json`), so a newer one waits for a later {% if using_azdo %}Renovate job run{% else %}monthly window{% endif %};
 vulnerability fixes don't wait. Otherwise, run `mise run renovate-lookup` and check whether the
 dependency appears, with the right version, in the `packageFiles with updates` log entry. If it
 doesn't, Renovate can't see it; see

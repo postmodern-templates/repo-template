@@ -18,9 +18,9 @@ Before its checks, the run merges a setup PR into each repo (`prepare_repo_a()` 
 `prepare_repo_b()` in `scripts/repo_edits.py`), so the checks don't depend on timing:
 
 - Repo A pins an old typos, an old `jinja2-shell-extension`, a vulnerable `jinja2==2.11.2`,
-  and an abandoned `pytest-runner`, and lifts Renovate's schedule for them alone, so Renovate
-  has PRs to open on any day. It commits a minimal `coverage.xml`, for PR Validation's coverage
-  step, then relocks mise.
+  and an abandoned `pytest-runner`, and turns Renovate on for them alone (on GitHub, lifting its
+  monthly window too), so Renovate has PRs to open on any day. It commits a minimal
+  `coverage.xml`, for PR Validation's coverage step, then relocks mise.
 - Both repos skip links into this template's published docs, whose new pages exist only once
   the release publishes them.
 - Repo B gets a branch, `integration-test/older-recorded-version`, whose answers record the

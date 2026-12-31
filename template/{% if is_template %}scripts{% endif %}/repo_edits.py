@@ -243,10 +243,10 @@ def remove_clones(clones: list[Path]) -> int:
 def let_renovate_bump_typos(repo: Path) -> None:
     """Pin typos to an old release, and let Renovate bump it at any time.
 
-    renovate.json otherwise lets Renovate open PRs only in its monthly window, so a run
-    at any other time would have nothing to show. Lifting the window for every
-    dependency would open a PR for each one that has moved on, whose PR Validation runs
-    then hold up the run's own PRs.
+    On GitHub, renovate.json lets Renovate open PRs only in its monthly window, which
+    this lifts, so a run on any day has PRs to show; on Azure DevOps it sets no window.
+    Allowing every dependency would open a PR for each one that has moved on, whose PR
+    Validation runs then hold up the run's own PRs.
 
     Raises:
         ValueError: if mise.toml has no typos pin to change.
@@ -254,7 +254,8 @@ def let_renovate_bump_typos(repo: Path) -> None:
     """
     config_path = repo / "renovate.json"
     config = json.loads(config_path.read_text(encoding="utf-8"))
-    config["schedule"] = ["at any time"]
+    if "schedule" in config:
+        config["schedule"] = ["at any time"]
     config["packageRules"] = [
         *config.get("packageRules", []),
         {"matchPackageNames": ["/.*/"], "enabled": False},
