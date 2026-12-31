@@ -73,7 +73,6 @@
             - Require branches to be up to date before merging: on
             - Do not require status checks on creation: on, so pushing a new protected
               branch, such as a maintenance line, doesn't wait on a check its commit never ran.
-              gh-infra can't set this; see [Settings Repo Setup Applies](#settings-repo-setup-applies).
             - Status check: `tests` (the job in `Test (Auto): PR Validation`)
     - Bypass list: add **Repository admin**, with bypass mode **Pull requests only**, so repo
       admins can use the "Merge without waiting for requirements to be met" button.
@@ -96,14 +95,9 @@
 
     ### Settings Repo Setup Applies
 
-    gh-infra can't manage these, so `.github/settings.yml` doesn't cover them, and with
-    `repo_setup_actions: None` the copy doesn't apply them:
-
-    - In the `default-branch-protection` ruleset, under **Require status checks to pass**, turn
-      on **Do not require status checks on creation**. Later applies of `.github/settings.yml`
-      keep it.
-    - If the repo is public, enable CodeQL's default setup under **Settings > Advanced
-      Security**.
+    gh-infra can't manage CodeQL's default setup, so `.github/settings.yml` doesn't cover it, and
+    with `repo_setup_actions: None` the copy doesn't enable it. If the repo is public, enable it
+    under **Settings > Advanced Security**.
 
     ### Settings Only the UI Applies
 
