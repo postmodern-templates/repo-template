@@ -26,6 +26,7 @@ from conftest import (
     RELEASE_TAG,
     RENDERABLE_ANSWERS,
     _answer_text,
+    _assemble_update_scratch_repo,
     _azdo_mentions,
     _folded_template,
     _git,
@@ -33,6 +34,7 @@ from conftest import (
     _git_init_repo,
     _render,
     _run,
+    _update_inputs_changed,
     rendered_params,
 )
 
@@ -306,6 +308,66 @@ def test_update_from_last_tag(update_source, tmp_path, answers):
 
     errors = _check_all(dest, zensical=False)
     assert not errors, "\n\n".join(errors)
+
+
+def _write(root: Path, rel: str, text: str) -> None:
+    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+    (root / rel).write_text(text, encoding="utf-8", newline="\n")
+
+
+@pytest.mark.parametrize(
+    ("edit", "changed"),
+    [
+        ({"CHANGELOG.md": "v1.0.1", ".config/knope-current-version.json": "1"}, False),
+        ({"docs/index.md": "new docs page"}, False),
+        ({"template/README.md.jinja": "edited"}, True),
+        ({"template/new.txt": "untracked"}, True),
+        ({"copier.yml": "edited"}, True),
+        ({"knope.toml": "edited"}, True),
+        ({"mise.toml": "edited"}, True),
+        ({"tests/test_example.py": "edited"}, True),
+        ({"tests/test_new.py": "untracked"}, True),
+    ],
+    ids=[
+        "release-bookkeeping",
+        "docs",
+        "template-edit",
+        "template-new-file",
+        "copier-yml",
+        "knope-toml",
+        "mise-toml",
+        "tests-edit",
+        "tests-new-file",
+    ],
+)
+def test_update_inputs_changed(tmp_path, edit, changed):
+    """`update_source` skips the update-path tests only when no input has changed.
+
+    Each case edits a tagged repo without committing, as a PR's checkout or a local
+    run has it, and builds the scratch source the fixture does.
+    """
+    repo = tmp_path / "repo"
+    _git_init_repo(repo)
+    for rel in (
+        "template/README.md.jinja",
+        "copier.yml",
+        "knope.toml",
+        "mise.toml",
+        ".config/knope-current-version.json",
+        "CHANGELOG.md",
+        "docs/index.md",
+        "tests/test_example.py",
+    ):
+        _write(repo, rel, "original")
+    _git_commit_all(repo, "feat: first release")
+    _git(["tag", "v1.0.0"], repo)
+
+    for rel, text in edit.items():
+        _write(repo, rel, text)
+    scratch = tmp_path / "scratch"
+    _assemble_update_scratch_repo(repo, "v1.0.0", scratch)
+    result = _update_inputs_changed(repo, "v1.0.0", scratch, repo / "tests")
+    assert result == changed
 
 
 def test_update_from_prerelease(prerelease_source, tmp_path):
@@ -683,7 +745,7 @@ def _first_entry(**match) -> dict:
     [(True, True), (False, True), (True, False)],
     ids=["extensible", "leaf", "github-only"],
 )
-def test_nested_template(update_source, tmp_path, extensible, offers_azdo):
+def test_nested_template(tagged_source, tmp_path, extensible, offers_azdo):
     """Copy a Template child with its tasks, then copy a project from that child.
 
     The render tests skip tasks, so they never run `copy-template-files`, the task
@@ -700,7 +762,7 @@ def test_nested_template(update_source, tmp_path, extensible, offers_azdo):
     its own suite passes. Either way,
     changing using_ruff's default in the child's copier.yml gives its projects Ruff.
     """
-    source, _ = update_source
+    source, _ = tagged_source
     child_answers = {
         **_first_entry(project_type="Template", developer_platform="GitHub"),
         "extensible_template": extensible,
