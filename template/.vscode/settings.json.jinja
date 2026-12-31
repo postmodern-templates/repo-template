@@ -85,6 +85,11 @@
     "#video*",
     // END Ignore allcontributors links
   ],
+{%- if is_template %}
+  // ty's extension is the language server. The Python extension installs Pylance with
+  // it, and Pylance would report a second, different set of type errors.
+  "python.languageServer": "None",
+{%- endif %}
 {%- if using_ruff %}
   "ruff.configuration": "${workspaceFolder}/.config/ruff.toml",{% endif %}
   "typos.config": ".config/typos.toml"
