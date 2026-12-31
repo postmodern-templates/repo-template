@@ -3,6 +3,7 @@
 This page lists the credentials this project needs and why. No workflow or pipeline needs a
 Personal Access Token: CI runs as each platform's built-in identity (`GITHUB_TOKEN` /
 `$(System.AccessToken)`), and repo setup uses your own CLI session.
+A GitHub project with a private parent template reads it as a GitHub App.
 
 ## CLI Session
 
@@ -43,6 +44,14 @@ unauthenticated rate limit by IP, so a run without a token can fail on a 403. Cr
 [personal access token](https://github.com/settings/tokens) with **no scopes** on any GitHub
 account, then store it. With Azure Key
 Vault, it's required: every pipeline reads it from the vault, and fails without it.
+
+### PARENT_TEMPLATE_APP_CLIENT_ID and PARENT_TEMPLATE_APP_PRIVATE_KEY
+
+(GitHub with `template_update_alerts` and a private parent template only.) The Copier
+Update Check reads the parent template's private repo as a GitHub App, since `GITHUB_TOKEN`
+reads only this repo. Store the app's client ID and a private key it generated;
+[Private Parent Templates](../maintaining/updating-from-template.md#private-parent-templates)
+says how to create the app.
 
 ### CODECOV_TOKEN
 
