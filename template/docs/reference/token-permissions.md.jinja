@@ -42,7 +42,7 @@ needs it either way, to notify when it opens PRs{% elif is_template %}With `temp
 **APPRISE_URL**{% elif using_github %}The Copier update check needs a secret named **APPRISE_URL**{% else %}{% if template_update_alerts %}The Copier update check, a job in the Monthly Maintenance pipeline, needs a variable named
 **APPRISE_URL**, and that pipeline's Renovate job also notifies through it when it opens PRs{% else %}The Monthly Maintenance pipeline's Renovate job needs a variable named **APPRISE_URL**, to
 notify when it opens PRs{% endif %}{% endif %}{% if covers_azdo and (is_template or zensical_repo) %}; the docs pipeline needs it too, since it merges its own PR and
-notifies when that succeeds or PR validation fails{% endif %}.
+notifies when PR validation fails{% endif %}.
 It's an [Apprise](https://github.com/caronc/apprise) URL for wherever the notifications should go:
 email, Slack, Discord, ntfy, Pushover, or one of 80+ other services. Apprise's docs give each
 service's URL format.
