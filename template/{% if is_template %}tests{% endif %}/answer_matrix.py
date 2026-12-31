@@ -117,6 +117,10 @@ ANSWER_MATRIX = [
         # covers every zensical_target and lifecycle choice.
         "id": "github-standard-private-none-nodocs-alpha",
         **COMMON,
+        # The only entry whose names aren't valid bare TOML keys ('.') and repeat a word
+        # (Test), which typos.toml's extend-words has to quote and write once.
+        "repo_name": "render.test",
+        "author_name": "Test A. Test",
         "developer_platform": "GitHub",
         "github_username": "octocat",
         "project_type": "Standard",
