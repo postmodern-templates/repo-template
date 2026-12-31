@@ -101,6 +101,10 @@ jobs:
           - template: templates/setup-mise.yml
           - pwsh: |
               [string]$CheckUpdateOutput = mise x -- copier check-update --output-format json --answers-file .config/copier-answers.yml
+              # A failed check prints nothing, which would otherwise read as no update.
+              if ($LASTEXITCODE -ne 0) {
+                exit $LASTEXITCODE
+              }
               $UpdateData = ConvertFrom-Json -InputObject $CheckUpdateOutput
               if ($UpdateData.update_available) {
                 Write-Host -Object "Update available! Current version is $($UpdateData.current_version), latest version is $($UpdateData.latest_version)."
