@@ -321,6 +321,43 @@ def _assemble_update_scratch_repo(repo_root: Path, old_tag: str, dest: Path) -> 
     _git_commit_all(dest, "feat: current template")
 
 
+def _update_inputs_changed(
+    repo_root: Path, old_tag: str, scratch: Path, tests_dir: Path
+) -> bool:
+    """Check whether anything an update from `old_tag` reads has changed since it.
+
+    `scratch` is the source _assemble_update_scratch_repo() built: `old_tag`, then the
+    current state. Their diff covers what Copier reads, uncommitted edits included.
+    Root copier.yml counts only where _assemble_source() copies it; elsewhere the
+    current side renders it with stub values, so it differs on every run.
+    .config/knope-current-version.json, which every release bumps, doesn't count: the
+    changeset migration keeps only the commit list Knope writes, not the version.
+    The suite's own files count too, when they live outside template/, as in a child.
+
+    Returns:
+        True if any of those files differ from `old_tag`.
+
+    """
+    paths = ["template", "knope.toml", "mise.toml"]
+    if not (
+        scratch / "template" / "{% if is_template %}copier.yml{% endif %}.jinja"
+    ).is_file():
+        paths.append("copier.yml")
+    if _run(
+        ["git", "diff", "--quiet", old_tag, "HEAD", "--", *paths], cwd=scratch
+    ).returncode:
+        return True
+    if tests_dir.is_relative_to(repo_root / "template"):
+        return False
+    tests = tests_dir.relative_to(repo_root).as_posix()
+    if _run(["git", "diff", "--quiet", old_tag, "--", tests], cwd=repo_root).returncode:
+        return True
+    untracked = _git(
+        ["ls-files", "--others", "--exclude-standard", "--", tests], repo_root
+    )
+    return bool(untracked.stdout.strip())
+
+
 PRERELEASE_TAG = "v1.0.1-beta.0"
 RELEASE_TAG = "v1.0.1"
 
@@ -419,8 +456,8 @@ def template_source(tmp_path_factory):
 
 
 @pytest.fixture(scope="session")
-def update_source(tmp_path_factory):
-    """Build a 2-commit copier source (last tag -> current) for update-path testing.
+def tagged_source(tmp_path_factory):
+    """Build a 2-commit copier source: this repo's last tag, then the current state.
 
     Skips dependent tests if this repo has no git tags yet.
 
@@ -433,6 +470,26 @@ def update_source(tmp_path_factory):
         pytest.skip("No git tags found; nothing to update from yet.")
     src = tmp_path_factory.mktemp("update-source")
     _assemble_update_scratch_repo(REPO_ROOT, old_tag, src)
+    return src, old_tag
+
+
+@pytest.fixture(scope="session")
+def update_source(tagged_source):
+    """Return tagged_source for update-path testing, if the update could differ.
+
+    Skips dependent tests when nothing the update reads has changed since the tag
+    (see _update_inputs_changed()), as on a release PR or one that changes only docs.
+    The update would then go from a copy of the current template to the same
+    template, with nothing to apply, and the PR that last changed the template already
+    updated every entry to it from the tag before.
+
+    Returns:
+        A (source_path, old_tag) tuple.
+
+    """
+    src, old_tag = tagged_source
+    if not _update_inputs_changed(REPO_ROOT, old_tag, src, Path(__file__).parent):
+        pytest.skip(f"Nothing an update reads has changed since {old_tag}.")
     return src, old_tag
 
 

@@ -14,7 +14,8 @@ lists combinations the questions' validators must reject.
 | Test | Checks |
 | --- | --- |
 | `test_render_combination` | Each `ANSWER_MATRIX` entry renders, and the output passes every structural check (below) |
-| `test_update_from_last_tag` | A copy at this repo's last release tag updates to the current template, and the result passes the same checks |
+| `test_update_from_last_tag` | A copy at this repo's last release tag updates to the current template, and the result passes the same checks; skipped when nothing an update reads has changed since that tag, as on a release PR |
+| `test_update_inputs_changed` | That skip happens only when `template/`, root `copier.yml` (in a leaf template), `knope.toml`, `mise.toml`, and the suite's own files all match the tag, uncommitted changes included |
 | `test_update_from_prerelease` | A copy at a prerelease updates with no `--vcs-ref`, as the `copier-update` task does |
 | `test_update_reminds_to_sync_settings` | An update prints the `sync-repo-settings` reminder when it changes `.github/settings.yml`, and not otherwise |
 | `test_update_from_release_line` | A copy at a maintenance line's release updates to a newer major on main, and its changesets list main's changes since the line branched, less the fixes the line already backported |
