@@ -1201,14 +1201,14 @@ def check_renovate(
 ) -> None:
     """Run Monthly Maintenance's Renovate job and confirm the PRs it should open.
 
-    Repo A's setup PR already lifted its Renovate schedule, pinned an old typos and an
-    old extra in copier's `with` list, and pinned a vulnerable and an abandoned package,
-    so Renovate has two bumps and an OSV vulnerability fix to open whenever this runs,
-    and the job's abandoned dependencies step has a finding to report. Only a custom
-    regex manager tracks the extra, so its PR passes only if renovate.json's
-    postUpgradeTasks relocked mise. GitHub's counterpart for the PRs is a manual check:
-    Renovate there runs as an external GitHub App on its own cadence, not a
-    dispatchable workflow.
+    renovate.json sets no schedule window on Azure DevOps. Repo A's setup PR pinned an
+    old typos and an old extra in copier's `with` list, and a vulnerable and an
+    abandoned package, so Renovate has two bumps and an OSV vulnerability fix to open
+    whenever this runs, and the job's abandoned dependencies step has a finding to
+    report. Only a custom regex manager tracks the extra, so its PR passes only if
+    renovate.json's postUpgradeTasks relocked mise. GitHub's counterpart for the PRs is
+    a manual check: Renovate there runs as an external GitHub App on its own cadence,
+    not a dispatchable workflow.
     """
     step("Checking Maint (Auto) - Monthly Maintenance's Renovate")
     run_id = start_monthly_maintenance_job(org_url, project, repo_name, "renovate")

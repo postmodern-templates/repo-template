@@ -108,9 +108,11 @@ table stays empty, so descendants don't inherit this project's runs. `copier upd
 root rows (see [Managed files](#managed-files)).
 {%- endif %}
 
+{%- if using_github or is_template %}
+
 ## Renovate `schedule` cron syntax is not standard cron
 
-Renovate's `schedule` option (in `renovate.json`{% if is_template %} and `template/renovate.json.jinja`{% endif %})
+Renovate's `schedule` option (in {% if using_github %}`renovate.json`{% if is_template %} and {% endif %}{% endif %}{% if is_template %}`template/renovate.json.jinja`{% endif %})
 looks like 5-field cron, but Renovate reads it differently on every platform:
 
 - The minutes field **must** be `*`. Renovate has no minute-level granularity, and a schedule
@@ -123,6 +125,7 @@ So `"* * 1 * *"` is the correct form for "once a month, on the 1st". Don't chang
 `"0 0 1 * *"`: that restricts the minutes field, which Renovate rejects.
 
 Reference: <https://docs.renovatebot.com/key-concepts/scheduling/>
+{%- endif %}
 
 ## Tooling
 

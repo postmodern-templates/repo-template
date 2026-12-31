@@ -602,6 +602,19 @@ def test_template_keeps_jinja_tooling(rendered, template_source, answers):
     assert not errors, "\n".join(errors)  # noqa: S101
 
 
+@pytest.mark.parametrize("answers", rendered_params())
+def test_renovate_schedule_only_on_github(rendered, answers):
+    """Verify renovate.json sets a schedule window on GitHub only.
+
+    On Azure DevOps, Monthly Maintenance's cron decides when Renovate runs, and a
+    window would make a manual run of its Renovate job open no PRs.
+    """
+    renovate = json.loads((rendered / "renovate.json").read_text(encoding="utf-8"))
+    on_github = answers["developer_platform"] == "GitHub"
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert ("schedule" in renovate) == on_github, renovate.get("schedule")  # noqa: S101
+
+
 @pytest.mark.parametrize(
     "answers", rendered_params(lambda entry: not entry.get("releases", True))
 )
