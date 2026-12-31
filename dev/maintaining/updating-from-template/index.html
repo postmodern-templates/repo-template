@@ -1558,9 +1558,9 @@ major version, which can break the project. A project that answers no to <code>t
 </ol>
 <h2 id="private-parent-templates">Private Parent Templates<a class="headerlink" href="#private-parent-templates" title="Permanent link">&para;</a></h2>
 <p>When the parent template's repo is private (its <code>project_visibility</code> is Private), the Copier
-Update Check job signs in to read it. CI can read a private parent only on the project's own
-platform, and on Azure DevOps only in the project's organization; for any other
-project, Copier rejects <code>template_update_alerts</code>.</p>
+Update Check job signs in to read it. CI can read a private parent only from a project on
+its platform (on Azure DevOps, in its organization), so Copier rejects
+<code>template_update_alerts</code> everywhere else.</p>
 <p><code>mise run copier-update</code> runs as you, so it needs only your own access to the parent.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">GitHub</label><label for="__tabbed_1_2">Azure DevOps</label></div>
 <div class="tabbed-content">
@@ -1621,8 +1621,9 @@ own token can read it while <strong>Protect access to repositories in YAML pipel
 </ol>
 <p>If the parent template is in another project, give the job's build identity read
    access to it:</p>
-<p>Until the identity can read the repo, every Monthly Maintenance run fails as it
-starts, since Azure DevOps resolves the resource before any job runs.</p>
+<p>Until the identity can read the repo, the Copier Update Check's <strong>Check for
+Template Updates</strong> step fails with <code>TF401019: The Git repository with name or
+identifier &lt;repo&gt; does not exist or you do not have permissions</code>.</p>
 </li>
 <li>
 <p>Run Monthly Maintenance by hand once. The run waits for permission to use the parent
