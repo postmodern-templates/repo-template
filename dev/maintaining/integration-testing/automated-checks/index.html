@@ -1599,9 +1599,9 @@ The <a href="../#runbooks">runbooks</a> hold only what's left for you to do.</p>
 <code>prepare_repo_b()</code> in <code>scripts/repo_edits.py</code>), so the checks don't depend on timing:</p>
 <ul>
 <li>Repo A pins an old typos, an old <code>jinja2-shell-extension</code>, a vulnerable <code>jinja2==2.11.2</code>,
-  and an abandoned <code>pytest-runner</code>, and lifts Renovate's schedule for them alone, so Renovate
-  has PRs to open on any day. It commits a minimal <code>coverage.xml</code>, for PR Validation's coverage
-  step, then relocks mise.</li>
+  and an abandoned <code>pytest-runner</code>, and turns Renovate on for them alone (on GitHub, lifting its
+  monthly window too), so Renovate has PRs to open on any day. It commits a minimal
+  <code>coverage.xml</code>, for PR Validation's coverage step, then relocks mise.</li>
 <li>Both repos skip links into this template's published docs, whose new pages exist only once
   the release publishes them.</li>
 <li>Repo B gets a branch, <code>integration-test/older-recorded-version</code>, whose answers record the

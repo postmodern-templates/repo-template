@@ -1424,9 +1424,10 @@ for organizations that require it; use GitHub for new projects unless you need A
   offered, so there's no release-versioned docs site; see <a href="../features/#documentation">Features</a>.</li>
 <li><strong>Renovate runs as a pipeline job, not an app.</strong> The Renovate job in
   <code>.azurepipelines/maint-auto-monthlymaintenance.yml</code> runs on a schedule and authenticates with the pipeline's own <code>$(System.AccessToken)</code>, not a stored
-  secret. It pushes branches and opens PRs as the build service identity, so it needs the same
-  permissions as the release and docs pipelines; see
-  <a href="../../getting-started/prerequisites/">Prerequisites</a>.</li>
+  secret. The pipeline's cron decides when it runs, so <code>renovate.json</code> sets no <code>schedule</code>
+  window, and a manual run with the <code>renovate</code> job opens its PRs at once. It pushes branches
+  and opens PRs as the build service identity, so it needs the same permissions as the release
+  and docs pipelines; see <a href="../../getting-started/prerequisites/">Prerequisites</a>.</li>
 <li><strong>The release pipeline detects PR merges through the API.</strong> The release flow matches GitHub's:
   every push to <code>main</code> opens or updates the <code>knope/release</code> PR, and merging it publishes the
   release; see <a href="../../maintaining/releasing/">Releasing</a>. Azure Pipelines has no "PR completed"
