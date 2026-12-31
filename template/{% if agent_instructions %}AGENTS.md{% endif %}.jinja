@@ -158,6 +158,34 @@ them.** Don't pass `--defaults` to an update. Before committing one, treat each 
 to `.config/copier-answers.yml` as a new question: show the user its help text and default
 from the parent template's `copier.yml`, and confirm it. If they choose differently, rerun the
 update with `-d <question>=<answer>`.
+
+Resolve an update's conflicts this way (`docs/maintaining/updating-from-template.md` has the
+user's version):
+
+- Each conflict holds this project's lines after a `<<<<<<< before updating` line and the new
+  parent's before a `>>>>>>> after updating` line. `mise run copier-update` writes conflicts in
+  zdiff3 style, so the parent's lines at the last update sit between them, after a
+  `||||||| last update` line; compare against them to see what each side changed.
+- List the conflicts with `git diff --name-only --diff-filter=U`; Copier marks each conflicted
+  file unmerged.
+- Work out what each side meant before editing: the parent's changelog entry for the release,
+  and `git log` for this project's edit. Write a result that keeps both: this project's
+  customization with the parent's fix or new setting applied. Don't take one side whole
+  (`git checkout --ours` or `--theirs`) unless the other side's change is gone or superseded.
+  When the two can't both hold, ask the user which wins.
+- `git add` each resolved file. The `check-merge-conflict` hook rejects a commit with a marker
+  left in it.
+- If `mise.toml` or `mise.ci.toml` had a conflict, run `mise run lock` and commit the lockfiles
+  with the update.
+{%- if is_template %}
+- A parent change can conflict in both the root copy of a file and its unrendered copy under
+  `template/`. Resolve each on its own terms; the `template/` copy keeps this template's
+  additions, which the root copy never has.
+- Run the render-validation suite, and add each question or choice value the parent release
+  added to `answer_matrix.py`, following the rules above.
+{%- endif %}
+- In your summary of the update, list each conflict and how you resolved it, so the user can
+  check the judgment calls.
 {%- if using_github %}
 
 When an update changes `.github/settings.yml`, tell the user to run `mise run

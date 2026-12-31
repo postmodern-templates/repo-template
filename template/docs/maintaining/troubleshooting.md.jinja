@@ -65,6 +65,11 @@ that the Renovate app has access to this repo.
 **`copier update` fails while rendering your project's old version.** See
 [Updating from the Parent Template](updating-from-template.md#troubleshooting).
 
+**A commit after `copier update` fails `check-merge-conflict`.** A file still has a conflict
+marker the update wrote. Resolve it as
+[Resolving Conflicts](updating-from-template.md#resolving-conflicts) describes, then commit
+again.
+
 **`copier update` says mise couldn't update its lockfiles.** The update locks every mise tool
 after it merges, which fails while `mise.toml` or `mise.ci.toml` has a conflict, or without
 mise installed. Resolve any conflict, then run `mise run lock` and commit the lockfiles with
