@@ -285,10 +285,10 @@ trust_policy_excludes = '["@yarnpkg/libzip@3.2.2"]'
 repository = "github.com/renovatebot/renovate"
 
 [[tools."pipx:copier"]]
-version = "9.19.1"
+version = "9.19.2"
 backend = "pipx:copier"
-specifiers = ["9.19.1"]
-uv = { path = ".mise/locks/pipx-copier/9.19.1~64c84629", digest = "sha256:85a5a08308d0ff2fab842482e7c3c5af6bc0f482a8837ef8640af86b4eedbdd3" }
+specifiers = ["9.19.2"]
+uv = { path = ".mise/locks/pipx-copier/9.19.2~64c84629", digest = "sha256:958d843efafa16a96f414b31546e09732030474fbd00c438ac6b0b35b4e24fd2" }
 
 [tools."pipx:copier".options]
 with = '["jinja2-shell-extension==2.1.1"]'
