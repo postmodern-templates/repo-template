@@ -23,7 +23,7 @@ _jinja_extensions:
   - jinja2_shell_extension.ShellExtension
 
 # renovate: datasource=pypi depName=copier
-_min_copier_version: "9.19.1"
+_min_copier_version: "9.19.2"
 
 _message_before_copy: Thanks for using this template. See https://postmodern-templates.github.io/repo-template/latest/reference/template-questions/ for what each question controls.
 
