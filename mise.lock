@@ -299,7 +299,7 @@ backend = "pipx:git+https://github.com/squidfunk/mike.git"
 specifiers = ["2.2.0+zensical-0.1.0"]
 
 [tools."pipx:git+https://github.com/squidfunk/mike.git".options]
-with = '["zensical==0.1.5"]'
+with = '["zensical==0.1.8"]'
 
 [[tools."pipx:pytest"]]
 version = "9.2.0"
@@ -311,10 +311,10 @@ uv = { path = ".mise/locks/pipx-pytest/9.2.0~3f8866a0", digest = "sha256:bf902bd
 with = '["pyyaml==6.0.4","jinja2==3.1.6","jinja2-ansible-filters==1.3.2","pytest-xdist==3.9.0","pytest-github-actions-annotate-failures==0.4.3"]'
 
 [[tools."pipx:zensical"]]
-version = "0.1.5"
+version = "0.1.8"
 backend = "pipx:zensical"
-specifiers = ["0.1.5"]
-uv = { path = ".mise/locks/pipx-zensical/0.1.5", digest = "sha256:f064ba4944be3aeee426bde9b562224150d4c53edb1f2e69d400576d45df2dc6" }
+specifiers = ["0.1.8"]
+uv = { path = ".mise/locks/pipx-zensical/0.1.8", digest = "sha256:4bbe6750ba3dc4a6e241e9cb1d9ff449828ba477d22f283f904d1559d6fe67fe" }
 
 [[tools.python]]
 version = "3.15.3"
