@@ -73,7 +73,7 @@ env = { LOG_LEVEL = "{{ get_env(name='LOG_LEVEL', default='debug') }}", RENOVATE
 run = "renovate"
 
 [tasks.renovate-lookup.tools]
-node = "26.15.0"
+node = "26.15.1"
 
 [tasks.renovate-lookup.tools."npm:renovate"]
 version = "45.32.5"
