@@ -294,9 +294,9 @@ uv = { path = ".mise/locks/pipx-copier/9.19.1~64c84629", digest = "sha256:85a5a0
 with = '["jinja2-shell-extension==2.1.1"]'
 
 [[tools."pipx:git+https://github.com/squidfunk/mike.git"]]
-version = "2.2.0+zensical-0.1.0"
+version = "2.2.0+zensical-0.1.2"
 backend = "pipx:git+https://github.com/squidfunk/mike.git"
-specifiers = ["2.2.0+zensical-0.1.0"]
+specifiers = ["2.2.0+zensical-0.1.2"]
 
 [tools."pipx:git+https://github.com/squidfunk/mike.git".options]
 with = '["zensical==0.1.5"]'
