@@ -19,7 +19,8 @@ stages:
     displayName: PR Validation
     jobs:
       - job: pr_validation
-        timeoutInMinutes: 15
+        # A Template project's render tests also copy and test whole child templates.
+        timeoutInMinutes: {% if is_template %}30{% else %}15{% endif %}
         displayName: PR Validation
 {%- if using_key_vault %}
         variables:
