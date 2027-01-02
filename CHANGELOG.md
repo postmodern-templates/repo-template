@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.0 (2027-01-02)
+
+### Features
+
+- write copier update conflicts in zdiff3 style (#1584)
+- widen Ruff's rule set for template projects' Python (#1594)
+- set do_not_enforce_on_create through gh-infra (#1600)
+
+### Fixes
+
+- let the Copier Update Check read private parent templates (#1586)
+- catch Copier's conflict markers in check-merge-conflict (#1582)
+- quote and dedupe the names in typos.toml's extend-words (#1589)
+- read the GitHub App private key's lines intact (#1591)
+- drop Pylance so only ty reports type errors in VS Code (#1593)
+- stop the AzDO update check reporting no update when it fails (#1595)
+- stop notifying when the AzDO docs PR merges (#1596)
+- drop Renovate's schedule window on Azure DevOps (#1597)
+- give a Template project's tests job 30 minutes (#1601)
+
 ## 1.0.0 (2026-12-30)
 
 ### Breaking Changes
